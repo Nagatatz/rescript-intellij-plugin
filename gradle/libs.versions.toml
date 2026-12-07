@@ -1,5 +1,5 @@
 [versions]
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 intellij-platform = "2.20.1"
 grammarkit = "2023.3.0.4"
 ktlint-gradle = "14.2.0"
