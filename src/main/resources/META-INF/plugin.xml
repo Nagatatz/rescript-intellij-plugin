@@ -744,7 +744,7 @@
                         implementationClass="com.rescript.plugin.formatter.RescriptInjectedFormattingModelBuilder"/>
 
         <!-- Live Templates -->
-        <defaultLiveTemplates>/liveTemplates/ReScript</defaultLiveTemplates>
+        <defaultLiveTemplates file="/liveTemplates/ReScript.xml"/>
 
         <!-- Inspections -->
         <localInspection language="ReScript"
