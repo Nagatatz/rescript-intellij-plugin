@@ -763,6 +763,43 @@ class RescriptLexerTest {
     }
 
     @Test
+    fun `escaped identifier in let declaration`() {
+        val tokens = tokenizeNoWs("""let \"<<" = compose""")
+        assertEquals(
+            listOf(
+                RescriptTokenTypes.LET to "let",
+                RescriptTokenTypes.LIDENT to """\"<<"""",
+                RescriptTokenTypes.EQ to "=",
+                RescriptTokenTypes.LIDENT to "compose",
+            ),
+            tokens,
+        )
+    }
+
+    @Test
+    fun `escaped identifier in external, type, and expression`() {
+        val extTokens = tokenizeNoWs("""external \"and": array<'a> => 'a = "and"""")
+        assertEquals(RescriptTokenTypes.EXTERNAL, extTokens[0].first)
+        assertEquals(RescriptTokenTypes.LIDENT to """\"and"""", extTokens[1])
+
+        val typeTokens = tokenizeNoWs("""type \"type" = int""")
+        assertEquals(RescriptTokenTypes.TYPE, typeTokens[0].first)
+        assertEquals(RescriptTokenTypes.LIDENT to """\"type"""", typeTokens[1])
+
+        val exprTokens = tokenizeNoWs("""let x = Infix.\"<<"(a, b)""")
+        assertEquals(RescriptTokenTypes.LIDENT to """\"<<"""", exprTokens[5])
+    }
+
+    @Test
+    fun `empty and multiline escaped identifiers are not lexed as LIDENT`() {
+        val emptyTokens = tokenizeNoWs("""let \"" = 1""")
+        assertTrue(emptyTokens[1].first != RescriptTokenTypes.LIDENT)
+
+        val multilineTokens = tokenizeNoWs("let \\\"a\nb\" = 1")
+        assertTrue(multilineTokens[1].first != RescriptTokenTypes.LIDENT)
+    }
+
+    @Test
     fun `state - JSX tag name exits on space`() {
         // After JSX tag name, space returns to INITIAL
         val tokens = tokenize("<div className>")
