@@ -12,6 +12,8 @@ The plugin provides configuration options through the JetBrains IDE settings.
 
 Go to **Settings** → **Languages & Frameworks** → **ReScript** to access plugin-specific settings.
 
+The settings page groups controls by task. Enable incremental type checking, Error Lens, signature help or inlay hints to adjust the corresponding cross-file option, minimum severity, constructor payload help or maximum label length. Turning a feature off keeps your previous choice.
+
 ### Language Server Path
 
 Configure a custom path to the `rescript-language-server` executable or `cli.js` entry point. Leave this field empty to let the plugin auto-detect the server from `node_modules` or the system PATH.

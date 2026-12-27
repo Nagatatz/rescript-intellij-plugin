@@ -165,7 +165,7 @@ Because the client is constructed at module load, anything that imports `Db.res.
 
 `parseCreateUserInput: JSON.t => result<createUserInput, string>`. Same signature regardless of zod vs sury, so `Routes.res` does not branch on which library shipped. Failed parses propagate as `Error(msg)` and become HTTP 400 in the route handler.
 
-The zod variant uses `@module("zod")` externals and `parse(...)`; the sury variant uses `S.object` + `S.parseOrThrow` and traps `S.Error` to turn it back into a `result`.
+The Zod variant binds `parse` with `@module("zod")`. The Sury 11 variant calls `S.parseAsResult(~to=schema)` and maps validation errors to strings with `Result.mapError`.
 
 ### `src/ZodOpenapi.res` *(zod variant only)*
 

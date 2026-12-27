@@ -551,7 +551,7 @@ my-project/
 
 ### Validation Library
 
-All 16 templates ship a `Validation.res` module whose backing library is selected via the **Validation library** wizard option --- either [`zod`](https://zod.dev) (default) or [`sury`](https://github.com/DZakh/sury) (ReScript-native). The function signature is the same across backends --- `parseXxx: <input> => result<T, string>` --- so callers don't need to branch on the library choice. What each template validates depends on the shape of its input boundary:
+The 18 templates with validation options ship a `Validation.res` module whose backing library is selected via the **Validation library** wizard option --- either [`zod`](https://zod.dev) (default) or [`sury`](https://github.com/DZakh/sury) (ReScript-native). The function signature is the same across backends --- `parseXxx: <input> => result<T, string>` --- so callers don't need to branch on the library choice. What each template validates depends on the shape of its input boundary:
 
 | Template | Validates |
 |----------|-----------|

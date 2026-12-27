@@ -102,7 +102,6 @@ The most frequently used navigation shortcut is **Cmd+B** (Go to Definition). Pr
 | `Ctrl+Alt+V` | Extract Variable |
 | `Ctrl+Alt+M` | Extract Function |
 | `Ctrl+Alt+N` | Inline Variable/Function |
-| `Ctrl+F6` | Change Signature |
 | `Alt+Delete` | Safe Delete |
 
 ### Tips
@@ -114,8 +113,6 @@ The most frequently used navigation shortcut is **Cmd+B** (Go to Definition). Pr
 **Extract Function** (`Ctrl+Alt+M`) extracts the selected code into a new function. The plugin analyzes which variables from the surrounding scope are used in the selection and generates the appropriate parameters. The original code is replaced with a call to the new function.
 
 **Inline Variable/Function** (`Ctrl+Alt+N`) is the inverse of extraction: it replaces a variable or function reference with its definition and removes the original binding. Use this to simplify code when an intermediate variable or wrapper function adds no clarity.
-
-**Change Signature** (`Ctrl+F6`) opens a dialog to modify a function's parameters --- add, remove, reorder, or rename them. All call sites are updated automatically to match the new signature. This is especially useful for adding labeled arguments to an existing function.
 
 **Safe Delete** (`Alt+Delete`) deletes a symbol only after verifying that it has no remaining usages in the project. If usages are found, a dialog shows them so you can review and decide whether to proceed. This prevents accidental breakage from removing a function or type that is still referenced elsewhere.
 

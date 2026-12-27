@@ -307,7 +307,6 @@ Bug fixes only (EDT threading, GenerateGroup, testCreator extension point).
 | Refactoring (Extract Variable) | Extract expression to `let` binding ({kbd}`Ctrl+Alt+V`) |
 | Refactoring (Extract Function) | Extract to new function ({kbd}`Ctrl+Alt+M`) |
 | Refactoring (Inline) | Inline variable/function ({kbd}`Ctrl+Alt+N`) |
-| Refactoring (Change Signature) | Modify function signature ({kbd}`Ctrl+F6`) |
 | Refactoring (Introduce Constant) | Extract literal to constant |
 | React component extraction | Extract JSX to new component |
 | Rename | LSP-powered symbol rename |

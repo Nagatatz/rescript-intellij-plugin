@@ -556,14 +556,6 @@ msgid "Inline Variable/Function"
 msgstr "変数/関数のインライン化"
 
 #: ../../user/keyboard-shortcuts.md:11
-msgid "`Ctrl+F6`"
-msgstr "`Ctrl+F6`"
-
-#: ../../user/keyboard-shortcuts.md:11
-msgid "Change Signature"
-msgstr "シグネチャの変更"
-
-#: ../../user/keyboard-shortcuts.md:11
 msgid "`Alt+Delete`"
 msgstr "`Alt+Delete`"
 
@@ -612,16 +604,6 @@ msgid ""
 msgstr ""
 "**Inline "
 "Variable/Function**（`Ctrl+Alt+N`）は抽出の逆の操作です。変数や関数の参照をその定義で置き換え、元のバインディングを削除します。中間変数やラッパー関数が可読性の向上に寄与しない場合にコードを簡潔にするために使用します。"
-
-#: ../../user/keyboard-shortcuts.md:118
-msgid ""
-"**Change Signature** (`Ctrl+F6`) opens a dialog to modify a function's "
-"parameters --- add, remove, reorder, or rename them. All call sites are "
-"updated automatically to match the new signature. This is especially "
-"useful for adding labeled arguments to an existing function."
-msgstr ""
-"**Change Signature**（`Ctrl+F6`）は、関数のパラメータを変更するダイアログを開きます --- "
-"パラメータの追加、削除、並べ替え、名前変更が可能です。すべての呼び出し箇所が新しいシグネチャに合わせて自動的に更新されます。既存の関数にラベル付き引数を追加する場合に特に便利です。"
 
 #: ../../user/keyboard-shortcuts.md:120
 msgid ""

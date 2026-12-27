@@ -376,9 +376,9 @@ msgstr "LSP リネーム"
 
 #: ../../user/migration-from-vscode.md:35
 msgid ""
-"Rename + Extract Variable/Function + Inline + Change Signature + React "
+"Rename + Extract Variable/Function + Inline + React "
 "component extraction"
-msgstr "Rename + Extract Variable/Function + Inline + Change Signature + React コンポーネント抽出"
+msgstr "Rename + Extract Variable/Function + Inline + React コンポーネント抽出"
 
 #: ../../user/migration-from-vscode.md:35
 msgid "Dead Code Analysis"
@@ -599,12 +599,6 @@ msgid ""
 "**Inline Variable/Function** (`Cmd+Alt+N`) -- Inline a variable or "
 "function at its usage sites"
 msgstr "**Inline Variable/Function** (`Cmd+Alt+N`) -- 変数や関数を使用箇所にインライン展開"
-
-#: ../../user/migration-from-vscode.md:104
-msgid ""
-"**Change Signature** (`Cmd+F6`) -- Modify function parameters with "
-"automatic call-site updates"
-msgstr "**Change Signature** (`Cmd+F6`) -- 関数パラメータを変更し、呼び出し側を自動更新"
 
 #: ../../user/migration-from-vscode.md:105
 msgid "**React component extraction** -- Extract JSX into a new React component"

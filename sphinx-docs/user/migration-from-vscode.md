@@ -46,7 +46,7 @@ The JetBrains ReScript plugin provides all the LSP-based features available in t
 | Code Completion | LSP only | LSP + postfix templates + live templates |
 | Diagnostics | LSP | LSP + Error Lens inline display |
 | Code Formatting | LSP | LSP via `rescript format` CLI |
-| Refactoring | LSP rename | Rename + Extract Variable/Function + Inline + Change Signature + React component extraction |
+| Refactoring | LSP rename | Rename + Extract Variable/Function + Inline + React component extraction |
 | Dead Code Analysis | Manual reanalyze CLI | Integrated inspection with reanalyze server mode |
 | Test Runner | External terminal | Integrated test tree UI (Jest/Vitest auto-detect) |
 | Code Generation | -- | Generate switch arms, module type, make function, JSON codecs |
@@ -101,7 +101,6 @@ The following features are available exclusively in the JetBrains ReScript plugi
 - **Extract Variable** (`Cmd+Alt+V`) -- Extract an expression into a `let` binding
 - **Extract Function** (`Cmd+Alt+M`) -- Extract selected code into a new function
 - **Inline Variable/Function** (`Cmd+Alt+N`) -- Inline a variable or function at its usage sites
-- **Change Signature** (`Cmd+F6`) -- Modify function parameters with automatic call-site updates
 - **React component extraction** -- Extract JSX into a new React component
 
 **Code Generation** (`Cmd+N`)

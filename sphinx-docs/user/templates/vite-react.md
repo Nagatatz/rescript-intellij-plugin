@@ -229,7 +229,7 @@ For ReScript-side editor workflows once the project is open, see the {doc}`../fe
 
 ## Notes
 
-- **Vite+ 1.x.** `TemplateVersions.VITE_PLUS` pins the `^1.1.x` range. Track the [Vite+ changelog](https://vite.plus) when bumping.
+- **Vite+ versions.** The wizard pins the CLI, its core alias, Vitest and the coverage provider together. Check the published dependencies of `vite-plus` when upgrading.
 - **`vite` is an alias.** Vite+ requires the `vite` package to resolve to its own core build, so the template declares `vite` as an npm alias of `@voidzero-dev/vite-plus-core` (`TemplateVersions.VITE_PLUS_VITE_ALIAS`). With a plain `vite` dependency `vp build` aborts and asks for `vp migrate`. Keep the alias unless you are moving off Vite+ as described above.
 - React 19 is the default. `@rescript/react` and the `@types/react` family are pinned to matching majors in `TemplateVersions.kt`; bump them together.
 - `rescript.json`'s `jsx.mode` is set to `"automatic"`. If you set it back to `"classic"`, you also need to import `React` at the top of every `.res` file that uses JSX.

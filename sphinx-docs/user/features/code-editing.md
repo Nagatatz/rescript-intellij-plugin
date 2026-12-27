@@ -750,6 +750,8 @@ let double = x => x * 2
 :::
 ::::
 
+The plugin ignores braces inside literals and comments. If it cannot identify a complete module body, it leaves the source file untouched. One undo restores the original declaration and removes the new file.
+
 The intention does not rewrite references to the extracted module elsewhere in the source file. When such references are detected, a warning balloon appears so you can adjust the call sites manually (e.g., add `open Inner` or update qualified paths). The intention is hidden when a sibling `Inner.res` file already exists.
 
 ## Surround With
@@ -1070,36 +1072,11 @@ let farewell = "Goodbye, World!"
 :::
 ::::
 
+The binding appears after the leading `open` directives. A later `open` statement or one inside a nested module does not move the new binding past its use.
+
 Introduce Constant extracts magic values into named bindings at the module level, making their intent explicit and enabling reuse across the file.
 
-## Change Signature
-
-{bdg-success}`Native`
-
-Press `Ctrl+F6` to modify a function's parameters — reorder, rename, add, or remove — and update call sites within the file.
-
-The handler parses the function declaration at the caret, supports both labeled (`~name: type`) and positional parameters, and applies changes to the declaration and all matching call sites.
-
-Reorder parameters:
-
-::::{tab-set}
-:::{tab-item} Before
-```rescript
-let make = (~name: string, ~age: int) => { name, age }
-
-let user = make(~name="Alice", ~age=30)
-```
-:::
-:::{tab-item} After
-```rescript
-let make = (~age: int, ~name: string) => { name, age }
-
-let user = make(~age=30, ~name="Alice")
-```
-:::
-::::
-
-Change Signature lets you restructure a function's parameter list and automatically updates all call sites, making API evolution safe and mechanical rather than error-prone manual editing.
+The ReScript plugin does not provide Change Signature. If you change a function’s parameters, update its call sites manually.
 
 ## React Component Extraction
 
@@ -1688,11 +1665,13 @@ The standard `Shift+F6` rename routes through `textDocument/rename` on the langu
 
 `RescriptConstructorOccurrenceFinder` then runs `PsiSearchHelper.processElementsWithWord` over `.res` and `.resi` files in the project, classifies each hit, and keeps the CONSTRUCTOR / PATTERN / MODULE_QUALIFIED_TAIL ones. Up to 500 occurrences are collected; beyond that the intention surfaces a "use Shift+F6 (LSP rename) or narrow the search" error so you don't accidentally produce an enormous diff.
 
+For example, renaming the constructor `Foo` to `Ready` changes `let x = M.Foo` to `let x = M.Ready`. It leaves `Foo.value`, `open M.Foo` and `module A = M.Foo` alone. If a target file changes during review or becomes read-only, the plugin cancels the entire rename. Run the search again to review current matches.
+
 The actual rewrite happens in a single `WriteCommandAction`, so the entire project-wide change Undoes as one step.
 
 ### Limitations
 
-- The classifier is purely syntactic. Two different variants with the same constructor name (e.g. `type a = | Foo` and `type b = | Foo`) are renamed together — use `Shift+F6` (LSP rename) when you need disambiguation by type.
+- The search must find exactly one matching constructor declaration. If two variants declare `Foo`, or the search misses the declaration, use `Shift+F6` for a type-aware rename. The offline search cannot verify the type of every reference.
 - Polymorphic variants (`#foo`) are not in scope for this intention.
 - Module-qualified call sites are renamed by their tail only; the leading `Module.` segment is never touched.
 

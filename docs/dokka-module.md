@@ -24,7 +24,7 @@ Language Server integration: server detection, launch, custom requests (`textDoc
 
 # Package com.rescript.plugin.refactor
 
-Refactoring support: rename, extract variable/function, inline, change signature, React component extraction.
+Refactoring support: rename, extract variable/function, inline, introduce constant, React component extraction.
 
 # Package com.rescript.plugin.intention
 

@@ -64,7 +64,9 @@ Project Wizard が提供する 22 種類のプロジェクトテンプレート�
 
 ## Vite+ 採用部分の注意点
 
-Vite+ ベースのテンプレート（4 Vite + React、6 Electron、7 Tauri、12 Hono + Inertia、16 Monorepo の client、17 Full-Stack の client）は `vite-plus` と `@voidzero-dev/vite-plus-core` を 1.x 系（`^1.1.0`）でピン留めしている。0.1.x 系は oxfmt 経由で tinypool の critical advisory を引き込むため戻さない。Vite+ 1.x は `vite` パッケージが自身のコアビルドに解決されることを要求するので、これらのテンプレートは `vite` を `npm:@voidzero-dev/vite-plus-core` の npm エイリアス（`TemplateVersions.VITE_PLUS_VITE_ALIAS`）として宣言する。通常の `vite` 依存のままだと `vp build` が中断する。クラシック Vite にフォールバックする場合は、`vite` を通常のパッケージに戻し、`vite.config.mjs` で `vite-plus` を `vite` に差し替え、`vp` スクリプトを `vite` に置換する（README にも記載）。テンプレート 19 (TanStack Start) と 20 (Remix RR v7) は標準の `vite` を直接利用し、Vite+ には依存しない。
+Vite + React, Electron, Tauri, Hono + Inertia, Monorepo and Full-Stack use Vite+. When updating `TemplateVersions.kt`, run `npm view vite-plus@<version> dependencies.vite dependencies.vitest`. Pin the CLI, the reported core alias and the matching core package exactly. Match Vitest and its coverage provider to the bundled version. Run the generated projects with both Zod and Sury to check the update.
+
+Expo and the bare React Native template follow different release schedules. Use the React Native version in the Expo package's `bundledNativeModules.json` for Expo. Keep the bare template's Metro, Babel and TypeScript configuration packages on the same release as React Native.
 
 ## 新規テンプレート追加手順
 

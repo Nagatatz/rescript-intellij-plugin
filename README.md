@@ -30,7 +30,7 @@
 - **Find references** — Locate all usages of a symbol
 - **Find Usages** — Symbol indexing and usage search for ReScript identifiers
 - **Rename refactoring** — Safe project-wide renaming (`Shift+F6`, LSP-driven)
-- **Rename variant constructor (no LSP)** — Alt+Enter intention that renames a variant constructor across the project using a token-shape classifier (CONSTRUCTOR / PATTERN / MODULE_QUALIFIED_TAIL); works even when the language server is offline, with a 500-occurrence cap that defers to `Shift+F6` for very common names
+- **Rename variant constructor (no LSP)** — Alt+Enter intention that renames a variant constructor across the project using a token-shape classifier (CONSTRUCTOR / PATTERN / MODULE_QUALIFIED_TAIL); works even when the language server is offline, with a 500-occurrence cap. It requires one visible declaration, skips module qualifiers and aliases, and cancels if a target document changes after the search.
 - **Diagnostics** — Real-time error and warning display
 - **Inlay hints** — Type annotations displayed inline
 - **Signature help** — Parameter info for function calls
@@ -40,8 +40,7 @@
 - **Extract Variable** — Extract selected expression into a `let` binding (`Ctrl+Alt+V`)
 - **Extract Function** — Extract supported code with resolved lexical parameters and one-step undo (`Ctrl+Alt+M`)
 - **Inline Constant** — Safely inline literal-only constant expressions; ambiguous bindings and effectful expressions are unavailable (`Ctrl+Alt+N`)
-- **Introduce Constant** — Extract literal values into module-level constants
-- **Change Signature** — Modify function parameters and update call sites (`Ctrl+F6`)
+- **Introduce Constant** — Extract literals into a top-level binding after the leading `open` directives, before the selected use
 - **React component extraction** — Extract JSX into a new React component
 - **Safe Delete** — Usage-checking safe delete refactoring (`Refactor > Safe Delete`)
 - **Name suggestions** — Type-based and filename-based name suggestions during rename
@@ -85,7 +84,7 @@
 - **Live Templates** — 21 code snippets with ReScript-aware context (`let`, `mod`, `sw`, `pipe`, `log`, `@module`, `@val`, `comp`, etc.)
 - **Postfix Completion** — 9 postfix templates: `.switch`, `.pipe`, `.log`, `.some`, `.ok`, `.error`, `.ignore`, `.promise`, `.await`
 - **Record/variant placeholder completion** — At a type-annotated value position such as `let x: person = ` the popup offers a fully scaffolded literal: record types expand to `{ field1: _, field2: _ }` and variant types offer one entry per constructor (`Some(_)`, `None`, `Ok(_)`, …). The expected type is detected purely syntactically and resolved through the stub index (plus built-in `option`/`result`), so it works without the LSP; on acceptance the caret parks on the first `_` hole
-- **Intention Actions** — Wrap with `Some`/`Ok`/`Error`, add `@genType`, generate doc comment, add `->ignore`, add `_` prefix, remove redundant braces, fix identifier case, pipe ⇔ function call conversion (preserves unit calls, nested arguments, comments and multiline expressions), interface publish/unpublish, insert labeled args, merge switch cases, case split, add missing switch arms, convert to labeled args, remove proven scalar initializer parentheses, remove redundant qualifiers with a local symbol proof, expand open into qualified references, expand destructuring, filter+map to filterMap, add type annotation, convert call to uncurried form, extract local module to file, flatten nested switch, batch-insert inferred type annotations
+- **Intention Actions** — Wrap with `Some`/`Ok`/`Error`, add `@genType`, generate doc comment, add `->ignore`, add `_` prefix, remove redundant braces, fix identifier case, pipe ⇔ function call conversion (preserves unit calls, nested arguments, comments and multiline expressions), interface publish/unpublish, insert labeled args, merge switch cases, case split, add missing switch arms, convert to labeled args, remove proven scalar initializer parentheses, remove redundant qualifiers with a local symbol proof, expand open into qualified references, expand destructuring, filter+map to filterMap, add type annotation, convert call to uncurried form, extract a local module to a file while preserving braces in literals and comments, flatten nested switch, batch-insert inferred type annotations
 - **Surround With** — Wrap selection in `if`/`switch`/`try`/block, or in a JSX `<div>` element / `<>` fragment
 - **Unwrap/Remove** — Remove wrapping constructs like `Some(...)`, `Ok(...)`, `if`, `switch`, `try`, `{ }` (`Ctrl+Shift+Delete`)
 - **JSX auto-close** — Automatically insert closing tags when typing `>` in JSX
@@ -111,7 +110,7 @@
 ### Code Analysis & Inspections
 
 - **Error Lens** — Inline diagnostic messages at end of editor lines (configurable severity) with structured type mismatch hints and diff highlighting
-- **Signature sync inspection** — Detect `.res`/`.resi` signature mismatches
+- **Signature sync inspection** — Report exported declarations missing from the implementation. The compiler and LSP check types.
 - **Import optimizer** — Remove proven adjacent duplicates of supported local-module `open` statements
 - **Dead code analysis** — Detect unused code via `reanalyze` integration with server mode acceleration (ReScript >= 12.1.0)
 - **Duplicate open detection** — Warn only on proven redundant adjacent local-module `open` statements
@@ -146,8 +145,9 @@
 ### Project & IDE Integration
 
 - **LSP auto-install** — One-click installation of `@rescript/language-server` with auto-detected package manager
+- **Project settings** — Named sections group the 20 project controls. Switching off a feature disables its dependent controls and preserves their values.
 - **Monorepo support** — Detects ReScript packages in pnpm/npm/yarn workspaces even when `rescript.json` only lives under `packages/<name>/`. Honours `pnpm-workspace.yaml` / `package.json#workspaces`, falls back to a depth-limited scan, and accepts a manual `Project package roots` override in `Settings > Languages & Frameworks > ReScript`
-- **Project Wizard** — Create new projects from 22 production-shaped templates (Basic, npm Library, CLI Tool, Vite+ + React, Next.js, Electron, Tauri, two React Native flavors, Hono REST/GraphQL/Inertia, Cloudflare Workers, AWS Lambda, Google Cloud Run, Monorepo, Full-Stack, res-x (HTMX on Bun), TanStack Start, Remix / React Router v7, Astro, Waku) with selectable package manager (npm / yarn / pnpm / bun). The validation library combo (zod / sury) is shown for the 18 original templates and hidden for the four React-framework templates that ship their own data layer. Each template includes "one step deeper" sample code, a Vitest smoke test, MIT `LICENSE`, `.nvmrc`, GitHub Actions CI, and Dependabot config. The Hono + Inertia template pairs Hono with `@inertiajs/react` v3 and the Vite+ unified toolchain (`vp dev` / `vp build` / `vp test` / `vp check`) for a server-driven SPA without a separate REST/GraphQL layer. The Tauri template ships a Vite+ React renderer plus a Rust `src-tauri/` skeleton with `greet` / `get_info` commands and writes the package-manager-specific `beforeDevCommand` / `beforeBuildCommand` into `tauri.conf.json`. See [docs/templates.md](docs/templates.md) for the full matrix.
+- **Project Wizard** — Create new projects from 22 production-shaped templates (Basic, npm Library, CLI Tool, Vite+ + React, Next.js, Electron, Tauri, two React Native flavors, Hono REST/GraphQL/Inertia, Cloudflare Workers, AWS Lambda, Google Cloud Run, Monorepo, Full-Stack, res-x (HTMX on Bun), TanStack Start, Remix / React Router v7, Astro, Waku) with selectable package manager (npm / yarn / pnpm / bun). Eighteen templates offer Zod 4 or Sury 11 and return validation errors as ReScript results. The four React framework templates manage their own data layer. Each template includes "one step deeper" sample code, a Vitest smoke test, MIT `LICENSE`, `.nvmrc`, GitHub Actions CI, and Dependabot config. The Hono + Inertia template pairs Hono with `@inertiajs/react` v3 and the Vite+ unified toolchain (`vp dev` / `vp build` / `vp test` / `vp check`) for a server-driven SPA without a separate REST/GraphQL layer. The Tauri template ships a Vite+ React renderer plus a Rust `src-tauri/` skeleton with `greet` / `get_info` commands and writes the package-manager-specific `beforeDevCommand` / `beforeBuildCommand` into `tauri.conf.json`. See [docs/templates.md](docs/templates.md) for the full matrix.
 - **Compiled JS preview** — Real-time preview of compiled JavaScript in a tool window
 - **Project View nesting** — `.resi` interface files nested under corresponding `.res` files
 - **rescript.json support** — Custom icon and JSON Schema for configuration files

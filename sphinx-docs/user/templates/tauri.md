@@ -222,5 +222,5 @@ For ReScript-side editor workflows once the project is open, see {doc}`../featur
 - **Functions, class instances, and DOM nodes cannot cross the bridge.** Tauri serialises arguments and return values as JSON — primitives, owned strings, plain structs (`serde::Serialize`), arrays, and maps only.
 - **The CSP `connect-src` whitelist controls `fetch`/XHR, not `invoke`.** Tauri's IPC uses its own `ipc:` and `http://ipc.localhost` origins — both are present in the shipped CSP. Don't remove them.
 - **`@rescript-tauri/core` is pre-1.0 (0.1.x).** Expect minor breaking changes between releases until 1.0 ships. The version pin is `^0.1.x` so patch updates flow through without auto-adopting breaking 0.minor bumps.
-- **`vite-plus` is also pre-1.0.** The version pin is `^0.1.x`; the README documents the swap-to-classic-Vite fallback if a release breaks the bundler workflow.
+- **Vite+ 1.x.** The wizard pins the CLI and the matching core package. The generated README describes how to switch to plain Vite.
 - **The smoke test is intentionally tiny.** `App.test.mjs` only verifies that `import("../App.res.mjs")` resolves; it does not boot Tauri or exercise IPC. Add domain tests as you grow the renderer.
