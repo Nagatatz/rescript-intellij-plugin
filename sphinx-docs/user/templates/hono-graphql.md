@@ -68,7 +68,7 @@ my-project/
 | `drizzle-orm` | Type-safe SQL builder | `TemplateVersions.DRIZZLE_ORM` |
 | `zod` *or* `sury` | Mutation input validation (chosen in the wizard) | `TemplateVersions.ZOD` / `SURY` |
 | `drizzle-kit` *(dev)* | Migration generator/runner | `TemplateVersions.DRIZZLE_KIT` |
-| `@graphql-markdown/cli` *(dev)* | Renders SDL to Markdown for `pnpm docs:graphql` | `TemplateVersions.GRAPHQL_MARKDOWN` |
+| `scripts/docs-graphql.mjs` *(dev)* | Renders SDL to Markdown for `pnpm docs:graphql` | `TemplateVersions.GRAPHQL` |
 | `vitest` *(dev)* | Smoke test runner | `TemplateVersions.VITEST` |
 | `@vitest/coverage-v8` *(dev)* | Coverage provider for `test:coverage` | `TemplateVersions.VITEST_COVERAGE_V8` |
 
@@ -76,7 +76,7 @@ my-project/
 
 ### `src/schema.graphql`
 
-The human-authored source of truth. Read by `@graphql-markdown/cli` (and any external GraphQL tool — Apollo Studio, Hasura, codegen) to render `docs/schema.md`:
+The human-authored source of truth. Read by `scripts/docs-graphql.mjs` (and any external GraphQL tool — Apollo Studio, Hasura, codegen) to render `docs/schema.md`:
 
 ```graphql
 type User {
@@ -228,7 +228,7 @@ Both variants expose `parseCreateUserInput: JSON.t => result<createUserInput, st
 | `dev` | `node --watch src/ServerMain.res.mjs` — restart on save |
 | `test` | `vitest run` — execute the smoke suite |
 | `test:coverage` | `vitest run --coverage` — same, with v8 coverage report |
-| `docs:graphql` | `graphql-markdown --schema=src/schema.graphql ...` — render `docs/schema.md` from SDL |
+| `docs:graphql` | `node scripts/docs-graphql.mjs` — render `docs/schema.md` from SDL |
 | `db:generate` | `drizzle-kit generate` — emit migration SQL from `Schema.res` |
 | `db:migrate` | `drizzle-kit migrate` — apply pending migrations to the SQLite file |
 | `res:build` | `rescript` — one-shot compile |
@@ -305,7 +305,7 @@ For ReScript-side editor workflows once the project is open, see the {doc}`../fe
 
 ## Notes
 
-- **SDL and typeDefs must agree.** The SDL file (`src/schema.graphql`) is what `graphql-markdown` and external tools read; `typeDefs` in `GraphqlSchema.res` is what yoga executes. They are two copies on purpose — the bundle stays self-contained — but they are easy to drift. A pre-commit hook running `node -e "require('graphql').buildSchema(require('fs').readFileSync('src/schema.graphql','utf-8'))"` catches SDL parse errors before CI does.
+- **SDL and typeDefs must agree.** The SDL file (`src/schema.graphql`) is what `scripts/docs-graphql.mjs` and external tools read; `typeDefs` in `GraphqlSchema.res` is what yoga executes. They are two copies on purpose — the bundle stays self-contained — but they are easy to drift. A pre-commit hook running `node -e "require('graphql').buildSchema(require('fs').readFileSync('src/schema.graphql','utf-8'))"` catches SDL parse errors before CI does.
 - **Schema-first vs code-first.** This template is opinionated toward schema-first because it is friendlier to polyglot teams, public schemas, and external codegen. If you have many contributors and heavy schema churn, the README's *Schema* section walks through swapping `GraphqlSchema.res` for a code-first builder (Pothos, Nexus). Drizzle and Hono stay; only the schema/resolver wiring changes.
 - **Resolver-level testing.** `src/__tests__/Server.test.mjs` only covers the HTTP boundary (`app.request("/health")`). The README's *Schema* section shows how to call `graphql({ schema, rootValue, source })` directly from a test — useful when you want to exercise resolver logic without spinning up SQLite. Pair it with `vi.mock("../Db.res.mjs", ...)` for pure unit tests.
 - **`Server.res` never calls `serve()` at module top level** — that work lives in `start()` and is invoked from `ServerMain.res`. Tests can therefore `import("../Server.res.mjs")` without binding port 4000.

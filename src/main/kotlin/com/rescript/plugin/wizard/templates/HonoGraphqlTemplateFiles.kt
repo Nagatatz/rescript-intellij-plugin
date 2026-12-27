@@ -11,7 +11,7 @@ import com.rescript.plugin.wizard.ProjectFileBuilders
  * - GraphQL Yoga mounted on Hono at `/graphql` (with GraphiQL at the same URL)
  * - SQLite via libsql + Drizzle ORM (schema, queries, drizzle-kit migrations)
  * - Users type with query/mutation resolvers (users / user(id) / createUser / deleteUser)
- * - `docs:graphql` script runs graphql-markdown against the schema for human-readable docs
+ * - `docs:graphql` script runs graphql-js against the schema for human-readable docs
  * - Runtime mutation input validation via `Validation.res` (zod or sury, selected in Wizard)
  *
  * The generated project answers the common day-two question "how do I add a new GraphQL
@@ -77,7 +77,6 @@ internal object HonoGraphqlTemplateFiles {
                         devDependencies =
                             linkedMapOf(
                                 "drizzle-kit" to TemplateVersions.DRIZZLE_KIT,
-                                "@graphql-markdown/cli" to TemplateVersions.GRAPHQL_MARKDOWN,
                                 "vitest" to TemplateVersions.VITEST,
                                 "@vitest/coverage-v8" to TemplateVersions.VITEST_COVERAGE_V8,
                             ),
@@ -89,9 +88,7 @@ internal object HonoGraphqlTemplateFiles {
                                 "dev" to "node --watch src/ServerMain.res.mjs",
                                 "test" to "vitest run",
                                 "test:coverage" to "vitest run --coverage",
-                                "docs:graphql" to
-                                    "graphql-markdown --schema=src/schema.graphql --base-url=./docs " +
-                                    "--root-path=./docs --group-by=kind",
+                                "docs:graphql" to "node scripts/docs-graphql.mjs",
                                 "db:generate" to "drizzle-kit generate",
                                 "db:migrate" to "drizzle-kit migrate",
                                 "res:build" to "rescript",
@@ -109,6 +106,7 @@ internal object HonoGraphqlTemplateFiles {
                 "src/Resolvers.res" to TemplateResourceLoader.load("hono-graphql/src/Resolvers.res"),
                 "src/Server.res" to TemplateResourceLoader.load("hono-graphql/src/Server.res"),
                 "src/ServerMain.res" to TemplateResourceLoader.load("hono-graphql/src/ServerMain.res"),
+                "scripts/docs-graphql.mjs" to TemplateResourceLoader.load("hono-graphql/scripts/docs-graphql.mjs"),
                 "src/schema.graphql" to TemplateResourceLoader.load("hono-graphql/src/schema.graphql"),
                 "drizzle.config.ts" to TemplateResourceLoader.load(drizzleConfigPath),
                 "src/__tests__/Server.test.mjs" to

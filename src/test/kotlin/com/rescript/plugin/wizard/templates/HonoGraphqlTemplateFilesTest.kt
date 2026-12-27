@@ -119,13 +119,14 @@ class HonoGraphqlTemplateFilesTest {
     }
 
     @Test
-    fun `package json includes libsql, drizzle, graphql-yoga, and graphql-markdown`() {
+    fun `package json includes libsql, drizzle, graphql-yoga, and schema documentation`() {
         val pkg = HonoGraphqlTemplateFiles.generate(ctx)["package.json"]!!
         assertTrue(pkg.contains("\"@libsql/client\""))
         assertTrue(pkg.contains("\"drizzle-orm\""))
         assertTrue(pkg.contains("\"drizzle-kit\""))
         assertTrue(pkg.contains("\"graphql-yoga\""))
-        assertTrue(pkg.contains("\"@graphql-markdown/cli\""))
+        assertTrue(pkg.contains("node scripts/docs-graphql.mjs"))
+        assertTrue(HonoGraphqlTemplateFiles.generate(ctx).containsKey("scripts/docs-graphql.mjs"))
         assertTrue(pkg.contains("\"docs:graphql\""))
     }
 

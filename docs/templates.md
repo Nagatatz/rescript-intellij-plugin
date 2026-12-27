@@ -16,7 +16,7 @@ Project Wizard が提供する 22 種類のプロジェクトテンプレート�
 | 8 | React Native (Expo) | Mobile | Expo ベース RN アプリ | TODO リスト（`useState` + `FlatList` + `TextInput` + `Button`） |
 | 9 | React Native (Community CLI) | Mobile | bare workflow RN | `android/` `ios/` ディレクトリ同梱、ネイティブコード直接編集可 |
 | 10 | Hono (Node.js) | Backend | REST API | Drizzle(SQLite) + Zod + `@hono/zod-openapi` + Scalar UI at `/docs` |
-| 11 | Hono GraphQL | Backend | GraphQL API | `graphql-yoga` + GraphiQL + Drizzle + `@graphql-markdown/cli` |
+| 11 | Hono GraphQL | Backend | GraphQL API | `graphql-yoga` + GraphiQL + Drizzle + `scripts/docs-graphql.mjs` |
 | 12 | Hono + Inertia (React) | Full Stack | server-driven SPA | `@hono/inertia` + `@inertiajs/react` v3 + Vite+ (`vp dev` / `vp build` / `vp test` / `vp check`)、サンプル Home / About、JS シム経由の page resolver |
 | 13 | Cloudflare Workers | Serverless | エッジ関数 | `wrangler.jsonc`、KV バインディング（`src/Kv.res`） |
 | 14 | AWS Lambda | Serverless | Lambda 関数 | API Gateway ハンドラ、DynamoDB レシピ同梱 |

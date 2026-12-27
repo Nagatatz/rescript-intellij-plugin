@@ -120,11 +120,11 @@ msgstr "Step 6 — ドキュメントを再生成する"
 
 #: ../../user/recipes/add-graphql-resolver.md:122
 msgid ""
-"This runs `graphql-markdown` against `src/schema.graphql` and writes "
+"This runs `scripts/docs-graphql.mjs` against `src/schema.graphql` and writes "
 "`docs/schema.md` (grouped by kind). Commit that file so documentation "
 "tracks the schema."
 msgstr ""
-"これは `src/schema.graphql` に対して `graphql-markdown` を実行し、"
+"これは `src/schema.graphql` に対して `scripts/docs-graphql.mjs` を実行し、"
 "`docs/schema.md` (kind でグループ化) を書き出します。ドキュメントが"
 "スキーマに追従するよう、このファイルをコミットしてください。"
 

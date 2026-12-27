@@ -251,16 +251,12 @@ msgid "`TemplateVersions.DRIZZLE_KIT`"
 msgstr "`TemplateVersions.DRIZZLE_KIT`"
 
 #: ../../user/templates/hono-graphql.md
-msgid "`@graphql-markdown/cli` *(dev)*"
-msgstr "`@graphql-markdown/cli` *(dev)*"
+msgid "`scripts/docs-graphql.mjs` *(dev)*"
+msgstr "`scripts/docs-graphql.mjs` *(dev)*"
 
 #: ../../user/templates/hono-graphql.md
 msgid "Renders SDL to Markdown for `pnpm docs:graphql`"
 msgstr "`pnpm docs:graphql` 向けに SDL を Markdown にレンダリング"
-
-#: ../../user/templates/hono-graphql.md
-msgid "`TemplateVersions.GRAPHQL_MARKDOWN`"
-msgstr "`TemplateVersions.GRAPHQL_MARKDOWN`"
 
 #: ../../user/templates/hono-graphql.md
 msgid "`vitest` *(dev)*"
@@ -296,10 +292,10 @@ msgstr "`src/schema.graphql`"
 
 #: ../../user/templates/hono-graphql.md:79
 msgid ""
-"The human-authored source of truth. Read by `@graphql-markdown/cli` (and "
+"The human-authored source of truth. Read by `scripts/docs-graphql.mjs` (and "
 "any external GraphQL tool — Apollo Studio, Hasura, codegen) to render "
 "`docs/schema.md`:"
-msgstr "人間が記述する信頼できる情報源。`@graphql-markdown/cli` (および Apollo Studio、Hasura、codegen など任意の外部 GraphQL ツール) が `docs/schema.md` のレンダリングのために読み取る:"
+msgstr "人間が記述する信頼できる情報源。`scripts/docs-graphql.mjs` (および Apollo Studio、Hasura、codegen など任意の外部 GraphQL ツール) が `docs/schema.md` のレンダリングのために読み取る:"
 
 #: ../../user/templates/hono-graphql.md:99
 msgid "`src/GraphqlSchema.res`"
@@ -461,9 +457,9 @@ msgstr "`docs:graphql`"
 
 #: ../../user/templates/hono-graphql.md
 msgid ""
-"`graphql-markdown --schema=src/schema.graphql ...` — render "
+"`node scripts/docs-graphql.mjs` — render "
 "`docs/schema.md` from SDL"
-msgstr "`graphql-markdown --schema=src/schema.graphql ...` — SDL から `docs/schema.md` をレンダリングする"
+msgstr "`node scripts/docs-graphql.mjs` — SDL から `docs/schema.md` をレンダリングする"
 
 #: ../../user/templates/hono-graphql.md
 msgid "`db:generate`"
@@ -616,13 +612,13 @@ msgstr "補足"
 #: ../../user/templates/hono-graphql.md:308
 msgid ""
 "**SDL and typeDefs must agree.** The SDL file (`src/schema.graphql`) is "
-"what `graphql-markdown` and external tools read; `typeDefs` in "
+"what `scripts/docs-graphql.mjs` and external tools read; `typeDefs` in "
 "`GraphqlSchema.res` is what yoga executes. They are two copies on purpose"
 " — the bundle stays self-contained — but they are easy to drift. A pre-"
 "commit hook running `node -e "
 "\"require('graphql').buildSchema(require('fs').readFileSync('src/schema.graphql','utf-8'))\"`"
 " catches SDL parse errors before CI does."
-msgstr "**SDL と typeDefs は一致している必要がある。** SDL ファイル (`src/schema.graphql`) は `graphql-markdown` や外部ツールが読み取るものであり、`GraphqlSchema.res` の `typeDefs` は yoga が実行するものである。これらは意図的に 2 つのコピーである — バンドルが自己完結するため — が、容易にずれてしまう。pre-commit フックで `node -e \"require('graphql').buildSchema(require('fs').readFileSync('src/schema.graphql','utf-8'))\"` を実行すれば、CI より先に SDL のパースエラーを検出できる。"
+msgstr "**SDL と typeDefs は一致している必要がある。** SDL ファイル (`src/schema.graphql`) は `scripts/docs-graphql.mjs` や外部ツールが読み取るものであり、`GraphqlSchema.res` の `typeDefs` は yoga が実行するものである。これらは意図的に 2 つのコピーである — バンドルが自己完結するため — が、容易にずれてしまう。pre-commit フックで `node -e \"require('graphql').buildSchema(require('fs').readFileSync('src/schema.graphql','utf-8'))\"` を実行すれば、CI より先に SDL のパースエラーを検出できる。"
 
 #: ../../user/templates/hono-graphql.md:309
 msgid ""

@@ -28,8 +28,7 @@ Hono stay; only the schema/resolver wiring changes.
    extend type Query { posts: [Post!]! }
    ```
 2. **Mirror it in `src/GraphqlSchema.res#typeDefs`** — keep the two in
-   sync (the `docs:graphql` script will warn if they diverge by
-   regenerating docs from the SDL only).
+   sync. The docs script validates the SDL only, so check the runtime copy separately.
 3. **Add a Drizzle table** in `src/Schema.res` and run
    `{{cmdDbGenerate}}` + `{{cmdDbMigrate}}`.
 4. **Add a resolver module** in `src/Resolvers.res`:
@@ -77,7 +76,7 @@ so you exercise resolver logic without spinning up SQLite.
 ### Keeping SDL and typeDefs in sync
 
 The SDL file is the human-authored source of truth used by
-`graphql-markdown` and external tooling (Apollo Studio, Hasura, etc).
+`scripts/docs-graphql.mjs` and external tooling (Apollo Studio, Hasura, etc).
 `typeDefs` is the runtime input to `Yoga.buildSchema`. They must match.
 A pre-commit hook running `node -e "require('graphql').buildSchema(require('fs').readFileSync('src/schema.graphql', 'utf-8'))"`
 catches SDL parse errors before they reach CI.
