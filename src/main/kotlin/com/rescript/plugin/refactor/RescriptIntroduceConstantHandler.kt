@@ -42,7 +42,7 @@ class RescriptIntroduceConstantHandler : RefactoringActionHandler {
         val source = document.text
         val insertOffset = findInsertOffset(source)
         if (insertOffset > selectionStart) return
-        val constName = suggestName(selectedText)
+        val constName = availableName(suggestName(selectedText), source)
         val binding = generateBinding(constName, selectedText)
 
         WriteCommandAction.runWriteCommandAction(project, "Introduce Constant", null, {
@@ -106,6 +106,24 @@ class RescriptIntroduceConstantHandler : RefactoringActionHandler {
                 STRING_PATTERN.matches(trimmed) || TEMPLATE_PATTERN.matches(trimmed) -> "message"
                 else -> "constant"
             }
+        }
+
+        /** Avoid both top-level collisions and local bindings that would shadow the replacement. */
+        private fun availableName(
+            base: String,
+            source: String,
+        ): String {
+            val used = mutableSetOf<String>()
+            val lexer = RescriptLexer()
+            lexer.start(source)
+            while (lexer.tokenType != null) {
+                if (lexer.tokenType == T.LIDENT) used.add(lexer.tokenText)
+                lexer.advance()
+            }
+            if (base !in used) return base
+            var suffix = 2
+            while ("$base$suffix" in used) suffix++
+            return "$base$suffix"
         }
 
         /**

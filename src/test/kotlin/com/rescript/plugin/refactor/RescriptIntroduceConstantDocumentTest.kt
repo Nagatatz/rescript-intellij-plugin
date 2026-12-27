@@ -21,4 +21,13 @@ class RescriptIntroduceConstantDocumentTest {
         assertEquals("open Belt\nlet value = 42\n\nlet x = value\nopen Later", editor.document.text)
         assertEquals("value", editor.selectionModel.selectedText)
     }
+
+    @Test
+    fun `existing names and local parameters do not shadow the extracted value`() {
+        myFixture.configureByText("Example.res", "let value = 1\nlet f = value2 => <selection>42</selection>")
+        val editor = myFixture.editor
+        RescriptIntroduceConstantHandler().invoke(project, editor, myFixture.file, null)
+        assertEquals("let value3 = 42\n\nlet value = 1\nlet f = value2 => value3", editor.document.text)
+        assertEquals("value3", editor.selectionModel.selectedText)
+    }
 }
