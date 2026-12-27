@@ -6,7 +6,7 @@ import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.logger
-import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
@@ -44,7 +44,7 @@ class RescriptOpenCompiledJsAction : AnAction() {
                         }
                 ApplicationManager.getApplication().invokeLater {
                     if (jsFile != null) {
-                        FileEditorManager.getInstance(project).openFile(jsFile, true)
+                        OpenFileDescriptor(project, jsFile).navigate(true)
                     } else {
                         Messages.showInfoMessage(
                             project,

@@ -24,7 +24,7 @@
             <li>Go to Definition, Find Usages, Find References</li>
             <li>Hover documentation, Signature Help, Parameter Info</li>
             <li>Inlay hints and Code Lens (inferred type annotations)</li>
-            <li>Rename, Extract Variable/Function, Inline, Change Signature</li>
+            <li>Rename, Extract Variable/Function, Inline, Introduce Constant</li>
             <li>Search Everywhere with stub-indexed symbols (Shift+Shift)</li>
             <li>Type signature search (reverse function lookup)</li>
         </ul>
@@ -579,6 +579,7 @@
 
     <depends>com.intellij.modules.lang</depends>
     <depends>com.intellij.modules.spellchecker</depends>
+    <depends optional="true" config-file="rescript-vcs.xml">com.intellij.modules.vcs</depends>
     <depends optional="true" config-file="rescript-json.xml">com.intellij.modules.json</depends>
     <depends optional="true" config-file="rescript-js-injection.xml">JavaScript</depends>
     <depends optional="true" config-file="rescript-markdown.xml">org.intellij.plugins.markdown</depends>
@@ -744,7 +745,7 @@
                         implementationClass="com.rescript.plugin.formatter.RescriptInjectedFormattingModelBuilder"/>
 
         <!-- Live Templates -->
-        <defaultLiveTemplates>/liveTemplates/ReScript</defaultLiveTemplates>
+        <defaultLiveTemplates file="/liveTemplates/ReScript.xml"/>
 
         <!-- Inspections -->
         <localInspection language="ReScript"
@@ -1122,10 +1123,6 @@
         <!-- Color preview swatches in editor gutter -->
         <colorProvider
                 implementation="com.rescript.plugin.editor.RescriptColorProvider"/>
-
-        <!-- VCS Code Vision (author/last-change annotations on declarations) -->
-        <vcs.codeVisionLanguageContext language="ReScript"
-                implementationClass="com.rescript.plugin.codevision.RescriptVcsCodeVisionContext"/>
 
         <!-- Project View: "has interface" suffix and rescript.json version -->
         <projectViewNodeDecorator
@@ -1522,14 +1519,6 @@
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
         </action>
         <!-- Generate Module Implementation from module type (#88) -->
-        <!-- Change Signature refactoring (#64) -->
-        <action id="ReScript.ChangeSignature"
-                class="com.rescript.plugin.refactor.RescriptChangeSignatureAction"
-                text="Change Signature"
-                description="Change function signature (parameters)">
-            <add-to-group group-id="RefactoringMenu" anchor="last"/>
-            <keyboard-shortcut first-keystroke="control F6" keymap="$default"/>
-        </action>
         <action id="ReScript.GenerateModuleImpl"
                 class="com.rescript.plugin.generate.RescriptGenerateModuleImplAction"
                 text="Module Implementation"

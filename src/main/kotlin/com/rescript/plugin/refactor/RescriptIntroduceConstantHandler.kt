@@ -133,7 +133,7 @@ class RescriptIntroduceConstantHandler : RefactoringActionHandler {
             while (lexer.tokenType != null) {
                 when (lexer.tokenType) {
                     TokenType.WHITE_SPACE, T.MULTI_COMMENT -> {
-                        Unit
+                        // Ignore trivia while locating the declaration boundary.
                     }
 
                     T.EOL, T.SINGLE_COMMENT -> {

@@ -4,7 +4,7 @@ import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
-import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
@@ -114,7 +114,7 @@ class RescriptExtractLocalModuleToFileIntention : RescriptBaseIntention() {
             return
         }
         val newFile = extracted ?: return
-        FileEditorManager.getInstance(project).openFile(newFile, true)
+        OpenFileDescriptor(project, newFile).navigate(true)
 
         if (hasReferences) {
             NotificationGroupManager
@@ -194,7 +194,7 @@ class RescriptExtractLocalModuleToFileIntention : RescriptBaseIntention() {
                 val type = lexer.tokenType!!
                 when {
                     type == TokenType.WHITE_SPACE || type == T.EOL || T.COMMENTS.contains(type) -> {
-                        Unit
+                        // Ignore trivia while locating the declaration boundary.
                     }
 
                     body != null -> {

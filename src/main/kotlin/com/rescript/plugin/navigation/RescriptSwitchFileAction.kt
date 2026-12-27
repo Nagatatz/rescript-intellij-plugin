@@ -3,7 +3,7 @@ package com.rescript.plugin.navigation
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
-import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.rescript.plugin.util.RescriptFileUtil
 
 /**
@@ -17,7 +17,7 @@ class RescriptSwitchFileAction : AnAction() {
         val file = e.getData(CommonDataKeys.VIRTUAL_FILE) ?: return
 
         val targetFile = RescriptFileUtil.findCounterpartFile(file) ?: return
-        FileEditorManager.getInstance(project).openFile(targetFile, true)
+        OpenFileDescriptor(project, targetFile).navigate(true)
     }
 
     override fun update(e: AnActionEvent) {

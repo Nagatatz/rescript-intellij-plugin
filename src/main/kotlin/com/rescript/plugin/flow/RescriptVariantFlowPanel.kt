@@ -141,7 +141,7 @@ class RescriptVariantFlowPanel(
     )
 
     private fun currentEditorContext(): EditorContext? {
-        val fileEditor = FileEditorManager.getInstance(project).selectedEditor as? TextEditor ?: return null
+        val fileEditor = project.getService(FileEditorManager::class.java).selectedEditor as? TextEditor ?: return null
         val editor = fileEditor.editor
         val file = fileEditor.file
         val text = editor.document.text

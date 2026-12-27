@@ -36,7 +36,7 @@ internal class RescriptCoroutineDebouncer(
      */
     @Synchronized
     fun schedule(action: suspend () -> Unit) {
-        job?.cancel()
+        job?.cancel(null)
         job =
             scope.launch(context) {
                 delay(delayMs)
@@ -47,7 +47,7 @@ internal class RescriptCoroutineDebouncer(
     /** Cancels the pending action, if any. */
     @Synchronized
     fun cancel() {
-        job?.cancel()
+        job?.cancel(null)
         job = null
     }
 }

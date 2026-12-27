@@ -1,6 +1,7 @@
 import org.jetbrains.grammarkit.tasks.GenerateLexerTask
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask.FailureLevel
 
 plugins {
     id("java") // needed for JFlex-generated Java lexer
@@ -47,12 +48,11 @@ dependencies {
         bundledModule("intellij.platform.smRunner")
         bundledModule("intellij.platform.testRunner")
         bundledModule("intellij.spellchecker")
+        bundledModule("intellij.platform.vcs")
         bundledPlugin("com.intellij.modules.json")
         bundledPlugin("org.intellij.plugins.markdown")
         bundledPlugin("tanvd.grazi")
-        // 1.405 parses the 2026.2 EAP bundled-plugin layout that 1.403 failed on
-        // (ClosedFileSystemException), so recommended() can include 2026.2 again.
-        pluginVerifier("1.405")
+        pluginVerifier("1.411")
         testFramework(TestFrameworkType.Platform)
     }
     testImplementation(libs.junit.jupiter)
@@ -173,20 +173,18 @@ intellijPlatform {
     }
     buildSearchableOptions = false
     pluginVerification {
+        // Verify both ends of the supported range, even when the recommended IDEs change.
         ides {
-            // recommended() resolves the current IDE set (2025.3 / 2026.1 / 2026.2
-            // EAP). Previously pinned to 2026.1.2 because verifier-cli 1.403 choked
-            // on the 2026.2 EAP layout; 1.405 (above) parses it, so recommended() is
-            // safe again. Re-pin only if a future EAP layout breaks the verifier.
-            recommended()
+            create(IntelliJPlatformType.IntellijIdea, "2026.1.4")
+            create(IntelliJPlatformType.IntellijIdea, providers.gradleProperty("platformVersion"))
         }
-        // Suppresses known false-positive verifier warnings. See the file for
-        // per-entry rationale and review dates.
-        freeArgs.addAll(
-            "-ignored-problems",
-            layout.projectDirectory
-                .file("plugin-verifier-ignored-problems.txt")
-                .asFile.absolutePath,
+        // Inspect the original bytecode without regex exclusions, including on release builds.
+        failureLevel.addAll(
+            FailureLevel.INTERNAL_API_USAGES,
+            FailureLevel.OVERRIDE_ONLY_API_USAGES,
+            FailureLevel.NON_EXTENDABLE_API_USAGES,
+            FailureLevel.COMPATIBILITY_PROBLEMS,
+            FailureLevel.INVALID_PLUGIN,
         )
     }
     publishing {

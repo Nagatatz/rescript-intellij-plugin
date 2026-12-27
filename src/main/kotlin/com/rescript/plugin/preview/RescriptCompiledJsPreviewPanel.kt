@@ -11,6 +11,7 @@ import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent
 import com.intellij.openapi.fileEditor.FileEditorManagerListener
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.fileTypes.FileTypeManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
@@ -90,7 +91,7 @@ class RescriptCompiledJsPreviewPanel(
         Disposer.register(parentDisposable) { disposeEditor() }
 
         // Show preview for currently active file
-        val selectedFile = FileEditorManager.getInstance(project).selectedFiles.firstOrNull()
+        val selectedFile = project.getService(FileEditorManager::class.java).selectedFiles.firstOrNull()
         if (selectedFile != null && RescriptFileUtil.isRescriptFile(selectedFile)) {
             updatePreview(selectedFile)
         }
@@ -108,7 +109,7 @@ class RescriptCompiledJsPreviewPanel(
     }
 
     private fun refreshCurrentPreview() {
-        val selectedFile = FileEditorManager.getInstance(project).selectedFiles.firstOrNull()
+        val selectedFile = project.getService(FileEditorManager::class.java).selectedFiles.firstOrNull()
         if (selectedFile != null && RescriptFileUtil.isRescriptFile(selectedFile)) {
             updatePreview(selectedFile)
         }
@@ -181,7 +182,7 @@ class RescriptCompiledJsPreviewPanel(
         ) {
         override fun actionPerformed(e: AnActionEvent) {
             val jsFile = currentJsFile ?: return
-            FileEditorManager.getInstance(project).openFile(jsFile, true)
+            OpenFileDescriptor(project, jsFile).navigate(true)
         }
 
         override fun getActionUpdateThread() = ActionUpdateThread.BGT

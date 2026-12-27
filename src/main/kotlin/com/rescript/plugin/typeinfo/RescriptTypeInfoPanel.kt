@@ -97,7 +97,7 @@ class RescriptTypeInfoPanel(
                     override fun selectionChanged(event: FileEditorManagerEvent) {
                         val editor =
                             event.newFile?.let { file ->
-                                FileEditorManager.getInstance(project).selectedTextEditor
+                                project.getService(FileEditorManager::class.java).selectedTextEditor
                             }
                         if (editor != null) {
                             scheduleUpdate(editor)
@@ -109,7 +109,7 @@ class RescriptTypeInfoPanel(
             )
 
         // Show type for currently active editor
-        val currentEditor = FileEditorManager.getInstance(project).selectedTextEditor
+        val currentEditor = project.getService(FileEditorManager::class.java).selectedTextEditor
         if (currentEditor != null) {
             scheduleUpdate(currentEditor)
         }
