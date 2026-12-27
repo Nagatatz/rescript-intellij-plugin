@@ -5,11 +5,17 @@ import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.options.ConfigurationException
 import com.intellij.openapi.project.Project
 import com.intellij.util.ui.FormBuilder
+import java.awt.BorderLayout
+import java.awt.Font
+import javax.swing.BorderFactory
+import javax.swing.JCheckBox
 import javax.swing.JComponent
+import javax.swing.JLabel
 import javax.swing.JPanel
+import javax.swing.JSeparator
 
 /**
- * Settings UI for the ReScript plugin, accessible via
+ * Project [Configurable] for the ReScript plugin, accessible via
  * Settings > Languages & Frameworks > ReScript.
  *
  * Layout, labels, tooltips, and default values are driven by
@@ -30,18 +36,32 @@ class RescriptConfigurable(
         val builder = FormBuilder.createFormBuilder()
         for (entry in RescriptSettingsSchema.entries) {
             when (entry) {
-                SchemaEntry.Separator -> {
-                    builder.addSeparator()
+                is SchemaEntry.Section -> {
+                    builder.addComponent(sectionHeading(entry.title))
                 }
 
                 is SchemaEntry.Field<*> -> {
                     val descriptor = entry.descriptor
                     val component = descriptor.createComponent(project)
                     built[descriptor.id] = component
-                    if (entry.label != null) {
-                        builder.addLabeledComponent(entry.label, component.swing)
+                    val control = component.swing
+                    control.name = descriptor.id
+                    val label = entry.label?.let { JLabel(it).apply { labelFor = control } }
+                    if (label != null) {
+                        builder.addLabeledComponent(label, control)
                     } else {
-                        builder.addComponent(component.swing)
+                        builder.addComponent(control)
+                    }
+                    entry.enabledBy?.let { parentId ->
+                        val parent = built.getValue(parentId).swing as JCheckBox
+
+                        // Item events fire for both user actions and programmatic changes during reset.
+                        fun refresh() {
+                            control.isEnabled = parent.isSelected
+                            label?.isEnabled = parent.isSelected
+                        }
+                        parent.addItemListener { refresh() }
+                        refresh()
                     }
                     entry.tooltip?.let { builder.addTooltip(it) }
                 }
@@ -51,6 +71,19 @@ class RescriptConfigurable(
         components = built
         panel = formPanel
         return formPanel
+    }
+
+    /** Use the active look and feel for the title, spacing and divider. */
+    private fun sectionHeading(title: String): JPanel {
+        val heading = JLabel(title)
+        heading.font = heading.font.deriveFont(Font.BOLD)
+        val gap = heading.font.size / 2
+        return JPanel(BorderLayout(gap, 0)).apply {
+            isOpaque = false
+            border = BorderFactory.createEmptyBorder(gap, 0, 0, 0)
+            add(heading, BorderLayout.LINE_START)
+            add(JSeparator(), BorderLayout.CENTER)
+        }
     }
 
     override fun isModified(): Boolean {

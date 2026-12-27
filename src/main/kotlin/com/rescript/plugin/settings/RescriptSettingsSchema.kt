@@ -3,7 +3,7 @@ package com.rescript.plugin.settings
 import com.rescript.plugin.errorlens.RescriptErrorLensSeverity
 
 /**
- * One row of the settings form: either a descriptor-backed field or a visual separator.
+ * One row of the settings form: either a named section or a descriptor-backed field.
  */
 sealed class SchemaEntry {
     /**
@@ -14,24 +14,24 @@ sealed class SchemaEntry {
      * @param label if non-null, the component is added via `addLabeledComponent`;
      *              otherwise via `addComponent`
      * @param tooltip tooltip text appended after the component (null for no tooltip)
+     * @param enabledBy id of an earlier checkbox controlling the field without changing its value
      */
     data class Field<T>(
         val descriptor: RescriptSettingDescriptor<T>,
         val label: String? = null,
         val tooltip: String? = null,
+        val enabledBy: String? = null,
     ) : SchemaEntry()
 
-    /** Horizontal separator between logical groups of fields. */
-    data object Separator : SchemaEntry()
+    /** A visible heading for the fields that follow it. */
+    data class Section(
+        val title: String,
+    ) : SchemaEntry()
 }
 
 /**
- * Ordered list of descriptors and separators that drives the ReScript settings UI.
- *
- * The order here must mirror the legacy hand-written `createComponent` layout
- * one-for-one; changing positions moves UI affordances and should be treated as
- * a visible change. Labels, tooltip strings, and default values are copied
- * verbatim from the pre-refactor code to preserve behaviour.
+ * Ordered sections and fields for the ReScript settings page. Dependencies refer to
+ * checkbox ids, so grouping and enabling controls never changes persisted setting names.
  */
 object RescriptSettingsSchema {
     private const val DEFAULT_LOG_LEVEL = "info"
@@ -40,6 +40,7 @@ object RescriptSettingsSchema {
 
     val entries: List<SchemaEntry> by lazy {
         listOf(
+            SchemaEntry.Section("Workspace"),
             SchemaEntry.Field(
                 descriptor =
                     StringListDescriptor(
@@ -54,7 +55,7 @@ object RescriptSettingsSchema {
                         "Leave empty to auto-detect from pnpm-workspace.yaml, " +
                         "package.json#workspaces, or a depth-limited filesystem scan.",
             ),
-            SchemaEntry.Separator,
+            SchemaEntry.Section("Language server and Node.js"),
             SchemaEntry.Field(
                 descriptor =
                     PathDescriptor(
@@ -81,7 +82,7 @@ object RescriptSettingsSchema {
                 label = "Node.js interpreter path:",
                 tooltip = "Leave empty to use \"node\" from PATH.",
             ),
-            SchemaEntry.Separator,
+            SchemaEntry.Section("Type checking"),
             SchemaEntry.Field(
                 descriptor =
                     BoolDescriptor(
@@ -107,8 +108,9 @@ object RescriptSettingsSchema {
                 tooltip =
                     "Enable cross-file incremental type checking. Experimental feature. " +
                         "Requires LSP server restart.",
+                enabledBy = "incrementalTypecheckingEnabled",
             ),
-            SchemaEntry.Separator,
+            SchemaEntry.Section("Inline diagnostics"),
             SchemaEntry.Field(
                 descriptor =
                     BoolDescriptor(
@@ -131,8 +133,9 @@ object RescriptSettingsSchema {
                     ),
                 label = "Minimum severity:",
                 tooltip = "Only show diagnostics at or above this severity level.",
+                enabledBy = "errorLensEnabled",
             ),
-            SchemaEntry.Separator,
+            SchemaEntry.Section("Code inspections"),
             SchemaEntry.Field(
                 descriptor =
                     BoolDescriptor(
@@ -157,7 +160,7 @@ object RescriptSettingsSchema {
                     ),
                 tooltip = "When enabled, highlights files that are not formatted according to rescript format.",
             ),
-            SchemaEntry.Separator,
+            SchemaEntry.Section("Signature help and inlay hints"),
             SchemaEntry.Field(
                 descriptor =
                     BoolDescriptor(
@@ -179,17 +182,7 @@ object RescriptSettingsSchema {
                         setter = { s, v -> s.signatureHelpForConstructorPayloads = v },
                     ),
                 tooltip = "Show signature help for variant constructor payloads.",
-            ),
-            SchemaEntry.Field(
-                descriptor =
-                    BoolDescriptor(
-                        id = "cacheProjectConfigEnabled",
-                        title = "Enable project config caching",
-                        default = true,
-                        getter = { it.cacheProjectConfigEnabled },
-                        setter = { s, v -> s.cacheProjectConfigEnabled = v },
-                    ),
-                tooltip = "Cache project configuration for faster LSP startup.",
+                enabledBy = "signatureHelpEnabled",
             ),
             SchemaEntry.Field(
                 descriptor =
@@ -215,6 +208,19 @@ object RescriptSettingsSchema {
                     ),
                 label = "Inlay hints max length:",
                 tooltip = "Maximum character length for inlay hint labels (0 = unlimited).",
+                enabledBy = "inlayHintsEnabled",
+            ),
+            SchemaEntry.Section("Language services"),
+            SchemaEntry.Field(
+                descriptor =
+                    BoolDescriptor(
+                        id = "cacheProjectConfigEnabled",
+                        title = "Enable project config caching",
+                        default = true,
+                        getter = { it.cacheProjectConfigEnabled },
+                        setter = { s, v -> s.cacheProjectConfigEnabled = v },
+                    ),
+                tooltip = "Cache project configuration for faster LSP startup.",
             ),
             SchemaEntry.Field(
                 descriptor =
@@ -239,7 +245,7 @@ object RescriptSettingsSchema {
                 tooltip =
                     "Start a reanalyze server daemon for faster dead code analysis. Requires ReScript 12.1.0+.",
             ),
-            SchemaEntry.Separator,
+            SchemaEntry.Section("Compiler paths and logging"),
             SchemaEntry.Field(
                 descriptor =
                     PathDescriptor(

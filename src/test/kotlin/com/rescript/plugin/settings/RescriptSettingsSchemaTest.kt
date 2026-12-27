@@ -4,14 +4,22 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+/** Checks the schema used to construct the project settings form. */
 class RescriptSettingsSchemaTest {
     @Test
-    fun `entries contain the expected number of fields and separators`() {
+    fun `all settings belong to named nonempty sections`() {
         val fields = RescriptSettingsSchema.entries.filterIsInstance<SchemaEntry.Field<*>>()
-        val separators = RescriptSettingsSchema.entries.filter { it === SchemaEntry.Separator }
-
+        val entries = RescriptSettingsSchema.entries
+        val titles = entries.filterIsInstance<SchemaEntry.Section>().map { it.title }
         assertEquals(20, fields.size, "should expose all 20 persisted settings")
-        assertEquals(6, separators.size, "should retain the legacy group separators plus packageRoots boundary")
+        assertTrue(entries.first() is SchemaEntry.Section)
+        assertEquals(titles.size, titles.toSet().size)
+        entries.forEachIndexed { index, entry ->
+            if (entry is SchemaEntry.Section) {
+                assertTrue(entry.title.isNotBlank())
+                assertTrue(entries.getOrNull(index + 1) is SchemaEntry.Field<*>)
+            }
+        }
     }
 
     @Test
@@ -51,9 +59,14 @@ class RescriptSettingsSchemaTest {
     }
 
     @Test
-    fun `first entry is a field and the layout includes at least one separator block`() {
-        assertTrue(RescriptSettingsSchema.entries.first() is SchemaEntry.Field<*>)
-        assertTrue(RescriptSettingsSchema.entries.any { it === SchemaEntry.Separator })
+    fun `dependent controls reference an earlier checkbox`() {
+        val parents = mutableSetOf<String>()
+        val fields = RescriptSettingsSchema.entries.filterIsInstance<SchemaEntry.Field<*>>()
+        for (field in fields) {
+            field.enabledBy?.let { assertTrue(it in parents, field.descriptor.id) }
+            if (field.descriptor is BoolDescriptor) parents.add(field.descriptor.id)
+        }
+        assertEquals(4, fields.count { it.enabledBy != null })
     }
 
     private fun <T> roundTrip(
