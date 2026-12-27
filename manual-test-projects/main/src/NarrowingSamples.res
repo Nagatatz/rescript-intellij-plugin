@@ -13,7 +13,7 @@ type loadState =
 let label = (s: loadState) =>
   switch s {
   | Loading => "(empty)"
-  | Loaded(n) => "n = " ++ Belt.Int.toString(n)
+  | Loaded(n) => "n = " ++ Int.toString(n)
   | Failed(e) => "error: " ++ e
   }
 

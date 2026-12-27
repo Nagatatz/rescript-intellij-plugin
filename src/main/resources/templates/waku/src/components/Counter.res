@@ -6,7 +6,7 @@ let make = (~initial: int) => {
   let (count, setCount) = React.useState(_ => initial)
   <div className="counter-client">
     <h2> {React.string("Interactive Client Component")} </h2>
-    <p> {React.string("Count: " ++ Belt.Int.toString(count))} </p>
+    <p> {React.string("Count: " ++ Int.toString(count))} </p>
     <button onClick={_ => setCount(prev => prev + 1)}>
       {React.string("Increment")}
     </button>
