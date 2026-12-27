@@ -7,6 +7,10 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiWhiteSpace
+import com.intellij.psi.TokenType
+import com.intellij.psi.tree.IElementType
+import com.intellij.psi.util.PsiTreeUtil
 import com.rescript.plugin.RescriptLanguage
 import com.rescript.plugin.lang.RescriptTokenTypes
 
@@ -30,6 +34,8 @@ class RescriptPostfixTemplateProvider : PostfixTemplateProvider {
             .map { def ->
                 RescriptSimplePostfixTemplate(def.name, def.example, def.expand, this)
             }.toSet()
+
+    override fun getPresentableName(): String = "ReScript"
 
     override fun getTemplates(): Set<PostfixTemplate> = templates
 
@@ -142,31 +148,138 @@ private class RescriptSimplePostfixTemplate(
         context: PsiElement,
         copyDocument: Document,
         newOffset: Int,
-    ): Boolean = RescriptPostfixTemplateProvider.isRescriptApplicable(context)
+    ): Boolean = RescriptPostfixTemplateProvider.isRescriptApplicable(context) && findExpressionRange(context) != null
 
     override fun expand(
         context: PsiElement,
         editor: Editor,
     ) {
         val document = editor.document
-        val endOffset = context.textRange.endOffset
-        val dotOffset = findDotBefore(document, endOffset) ?: return
-        val exprText = document.getText(TextRange(context.textRange.startOffset, dotOffset))
+        val exprRange = findExpressionRange(context) ?: return
+        val exprText = document.getText(exprRange)
         val result = expand(exprText)
-        document.replaceString(context.textRange.startOffset, endOffset, result.text)
-        editor.caretModel.moveToOffset(context.textRange.startOffset + result.caretOffset)
+        document.replaceString(exprRange.startOffset, exprRange.endOffset, result.text)
+        editor.caretModel.moveToOffset(exprRange.startOffset + result.caretOffset)
     }
 }
 
-private fun findDotBefore(
-    document: Document,
-    offset: Int,
-): Int? {
-    val text = document.charsSequence
-    var i = offset - 1
-    // Skip past the template key characters to find the dot
-    while (i >= 0 && text[i] != '.') {
-        i--
+private val ATOM_TOKENS =
+    setOf(
+        RescriptTokenTypes.LIDENT,
+        RescriptTokenTypes.UIDENT,
+        RescriptTokenTypes.INT_VALUE,
+        RescriptTokenTypes.FLOAT_VALUE,
+        RescriptTokenTypes.BOOL_VALUE,
+        RescriptTokenTypes.CHAR_VALUE,
+        RescriptTokenTypes.STRING_VALUE,
+        RescriptTokenTypes.POLY_VARIANT,
+        RescriptTokenTypes.SOME,
+        RescriptTokenTypes.NONE,
+        RescriptTokenTypes.UNIT,
+        RescriptTokenTypes.UNDERSCORE,
+    )
+
+private val CLOSING_TO_OPENING =
+    mapOf(
+        RescriptTokenTypes.RPAREN to RescriptTokenTypes.LPAREN,
+        RescriptTokenTypes.RBRACKET to RescriptTokenTypes.LBRACKET,
+        RescriptTokenTypes.RBRACE to RescriptTokenTypes.LBRACE,
+    )
+
+private val CALLABLE_BEFORE_DELIM =
+    setOf(
+        RescriptTokenTypes.LIDENT,
+        RescriptTokenTypes.UIDENT,
+        RescriptTokenTypes.SOME,
+        RescriptTokenTypes.POLY_VARIANT,
+        RescriptTokenTypes.RPAREN,
+        RescriptTokenTypes.RBRACKET,
+    )
+
+private val CHAIN_TOKENS =
+    setOf(
+        RescriptTokenTypes.DOT,
+        RescriptTokenTypes.RIGHT_ARROW,
+        RescriptTokenTypes.PIPE_FORWARD,
+    )
+
+/**
+ * Walks backward from [context] to find the full ReScript expression range ending at [context].
+ *
+ * Returns `null` if [context] is not a valid expression end or has unmatched delimiters.
+ */
+internal fun findExpressionRange(context: PsiElement): TextRange? {
+    val endOffset = context.textRange.endOffset
+    var startLeaf = consumeSegment(context) ?: return null
+
+    while (true) {
+        val prev = prevNonWhitespaceLeaf(startLeaf) ?: break
+        val prevType = prev.node?.elementType ?: break
+        if (prevType !in CHAIN_TOKENS) break
+        // Never rewrite only the suffix of an incomplete chain.
+        val beforeChain = prevNonWhitespaceLeaf(prev) ?: return null
+        startLeaf = consumeSegment(beforeChain) ?: return null
     }
-    return if (i >= 0) i else null
+
+    return TextRange(startLeaf.textRange.startOffset, endOffset)
+}
+
+private fun consumeSegment(endLeaf: PsiElement): PsiElement? {
+    var current = endLeaf
+    while (true) {
+        val type = current.node?.elementType ?: return null
+        if (type in ATOM_TOKENS) {
+            return current
+        }
+        val openType = CLOSING_TO_OPENING[type] ?: return null
+        val openLeaf = findMatchingOpen(current, openType) ?: return null
+        // A grouped expression on the next line may begin a separate statement.
+        val prev = prevNonWhitespaceLeaf(openLeaf, sameLine = true) ?: return openLeaf
+        val prefix = prev.node?.elementType
+        if (type == RescriptTokenTypes.RBRACE) {
+            return if (prefix == RescriptTokenTypes.LIST || prefix == RescriptTokenTypes.DICT) prev else openLeaf
+        }
+        if (prefix !in CALLABLE_BEFORE_DELIM) return openLeaf
+        current = prev
+    }
+}
+
+/** Match nested delimiter kinds in order so a malformed expression cannot consume earlier code. */
+private fun findMatchingOpen(
+    closeLeaf: PsiElement,
+    openType: IElementType,
+): PsiElement? {
+    val expected = ArrayDeque<IElementType>()
+    expected.addLast(openType)
+    var leaf = PsiTreeUtil.prevLeaf(closeLeaf, true)
+    while (leaf != null) {
+        val leafType = leaf.node?.elementType
+        val nestedOpen = CLOSING_TO_OPENING[leafType]
+        if (nestedOpen != null) {
+            expected.addLast(nestedOpen)
+        } else if (leafType in CLOSING_TO_OPENING.values) {
+            if (expected.removeLast() != leafType) return null
+            if (expected.isEmpty()) return leaf
+        }
+        leaf = PsiTreeUtil.prevLeaf(leaf, true)
+    }
+    return null
+}
+
+/** Skip whitespace across lines only when an explicit chain operator connects the segments. */
+private fun prevNonWhitespaceLeaf(
+    element: PsiElement,
+    sameLine: Boolean = false,
+): PsiElement? {
+    var leaf = PsiTreeUtil.prevLeaf(element, true)
+    while (leaf != null && isWhitespace(leaf)) {
+        if (sameLine && (leaf.textContains('\n') || leaf.textContains('\r'))) return null
+        leaf = PsiTreeUtil.prevLeaf(leaf, true)
+    }
+    return leaf
+}
+
+private fun isWhitespace(element: PsiElement): Boolean {
+    val type = element.node?.elementType
+    return element is PsiWhiteSpace || type == TokenType.WHITE_SPACE || type == RescriptTokenTypes.EOL
 }
