@@ -4,19 +4,14 @@
 type draftTodo = {text: string}
 
 let draftTodoSchema: S.t<draftTodo> = S.object(s => {
-  text: s.field("text", S.string),
+  text: s.field(
+    "text",
+    S.string
+    ->S.trim
+    ->S.minLength(1, ~message="Todo cannot be empty")
+    ->S.maxLength(120, ~message="Todo cannot exceed 120 characters"),
+  ),
 })
 
-let parseDraftTodo = (text: string): result<draftTodo, string> => {
-  let trimmed = text->String.trim
-  if trimmed == "" {
-    Error("Todo cannot be empty")
-  } else if trimmed->String.length > 120 {
-    Error("Todo cannot exceed 120 characters")
-  } else {
-    let payload = Dict.fromArray([("text", JSON.Encode.string(trimmed))])->JSON.Encode.object
-    try Ok(payload->S.parseOrThrow(draftTodoSchema)) catch {
-    | S.Error(err) => Error(err.message)
-    }
-  }
-}
+let parseDraftTodo = (text: string): result<draftTodo, string> =>
+  {"text": text}->S.parseAsResult(~to=draftTodoSchema)->Result.mapError(err => err.message)

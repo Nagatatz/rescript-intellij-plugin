@@ -117,7 +117,7 @@ enum class ProjectTemplate(
         Vite+ renderer written in ReScript + React.
 
         Includes:
-        • Electron 41 (main) + @rescript/react + React 19 (renderer)
+        • Electron 45 (main) + @rescript/react + React 19 (renderer)
         • Vite+ bundling for the renderer, preload.cjs for context isolation
         • `npm start` builds and launches Electron in one command
         • Vitest + coverage

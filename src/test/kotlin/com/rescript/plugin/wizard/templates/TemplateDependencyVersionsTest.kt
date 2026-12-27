@@ -1,10 +1,65 @@
 package com.rescript.plugin.wizard.templates
 
+import com.rescript.plugin.wizard.PackageManager
 import com.rescript.plugin.wizard.ProjectTemplate
+import com.rescript.plugin.wizard.ValidationLibrary
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+/** Checks the resolved template manifests, including version pairs with upstream constraints. */
 class TemplateDependencyVersionsTest {
+    @Test
+    fun `Vite Plus templates use its published core alias and test runner`() {
+        // From vite-plus@1.12.0 dependencies. Its core has an independent release number.
+        val expected =
+            mapOf(
+                "vite-plus" to "1.12.0",
+                "vite" to "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+                "@voidzero-dev/vite-plus-core" to "8.4.5000",
+            )
+        val templates =
+            listOf(
+                ProjectTemplate.VITE_REACT,
+                ProjectTemplate.ELECTRON,
+                ProjectTemplate.TAURI,
+                ProjectTemplate.HONO_INERTIA,
+                ProjectTemplate.FULL_STACK,
+                ProjectTemplate.MONOREPO,
+            )
+        for (template in templates) {
+            val manifest = if (template == ProjectTemplate.MONOREPO) "packages/client/package.json" else "package.json"
+            for (library in ValidationLibrary.entries) {
+                val ctx = TemplateContext("demo", PackageManager.PNPM, library)
+                val pkg = template.generateFiles(ctx).getValue(manifest)
+                for ((name, version) in expected) {
+                    assertTrue(pkg.contains("\"$name\": \"$version\""), "$template / $library requires $name@$version")
+                }
+                if (template != ProjectTemplate.HONO_INERTIA) {
+                    assertTrue(pkg.contains("\"vitest\": \"5.1.2\""))
+                    assertTrue(pkg.contains("\"@vitest/coverage-v8\": \"5.1.2\""))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `Expo follows bundledNativeModules while the bare template aligns Metro with React Native`() {
+        val expo = ProjectTemplate.REACT_NATIVE.generateFiles("demo").getValue("package.json")
+        assertTrue(expo.contains("\"expo\": \"^58.1.5\""))
+        assertTrue(expo.contains("\"react-native\": \"0.88.2\""))
+        val bare = ProjectTemplate.REACT_NATIVE_CLI.generateFiles("demo").getValue("package.json")
+        val packages =
+            listOf(
+                "react-native",
+                "@react-native/babel-preset",
+                "@react-native/metro-config",
+                "@react-native/typescript-config",
+            )
+        for (name in packages) {
+            assertTrue(bare.contains("\"$name\": \"^0.89.1\""), "Unexpected $name in bare template")
+        }
+    }
+
     /**
      * Extracts a semver version string for a given package from a package.json string.
      *

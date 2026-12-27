@@ -127,7 +127,7 @@ class BasicTemplateFilesTest {
     fun `sury variant ships Validation res and pins the sury dependency`() {
         val suryCtx = pnpmCtx.copy(validationLibrary = ValidationLibrary.SURY)
         val files = BasicTemplateFiles.generate(suryCtx)
-        assertTrue(files["src/Validation.res"]!!.contains("S.parseOrThrow"))
+        assertTrue(files["src/Validation.res"]!!.contains("S.parseAsResult(~to="))
         assertTrue(files["src/Validation.res"]!!.contains("parseConfig"))
         val pkg = files["package.json"]!!
         assertTrue(pkg.contains("\"sury\""))

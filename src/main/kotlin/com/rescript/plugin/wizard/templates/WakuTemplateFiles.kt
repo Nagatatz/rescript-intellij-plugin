@@ -124,6 +124,7 @@ internal object WakuTemplateFiles {
         deps["@rescript/react"] = TemplateVersions.RESCRIPT_REACT
         deps["react"] = TemplateVersions.REACT
         deps["react-dom"] = TemplateVersions.REACT_DOM
+        deps["react-server-dom-webpack"] = TemplateVersions.REACT
         deps["waku"] = TemplateVersions.WAKU
         return deps
     }

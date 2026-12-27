@@ -12,6 +12,4 @@ let infoSchema: S.t<info> = S.object(s => {
 })
 
 let parseInfo = (json: JSON.t): result<info, string> =>
-  try Ok(json->S.parseOrThrow(infoSchema)) catch {
-  | S.Error(err) => Error(err.message)
-  }
+  json->S.parseAsResult(~to=infoSchema)->Result.mapError(err => err.message)

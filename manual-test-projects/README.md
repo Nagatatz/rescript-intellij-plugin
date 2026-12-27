@@ -41,6 +41,12 @@ manual-test-projects/
 # Install the test project's ReScript toolchain so LSP-driven features work
 cd manual-test-projects/main
 npm install
+npm run build   # VariantSamples intentionally leaves two switch arms open
+
+# Build the separate workspace fixture
+cd ../monorepo
+pnpm install
+pnpm --filter @manual-test/ui build
 cd ../..
 
 # Open one of the test projects in a sandboxed IDE

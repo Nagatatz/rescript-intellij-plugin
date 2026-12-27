@@ -63,7 +63,7 @@ class AwsLambdaTemplateFilesTest {
         val files = AwsLambdaTemplateFiles.generate(suryCtx)
         val validation = files["src/Validation.res"]!!
         assertTrue(validation.contains("S.object"))
-        assertTrue(validation.contains("S.parseOrThrow"))
+        assertTrue(validation.contains("S.parseAsResult(~to="))
         assertFalse(validation.contains("@module(\"zod\")"))
         val pkg = files["package.json"]!!
         assertTrue(pkg.contains("\"sury\": \"${TemplateVersions.SURY}\""))

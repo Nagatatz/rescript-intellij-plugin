@@ -1,7 +1,7 @@
 // Minimal bindings for @inertiajs/react v3. Only the surface this template
 // actually uses is bound; extend as needed when adding features.
 
-type pageProps = Js.Dict.t<Js.Json.t>
+type pageProps = dict<JSON.t>
 
 // The Inertia page envelope sent by the server. Component-specific props are
 // untyped here; pages cast `usePage()` results to their own typed shape.

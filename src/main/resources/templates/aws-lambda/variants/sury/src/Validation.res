@@ -9,6 +9,4 @@ let createOrderPayloadSchema: S.t<createOrderPayload> = S.object(s => {
 })
 
 let parseCreateOrderPayload = (json: JSON.t): result<createOrderPayload, string> =>
-  try Ok(json->S.parseOrThrow(createOrderPayloadSchema)) catch {
-  | S.Error(err) => Error(err.message)
-  }
+  json->S.parseAsResult(~to=createOrderPayloadSchema)->Result.mapError(err => err.message)

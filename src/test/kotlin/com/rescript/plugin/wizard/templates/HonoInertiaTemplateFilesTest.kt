@@ -106,7 +106,7 @@ class HonoInertiaTemplateFilesTest {
         assertTrue(routes.contains("\"About\""))
         assertTrue(routes.contains("Validation.parseGreetForm"))
         // GET handlers must not await render: render returns a Hono Response
-        // synchronously per @hono/inertia v0.2 typings.
+        // synchronously for these page props.
         assertFalse(routes.contains("await ctx->HonoInertia.render"))
     }
 
@@ -220,7 +220,7 @@ class HonoInertiaTemplateFilesTest {
     fun `sury variant ships a sury-based Validation module`() {
         val validation = HonoInertiaTemplateFiles.generate(suryCtx)["src/Validation.res"]!!
         assertTrue(validation.contains("S.object"))
-        assertTrue(validation.contains("S.parseOrThrow"))
+        assertTrue(validation.contains("S.parseAsResult(~to="))
         assertTrue(validation.contains("parseGreetForm"))
         assertFalse(validation.contains("@module(\"zod\")"))
     }

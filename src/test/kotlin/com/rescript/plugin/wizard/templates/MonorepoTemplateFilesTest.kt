@@ -127,7 +127,7 @@ class MonorepoTemplateFilesTest {
             MonorepoTemplateFiles.generate(TemplateContext("app", PackageManager.PNPM, ValidationLibrary.SURY))
         val validation = files["packages/server/src/Validation.res"]!!
         assertTrue(validation.contains("S.object"))
-        assertTrue(validation.contains("S.parseOrThrow"))
+        assertTrue(validation.contains("S.parseAsResult(~to="))
         val pkg = files["packages/server/package.json"]!!
         assertTrue(pkg.contains("\"sury\": \"${TemplateVersions.SURY}\""))
         assertFalse(pkg.contains("\"zod\":"))

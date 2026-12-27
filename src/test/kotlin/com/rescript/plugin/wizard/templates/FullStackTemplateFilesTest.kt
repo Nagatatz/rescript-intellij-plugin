@@ -118,7 +118,7 @@ class FullStackTemplateFilesTest {
         val files = FullStackTemplateFiles.generate(suryCtx)
         val validation = files["src/server/Validation.res"]!!
         assertTrue(validation.contains("S.object"))
-        assertTrue(validation.contains("S.parseOrThrow"))
+        assertTrue(validation.contains("S.parseAsResult(~to="))
         val pkg = files["package.json"]!!
         assertTrue(pkg.contains("\"sury\": \"${TemplateVersions.SURY}\""))
         assertFalse(pkg.contains("\"zod\":"))

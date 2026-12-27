@@ -24,59 +24,57 @@ object TemplateVersions {
     // Build tools
     // Raw Vite pin used when templates need a direct `vite` dep (fallback away
     // from Vite+). Vite+ bundles its own vite under the hood.
-    val VITE = "^8.3.4"
+    val VITE = "^8.4.6"
 
-    // Vite+ (vite-plus) 1.x. Held at 1.1.0 or newer: the 0.1.x line pulls oxfmt ->
-    // tinypool <=2.1.1 (GHSA-5gmw-xhrv-c9v3 / GHSA-85c8-ppgw-ccpr, both critical).
-    val VITE_PLUS = "^1.1.0"
-    val VITE_PLUS_CORE = "^1.1.0"
+    // Use the exact vite alias and Vitest version published in vite-plus's dependencies.
+    // CLI and core use different release numbers. Keep the coverage provider in sync, too.
+    val VITE_PLUS = "1.12.0"
+    val VITE_PLUS_CORE = "8.4.5000"
 
-    // Vite+ 1.x requires the `vite` package to resolve to its own core build; with a
-    // plain `vite` dependency `vp build` aborts with "Expected @voidzero-dev/vite-plus-core,
-    // but found vite" (what `vp migrate` fixes). Templates that depend on vite-plus
-    // therefore declare `vite` through this npm alias instead of [VITE].
     val VITE_PLUS_VITE_ALIAS = "npm:@voidzero-dev/vite-plus-core@$VITE_PLUS_CORE"
-    val VITEJS_PLUGIN_REACT = "^6.1.2"
-    val VITEST = "^5.0.4"
+    val VITEJS_PLUGIN_REACT = "^6.4.0"
+    val VITEST = "5.1.2"
 
     // React
-    val REACT = "^19.3.0"
-    val REACT_DOM = "^19.3.0"
-    val REACT_TYPES = "^19.3.0"
+    val REACT = "^19.3.1"
+    val REACT_DOM = "^19.3.1"
+    val REACT_TYPES = "^19.3.4"
     val REACT_DOM_TYPES = "^19.3.0"
 
     // Backend
-    val HONO = "^4.13.13"
-    val HONO_NODE_SERVER = "^2.1.5"
-    val NODE_TYPES = "^25.9.9"
+    val HONO = "^5.0.6"
+    val HONO_NODE_SERVER = "^2.2.0"
+    val NODE_TYPES = "^26.6.12"
 
     // Hono + Inertia (server-driven SPA bridge). The 0.x range is alpha; bump together with INERTIA_REACT.
-    val HONO_INERTIA = "^0.2.0"
-    val INERTIA_REACT = "^3.9.1"
+    val HONO_INERTIA = "^0.8.1"
+    val INERTIA_REACT = "^3.12.0"
 
     // Next.js
-    val NEXTJS = "^16.4.0"
+    val NEXTJS = "^16.5.3"
 
     // Electron
-    val ELECTRON = "^42.11.12"
-    val ELECTRON_BUILDER = "^26.15.3"
+    val ELECTRON = "^45.8.2"
+    val ELECTRON_BUILDER = "^26.18.0"
 
-    // Expo / React Native
-    val EXPO = "^56.0.23"
-    val REACT_NATIVE = "^0.85.3"
+    // Expo's bundledNativeModules.json specifies the supported React Native version.
+    // The bare Community CLI template can track newer React Native releases.
+    val EXPO_REACT_NATIVE = "0.88.2"
+    val EXPO = "^58.1.5"
+    val REACT_NATIVE = "^0.89.1"
 
     // React Native Community CLI (bare workflow)
-    val RN_COMMUNITY_CLI = "^20.2.0"
-    val RN_METRO_CONFIG = "^0.85.3"
-    val RN_BABEL_PRESET = "^0.85.3"
-    val RN_TYPESCRIPT_CONFIG = "^0.85.3"
+    val RN_COMMUNITY_CLI = "^21.1.2"
+    val RN_METRO_CONFIG = "^0.89.1"
+    val RN_BABEL_PRESET = "^0.89.1"
+    val RN_TYPESCRIPT_CONFIG = "^0.89.1"
 
     // Cloudflare Workers
-    val WRANGLER = "^4.150.0"
-    val CF_WORKERS_TYPES = "^4.20260702.1"
+    val WRANGLER = "^4.177.0"
+    val CF_WORKERS_TYPES = "^5.20261223.1"
 
     // AWS Lambda
-    val AWS_LAMBDA_TYPES = "^8.10.164"
+    val AWS_LAMBDA_TYPES = "^8.10.166"
 
     // Floor is 0.28.1, not 0.28.0: GHSA-g7r4-m6w7-qqqr (dev-server arbitrary file
     // read on Windows) covers >=0.27.3 <0.28.1, and a caret range still lets a
@@ -84,21 +82,21 @@ object TemplateVersions {
     val ESBUILD = "^0.28.2"
 
     // Monorepo tooling
-    val CONCURRENTLY = "^10.0.6"
+    val CONCURRENTLY = "^10.1.0"
 
     // TypeScript (used as devDependency where interop is needed)
-    val TYPESCRIPT = "^6.0.3"
+    val TYPESCRIPT = "^7.1.2"
 
     // Package manager versions published via Corepack (`packageManager` field in package.json)
-    val PNPM = "11.28.5"
-    val NPM = "11.21.0"
-    val YARN = "4.18.1"
+    val PNPM = "12.31.0"
+    val NPM = "12.2.3"
+    val YARN = "4.19.0"
 
     // Bun runtime + package manager. v1.2+ introduces the text-based `bun.lock`
     // lockfile and the pnpm-style `bun --filter` monorepo selector; the template
     // generators assume both. Floor pinned to the latest stable so corepack
     // resolves a recent runtime when scaffolding new projects.
-    val BUN = "1.3.14"
+    val BUN = "1.5.0"
 
     // Database (libsql client + Drizzle ORM)
     val LIBSQL_CLIENT = "^0.18.0"
@@ -107,10 +105,10 @@ object TemplateVersions {
 
     // PostgreSQL: postgres-js (lighter than node-postgres, drizzle-recommended).
     // Bumped together with DRIZZLE_ORM since the dialect adapter ships in drizzle-orm.
-    val POSTGRES_JS = "^3.4.9"
+    val POSTGRES_JS = "^4.4.0"
 
     // MySQL: mysql2 driver (drizzle-recommended).
-    val MYSQL2 = "^3.24.5"
+    val MYSQL2 = "^3.27.0"
 
     // Container image tags used by templates' compose.yaml for local Postgres / MySQL.
     // Pinned to the current LTS image major; bump intentionally.
@@ -119,21 +117,21 @@ object TemplateVersions {
 
     // Validation
     val ZOD = "^4.6.7"
-    val SURY = "^10.0.4"
+    val SURY = "^11.1.0"
 
     // OpenAPI / Hono ecosystem
     // @hono/zod-openapi v1 requires zod v4; they must be bumped together.
-    val HONO_ZOD_OPENAPI = "^1.6.3"
-    val SCALAR_HONO_API_REFERENCE = "^0.12.12"
+    val HONO_ZOD_OPENAPI = "^1.7.0"
+    val SCALAR_HONO_API_REFERENCE = "^0.12.34"
 
     // GraphQL (Hono GraphQL template)
-    val GRAPHQL = "^16.14.2"
-    val GRAPHQL_YOGA = "^5.24.4"
-    val GRAPHQL_MARKDOWN = "^0.7.1"
+    val GRAPHQL = "^17.1.0"
+    val GRAPHQL_YOGA = "^6.2.1"
+    val GRAPHQL_MARKDOWN = "^1.4.0"
 
     // rescript-relay (FULL_STACK GraphQL variant client). 4.x targets ReScript 12
     // and bundles Relay compiler 20.1.1 internally; relay-compiler must match.
-    val RESCRIPT_RELAY = "^4.6.0"
+    val RESCRIPT_RELAY = "^4.6.2"
     val RELAY_COMPILER = "^20.1.1"
 
     // res-x (Bun + Vite + HTMX framework) and its Bun peer dependency
@@ -153,64 +151,61 @@ object TemplateVersions {
     val NODE_MAJOR = "24"
 
     // Vitest coverage provider used by `test:coverage` scripts
-    val VITEST_COVERAGE_V8 = "^5.0.4"
+    val VITEST_COVERAGE_V8 = "5.1.2"
 
     // TanStack Start (full-stack React, Vite-based) and its router peer
-    val TANSTACK_REACT_START = "^1.169.1"
-    val TANSTACK_REACT_ROUTER = "^1.170.44"
-    val TANSTACK_ROUTER_PLUGIN = "^1.168.45"
+    val TANSTACK_REACT_START = "^1.170.3"
+    val TANSTACK_REACT_ROUTER = "^1.172.1"
+    val TANSTACK_ROUTER_PLUGIN = "^1.170.3"
 
     // React Router v7 (Framework mode — what was previously Remix)
-    val REACT_ROUTER = "^7.18.4"
-    val REACT_ROUTER_DEV = "^7.18.4"
-    val REACT_ROUTER_NODE = "^7.18.4"
-    val REACT_ROUTER_SERVE = "^7.18.4"
+    val REACT_ROUTER = "^7.18.8"
+    val REACT_ROUTER_DEV = "^7.18.8"
+    val REACT_ROUTER_NODE = "^7.18.8"
+    val REACT_ROUTER_SERVE = "^7.18.8"
 
     // Bot detection used by React Router v7's SSR entry. The dev plugin auto-
     // injects this dependency on first run; pre-pinning it keeps `pnpm install
     // --frozen-lockfile` valid for the generated project.
-    val ISBOT = "^5.2.2"
+    val ISBOT = "^5.2.10"
 
     // Astro and the React integration. astro 7.x is the active major;
-    // @astrojs/react 6.x and @astrojs/node 11.x are the matching adapters.
+    // @astrojs/react 7.x and @astrojs/node 11.x are the matching adapters.
     // Held at 7.x or newer because astro 6 pins sharp ^0.34.0, which carries the
     // inherited libvips CVEs in GHSA-f88m-g3jw-g9cj; astro 7 widens the range to
     // include the fixed 0.35.x line. @astrojs/node 11.0.2+ also clears
     // GHSA-r557-wffq-wvrc. Do not move these back to the 6.x/5.x/10.x line.
-    val ASTRO = "^7.3.8"
-    val ASTROJS_REACT = "^7.0.1"
-    val ASTROJS_NODE = "^11.1.7"
+    val ASTRO = "^7.5.3"
+    val ASTROJS_REACT = "^7.1.11"
+    val ASTROJS_NODE = "^11.2.2"
 
-    // Waku (RSC-first React framework by Daishi Kato). 1.0.0 is currently in
-    // alpha — pin to a known alpha to keep installs reproducible until 1.0
-    // ships. Bump together with the template README's RSC walkthrough.
-    val WAKU = "1.0.0-alpha.10"
+    // Keep the Waku release candidate exact while its APIs are stabilizing.
+    val WAKU = "1.0.0-rc.8"
 
     // Tauri 2.x desktop runtime. @rescript-tauri/core is a 0.x package, so we
     // pin to ^0.1.x to follow patch updates without auto-adopting breaking
     // 0.minor bumps. @tauri-apps/api / @tauri-apps/cli track Tauri 2.x.
-    val RESCRIPT_TAURI_CORE = "^0.1.2"
-    val TAURI_APPS_API = "^2.12.3"
-    val TAURI_APPS_CLI = "^2.12.2"
+    val RESCRIPT_TAURI_CORE = "^0.1.3"
+    val TAURI_APPS_API = "^2.13.0"
+    val TAURI_APPS_CLI = "^2.13.1"
 
     // rescript-tauri plugin bindings — one matching package per
-    // `tauri-plugin-*` Rust crate the template registers. All currently
-    // ship at 0.1.x; bump them together as the rescript-tauri monorepo
-    // progresses.
-    val RESCRIPT_TAURI_PLUGIN_OS = "^0.1.2"
-    val RESCRIPT_TAURI_PLUGIN_FS = "^0.1.2"
-    val RESCRIPT_TAURI_PLUGIN_DIALOG = "^0.1.2"
-    val RESCRIPT_TAURI_PLUGIN_CLIPBOARD_MANAGER = "^0.1.2"
-    val RESCRIPT_TAURI_PLUGIN_NOTIFICATION = "^0.1.2"
-    val RESCRIPT_TAURI_PLUGIN_LOG = "^0.1.2"
+    // `tauri-plugin-*` Rust crate the template registers. Check each binding against
+    // its peer range when bumping the corresponding JS SDK.
+    val RESCRIPT_TAURI_PLUGIN_OS = "^0.1.3"
+    val RESCRIPT_TAURI_PLUGIN_FS = "^0.1.3"
+    val RESCRIPT_TAURI_PLUGIN_DIALOG = "^0.1.3"
+    val RESCRIPT_TAURI_PLUGIN_CLIPBOARD_MANAGER = "^0.1.3"
+    val RESCRIPT_TAURI_PLUGIN_NOTIFICATION = "^0.2.0"
+    val RESCRIPT_TAURI_PLUGIN_LOG = "^0.1.3"
 
     // @tauri-apps/plugin-* JS SDKs (peer deps of the rescript-tauri
     // bindings above). The bindings declare 2.x peer ranges, so we pin
     // to the latest minor of each plugin's 2.x line.
     val TAURI_APPS_PLUGIN_OS = "^2.4.0"
-    val TAURI_APPS_PLUGIN_FS = "^2.7.0"
-    val TAURI_APPS_PLUGIN_DIALOG = "^2.8.2"
-    val TAURI_APPS_PLUGIN_CLIPBOARD_MANAGER = "^2.4.2"
-    val TAURI_APPS_PLUGIN_NOTIFICATION = "^2.6.0"
-    val TAURI_APPS_PLUGIN_LOG = "^2.10.1"
+    val TAURI_APPS_PLUGIN_FS = "^2.8.0"
+    val TAURI_APPS_PLUGIN_DIALOG = "^2.9.0"
+    val TAURI_APPS_PLUGIN_CLIPBOARD_MANAGER = "^2.5.0"
+    val TAURI_APPS_PLUGIN_NOTIFICATION = "^2.8.1"
+    val TAURI_APPS_PLUGIN_LOG = "^2.10.2"
 }

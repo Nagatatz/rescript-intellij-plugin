@@ -171,7 +171,7 @@ class ResXTemplateFilesTest {
         val files = ResXTemplateFiles.generate(suryCtx)
         val validation = files["src/Validation.res"]!!
         assertTrue(validation.contains("S.object"))
-        assertTrue(validation.contains("S.parseOrThrow"))
+        assertTrue(validation.contains("S.parseAsResult(~to="))
         assertTrue(validation.contains("parseTodoInput"))
         assertFalse(validation.contains("@module(\"zod\")"))
         val pkg = files["package.json"]!!
@@ -188,14 +188,14 @@ class ResXTemplateFilesTest {
     }
 
     @Test
-    fun `sury variant drives length checks through the schema via S trim and min and max`() {
+    fun `sury variant drives length checks through the schema via S trim and length constraints`() {
         val validation = ResXTemplateFiles.generate(suryCtx)["src/Validation.res"]!!
         assertTrue(validation.contains("S.trim"))
-        assertTrue(validation.contains("S.min(1, ~message=\"Name must not be empty\")"))
-        assertTrue(validation.contains("S.max(80, ~message=\"Name must be 80 characters or fewer\")"))
+        assertTrue(validation.contains("S.minLength(1, ~message=\"Name must not be empty\")"))
+        assertTrue(validation.contains("S.maxLength(80, ~message=\"Name must be 80 characters or fewer\")"))
         assertTrue(
             validation.contains(
-                "S.max(240, ~message=\"Description must be 240 characters or fewer\")",
+                "S.maxLength(240, ~message=\"Description must be 240 characters or fewer\")",
             ),
         )
         assertFalse(

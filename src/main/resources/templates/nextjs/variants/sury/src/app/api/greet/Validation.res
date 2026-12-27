@@ -6,6 +6,4 @@ let greetInputSchema: S.t<greetInput> = S.object(s => {
 })
 
 let parseGreetInput = (json: JSON.t): result<greetInput, string> =>
-  try Ok(json->S.parseOrThrow(greetInputSchema)) catch {
-  | S.Error(err) => Error(err.message)
-  }
+  json->S.parseAsResult(~to=greetInputSchema)->Result.mapError(err => err.message)
