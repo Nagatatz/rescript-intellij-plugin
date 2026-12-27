@@ -1,0 +1,16 @@
+{
+  "name": "rescript-highlighter-comparison",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compare": "node compare.mjs",
+    "check": "node compare.mjs --check"
+  },
+  "devDependencies": {
+    "highlight.js": "11.13.0",
+    "highlightjs-rescript": "0.2.2",
+    "prismjs": "1.30.0",
+    "rescript": "12.3.1",
+    "shiki": "4.8.2"
+  }
+}

@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pygments-rescript"
+version = "0.1.0"
+description = "ReScript syntax highlighting for Pygments, Sphinx, and the command line"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Nagatatz"}]
+requires-python = ">=3.10"
+dependencies = ["Pygments>=2.19,<3"]
+keywords = ["rescript", "pygments", "syntax-highlighting", "sphinx"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Documentation",
+  "Topic :: Text Processing :: Markup",
+]
+
+[project.entry-points."pygments.lexers"]
+rescript = "pygments_rescript.lexer:RescriptLexer"
+
+[project.entry-points."pygments.styles"]
+rescript-default = "pygments_rescript.styles:RescriptDefaultStyle"
+rescript-darcula = "pygments_rescript.styles:RescriptDarculaStyle"
+
+[project.optional-dependencies]
+test = ["pytest>=8", "sphinx>=7"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pygments_rescript"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/pygments_rescript/*.py", "tests/*.py", "README.md", "LICENSE", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
