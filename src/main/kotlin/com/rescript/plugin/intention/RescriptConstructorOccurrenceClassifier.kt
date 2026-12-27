@@ -3,7 +3,7 @@ package com.rescript.plugin.intention
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 import com.rescript.plugin.lang.RescriptLexer
-import com.rescript.plugin.lang.RescriptTokenTypes
+import com.rescript.plugin.lang.RescriptTokenTypes as T
 
 /**
  * Decides how a UIDENT token at a given offset is being used in ReScript
@@ -35,27 +35,77 @@ object RescriptConstructorOccurrenceClassifier {
         val index = tokens.indexOfFirst { offset >= it.start && offset < it.end }
         if (index < 0) return ConstructorOccurrenceKind.OTHER
         val token = tokens[index]
-        if (token.type != RescriptTokenTypes.UIDENT) return ConstructorOccurrenceKind.OTHER
+        if (token.type != T.UIDENT) return ConstructorOccurrenceKind.OTHER
 
-        val prev = previousNonTrivia(tokens, index)
-        val next = nextNonTrivia(tokens, index)
+        // Only the final name in a path can be a constructor. Check the entire path's context
+        // before accepting even a qualified tail, e.g. `open M.Foo` and `module A = M.Foo`.
+        val next = tokens.getOrNull(index + 1)?.type
+        if (next == T.DOT) return ConstructorOccurrenceKind.OTHER
+        var head = index
+        while (head >= 2 && tokens[head - 1].type == T.DOT && tokens[head - 2].type == T.UIDENT) {
+            head -= 2
+        }
+        val prev = tokens.getOrNull(head - 1)?.type
+        if (prev == T.EQ && isModuleAssignment(tokens, head - 1)) return ConstructorOccurrenceKind.OTHER
+        if (prev != null && prev != T.PIPE && prev !in EXPRESSION_STARTERS) return ConstructorOccurrenceKind.OTHER
 
-        // `Module.Foo` — leading `.` is the strongest signal; the UIDENT is
-        // the trailing constructor name regardless of what comes after it.
-        if (prev?.type == RescriptTokenTypes.DOT) return ConstructorOccurrenceKind.MODULE_QUALIFIED_TAIL
+        return when {
+            head != index -> ConstructorOccurrenceKind.MODULE_QUALIFIED_TAIL
+            prev == T.PIPE -> ConstructorOccurrenceKind.PATTERN
+            else -> ConstructorOccurrenceKind.CONSTRUCTOR
+        }
+    }
 
-        // `| Foo` / `| Foo(_)` — both `switch` arm and `type` arm.
-        if (prev?.type == RescriptTokenTypes.PIPE) return ConstructorOccurrenceKind.PATTERN
+    /**
+     * Count variant arms introducing a name, ignoring uses in switch patterns and values.
+     * This is a conservative check for duplicate declarations, not typed name resolution.
+     *
+     * @param source a matching file's source snapshot
+     * @param name the constructor being renamed
+     * @return the number of matching arms in type declarations
+     */
+    internal fun declarationCount(
+        source: String,
+        name: String,
+    ): Int {
+        val tokens = lex(source)
+        var inType = false
+        var count = 0
+        for ((index, token) in tokens.withIndex()) {
+            val previous = tokens.getOrNull(index - 1)?.type
+            if (T.TOP_LEVEL_KEYWORDS.contains(token.type) || token.type == T.SWITCH) {
+                inType = token.type == T.TYPE && previous != T.MODULE
+            }
+            if (inType && token.type == T.UIDENT &&
+                (previous == T.EQ || previous == T.PIPE) &&
+                tokens.getOrNull(index + 1)?.type != T.DOT &&
+                source.substring(token.start, token.end) == name
+            ) {
+                count++
+            }
+        }
+        return count
+    }
 
-        // `Foo(x)` — constructor invocation when followed by an opening paren.
-        if (next?.type == RescriptTokenTypes.LPAREN) return ConstructorOccurrenceKind.CONSTRUCTOR
-
-        // 0-ary `Foo` used in expression / argument position. Allow only after
-        // a small set of "expression-starter" tokens so we don't false-match
-        // type-position names like `: Foo` or JSX `<Foo />`.
-        if (prev == null || prev.type in EXPRESSION_STARTERS) return ConstructorOccurrenceKind.CONSTRUCTOR
-
-        return ConstructorOccurrenceKind.OTHER
+    /**
+     * Distinguish a module alias or functor application from a value binding.
+     *
+     * @param tokens significant tokens, without whitespace or comments
+     * @param equals index of the assignment before the candidate path
+     * @return true for a module binding, including one with a named signature
+     */
+    private fun isModuleAssignment(
+        tokens: List<LexedToken>,
+        equals: Int,
+    ): Boolean {
+        for (i in equals - 1 downTo 0) {
+            when (tokens[i].type) {
+                T.MODULE -> return true
+                T.TYPE -> return tokens.getOrNull(i - 1)?.type == T.MODULE
+                T.LET, T.EQ, T.LBRACE, T.RBRACE, T.SEMI -> return false
+            }
+        }
+        return false
     }
 
     /**
@@ -66,13 +116,13 @@ object RescriptConstructorOccurrenceClassifier {
      */
     private val EXPRESSION_STARTERS: Set<IElementType> =
         setOf(
-            RescriptTokenTypes.EQ,
-            RescriptTokenTypes.COMMA,
-            RescriptTokenTypes.LPAREN,
-            RescriptTokenTypes.LBRACKET,
-            RescriptTokenTypes.LBRACE,
-            RescriptTokenTypes.ARROW,
-            RescriptTokenTypes.SEMI,
+            T.EQ,
+            T.COMMA,
+            T.LPAREN,
+            T.LBRACKET,
+            T.LBRACE,
+            T.ARROW,
+            T.SEMI,
         )
 
     /**
@@ -91,39 +141,12 @@ object RescriptConstructorOccurrenceClassifier {
         lexer.start(source)
         val out = mutableListOf<LexedToken>()
         while (lexer.tokenType != null) {
-            out.add(LexedToken(lexer.tokenType!!, lexer.tokenStart, lexer.tokenEnd))
+            val type = lexer.tokenType!!
+            if (type != TokenType.WHITE_SPACE && type != T.EOL && !T.COMMENTS.contains(type)) {
+                out.add(LexedToken(type, lexer.tokenStart, lexer.tokenEnd))
+            }
             lexer.advance()
         }
         return out
     }
-
-    private fun previousNonTrivia(
-        tokens: List<LexedToken>,
-        index: Int,
-    ): LexedToken? {
-        var i = index - 1
-        while (i >= 0) {
-            if (!isTrivia(tokens[i].type)) return tokens[i]
-            i--
-        }
-        return null
-    }
-
-    private fun nextNonTrivia(
-        tokens: List<LexedToken>,
-        index: Int,
-    ): LexedToken? {
-        var i = index + 1
-        while (i < tokens.size) {
-            if (!isTrivia(tokens[i].type)) return tokens[i]
-            i++
-        }
-        return null
-    }
-
-    private fun isTrivia(type: IElementType): Boolean =
-        type == TokenType.WHITE_SPACE ||
-            type == RescriptTokenTypes.EOL ||
-            type == RescriptTokenTypes.SINGLE_COMMENT ||
-            type == RescriptTokenTypes.MULTI_COMMENT
 }
