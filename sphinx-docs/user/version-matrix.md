@@ -10,6 +10,8 @@ This page provides IDE compatibility information and a per-version breakdown of 
 
 ## IDE Compatibility
 
+New projects target ReScript 12. The editor also recognizes ReScript 13 preview syntax including `try … finally`, integer ranges and identifiers containing `$`. Migration inspections for `Js`, `Belt`, `%re` and `%debugger` require version 13 or later in the nearest installed `node_modules/rescript/package.json`. If the version is unknown, these inspections stay off. When testing 13, remove the legacy `@rescript/core` dependency and `-open RescriptCore` flag and check third-party bindings separately.
+
 | Plugin Version | IntelliJ Platform | JDK | ReScript | Language Server |
 |----------------|-------------------|-----|----------|-----------------|
 | 0.1.2 -- 0.1.16.3 | 2025.3+ | 21+ | v11+ | `@rescript/language-server` 1.0.0+ (latest stable recommended) |

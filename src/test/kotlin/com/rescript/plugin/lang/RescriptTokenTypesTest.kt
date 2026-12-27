@@ -28,6 +28,7 @@ class RescriptTokenTypesTest {
                 RescriptTokenTypes.END,
                 RescriptTokenTypes.EXCEPTION,
                 RescriptTokenTypes.EXTERNAL,
+                RescriptTokenTypes.FINALLY,
                 RescriptTokenTypes.FOR,
                 RescriptTokenTypes.FUNCTOR,
                 RescriptTokenTypes.IF,
@@ -85,7 +86,7 @@ class RescriptTokenTypesTest {
 
     @Test
     fun testKeywordsCount() {
-        assertEquals(62, RescriptTokenTypes.KEYWORDS.types.size)
+        assertEquals(63, RescriptTokenTypes.KEYWORDS.types.size)
     }
 
     @Test

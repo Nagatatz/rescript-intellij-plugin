@@ -62,6 +62,16 @@ class RescriptCompilerStatusWidgetFactoryTest {
         assertEquals("ReScript", RescriptCompilerStatusWidget.formatText(status))
     }
 
+    @Test
+    fun testTooltipShowsOnlyKnownPackageVersions() {
+        val status = CompilationStatus("success", 0, 0)
+        val summary = RescriptCompilerStatusWidget.formatTooltip(status)
+        assertEquals(summary, RescriptCompilerStatusWidget.formatTooltip(status, null))
+        for (version in listOf("12.3.1", "13.0.0-alpha.7")) {
+            assertEquals("$summary · Local ReScript $version", RescriptCompilerStatusWidget.formatTooltip(status, version))
+        }
+    }
+
     // ── formatTooltip tests ──
 
     @Test

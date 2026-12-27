@@ -144,8 +144,8 @@ If Node.js works in your shell but the IDE reports it missing, the IDE may be la
 
 ### Restart the Language Server
 
-1. **Tools → Restart ReScript LSP** — fully restarts the server without reopening the project. Use this after installing dependencies, switching branches, or when completion/diagnostics go silent.
-2. **Tools → Dump ReScript LSP State** — prints the server's internal request/response queues and initialization options to the Event Log. Attach the output when reporting bugs related to LSP behavior.
+1. **Tools → ReScript → Restart ReScript Language Server** — fully restarts the server without reopening the project. Use this after installing dependencies, switching branches, or when completion/diagnostics go silent.
+2. **Tools → ReScript → Dump ReScript LSP State** — prints the server's internal request/response queues and initialization options to the Event Log. Attach the output when reporting bugs related to LSP behavior.
 
 ### Clear Caches
 
@@ -193,4 +193,4 @@ If you can't resolve the issue:
    - ReScript and Language Server versions
    - Steps to reproduce
    - Error logs (from **Help** → **Show Log in Finder/Explorer**)
-   - Output of **Tools → Dump ReScript LSP State** if the issue involves LSP features
+   - Output of **Tools → ReScript → Dump ReScript LSP State** if the issue involves LSP features

@@ -2862,10 +2862,10 @@ msgstr ""
 #: ../../user/features/advanced.md:969
 msgid ""
 "**Open:** **View** > **Tool Windows** > **ReScript Module Diagram**, or "
-"use **Tools** > **Show ReScript Module Diagram**"
+"use **Tools** > **ReScript** > **Show ReScript Module Diagram**"
 msgstr ""
 "**開き方:** **View** > **Tool Windows** > **ReScript Module Diagram**、または "
-"**Tools** > **Show ReScript Module Diagram** を使用します"
+"**Tools** > **ReScript** > **Show ReScript Module Diagram** を使用します"
 
 #: ../../user/features/advanced.md:973
 msgid ""
@@ -3122,10 +3122,10 @@ msgstr ""
 #: ../../user/features/advanced.md:1025
 msgid ""
 "**Open:** **View** > **Tool Windows** > **ReScript Switch Flow**, or use "
-"**Tools** > **Show Switch Flow Diagram**"
+"**Tools** > **ReScript** > **Show Switch Flow Diagram**"
 msgstr ""
 "**開き方:** **View** > **Tool Windows** > **ReScript Switch Flow**、または "
-"**Tools** > **Show Switch Flow Diagram** を使用します"
+"**Tools** > **ReScript** > **Show Switch Flow Diagram** を使用します"
 
 #: ../../user/features/advanced.md:1029
 msgid ""
@@ -3399,10 +3399,10 @@ msgstr ""
 #: ../../user/features/advanced.md:1105
 msgid ""
 "**Open:** **View** > **Tool Windows** > **ReScript Type Impact**, or use "
-"**Tools** > **Show Type Impact**"
+"**Tools** > **ReScript** > **Show Type Impact**"
 msgstr ""
 "**開き方:** **View** > **Tool Windows** > **ReScript Type Impact**、または "
-"**Tools** > **Show Type Impact** を使用します"
+"**Tools** > **ReScript** > **Show Type Impact** を使用します"
 
 #: ../../user/features/advanced.md:1109
 msgid ""
@@ -3685,10 +3685,10 @@ msgstr ""
 #: ../../user/features/advanced.md:1192
 msgid ""
 "**Open:** **View** > **Tool Windows** > **ReScript Interop Risk**, or use"
-" **Tools** > **Show JS Interop Risk Map**"
+" **Tools** > **ReScript** > **Show JS Interop Risk Map**"
 msgstr ""
 "**開き方:** **View** > **Tool Windows** > **ReScript Interop Risk**、または "
-"**Tools** > **Show JS Interop Risk Map** を使用します"
+"**Tools** > **ReScript** > **Show JS Interop Risk Map** を使用します"
 
 #: ../../user/features/advanced.md:1196
 msgid ""
@@ -4339,10 +4339,10 @@ msgstr "LSP 再起動アクション"
 #: ../../user/features/advanced.md:1380
 msgid ""
 "If the Language Server becomes unresponsive or you need to pick up "
-"configuration changes, you can restart it via **Tools > Restart ReScript "
+"configuration changes, you can restart it via **Tools > ReScript > Restart ReScript "
 "Language Server**."
 msgstr ""
-"Language Server が応答しなくなった場合や設定変更を反映する必要がある場合、**Tools > Restart ReScript "
+"Language Server が応答しなくなった場合や設定変更を反映する必要がある場合、**Tools > ReScript > Restart ReScript "
 "Language Server** で再起動できます。"
 
 #: ../../user/features/advanced.md:1382
@@ -4488,8 +4488,8 @@ msgstr ""
 "の診断情報を表示します。"
 
 #: ../../user/features/advanced.md:1419
-msgid "**Access:** **Tools** > **Dump ReScript LSP State**"
-msgstr "**アクセス:** **Tools** > **Dump ReScript LSP State**"
+msgid "**Access:** **Tools** > **ReScript** > **Dump ReScript LSP State**"
+msgstr "**アクセス:** **Tools** > **ReScript** > **Dump ReScript LSP State**"
 
 #: ../../user/features/advanced.md:1421
 msgid "What It Shows"
@@ -5266,7 +5266,7 @@ msgstr ""
 #~ msgid ""
 #~ "**Open:** **View** > **Tool Windows** >"
 #~ " **ReScript Migration Pilot**, or use "
-#~ "**Tools** > **Show Reason Migration "
+#~ "**Tools** > **ReScript** > **Show Reason Migration "
 #~ "Pilot**"
 #~ msgstr ""
 #~ "**開き方:** **View** > **Tool Windows** >"

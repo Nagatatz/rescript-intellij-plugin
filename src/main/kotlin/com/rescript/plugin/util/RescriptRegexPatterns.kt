@@ -13,13 +13,17 @@ package com.rescript.plugin.util
  * @see com.rescript.plugin.lsp.RescriptLspSignatureParser
  */
 object RescriptRegexPatterns {
+    // A leading dollar sign is a lowercase identifier, including a lone dollar sign.
+    internal const val LOWER_NAME = "[a-z_$][a-zA-Z0-9_'$]*"
+    private const val UPPER_NAME = "[A-Z][a-zA-Z0-9_'$]*"
+
     /** Matches a valid ReScript lowercase identifier (lident). */
     @JvmField
-    val LIDENT = Regex("^[a-z_][a-zA-Z0-9_']*$")
+    val LIDENT = Regex("^$LOWER_NAME$")
 
     /** Matches a valid ReScript uppercase identifier (uident). */
     @JvmField
-    val UIDENT = Regex("^[A-Z][a-zA-Z0-9_']*$")
+    val UIDENT = Regex("^$UPPER_NAME$")
 
     /** Splits text by one or more whitespace characters. */
     @JvmField
@@ -37,7 +41,7 @@ object RescriptRegexPatterns {
 
     /** Strict line-level match for `open ModuleName` with capture group (allows leading whitespace). */
     @JvmField
-    val OPEN_MODULE_STRICT = Regex("""^\s*open\s+([A-Z][\w.]*)\s*$""", RegexOption.MULTILINE)
+    val OPEN_MODULE_STRICT = Regex("""^\s*open\s+([A-Z][\w.'$]*)\s*$""", RegexOption.MULTILINE)
 
     /** Tests whether a line starts with an `open` statement (allows leading whitespace). */
     @JvmField
@@ -47,27 +51,27 @@ object RescriptRegexPatterns {
 
     /** Captures the module name from `include ModuleName` statements. */
     @JvmField
-    val INCLUDE_MODULE_CAPTURE = Regex("""^include\s+([A-Z][\w.]*)""")
+    val INCLUDE_MODULE_CAPTURE = Regex("""^include\s+([A-Z][\w.'$]*)""")
 
     // ── variant constructor patterns ──────────────────────────────
 
     /** Matches a variant constructor with optional payload: `Name` or `Name(payload)`. */
     @JvmField
-    val CONSTRUCTOR_WITH_PAYLOAD = Regex("""^([A-Z]\w*)(?:\((.+)\))?\s*$""")
+    val CONSTRUCTOR_WITH_PAYLOAD = Regex("""^($UPPER_NAME)(?:\((.+)\))?\s*$""")
 
     // ── labeled parameter patterns ────────────────────────────────
 
     /** Extracts the name from a labeled parameter: `~name`. */
     @JvmField
-    val LABELED_PARAM_NAME = Regex("""~(\w+)""")
+    val LABELED_PARAM_NAME = Regex("""~($LOWER_NAME)""")
 
     // ── let binding patterns ──────────────────────────────────────
 
     /** Matches a `let` binding at the start of a line: `let name` (no leading whitespace). */
     @JvmField
-    val LET_LINE_START = Regex("""^let\s+\w+""")
+    val LET_LINE_START = Regex("""^let\s+$LOWER_NAME""")
 
     /** Matches a `let` binding with optional indentation and `=`: `  let name =`. */
     @JvmField
-    val LET_BINDING_LINE = Regex("""^\s*let\s+\w+\s*=""")
+    val LET_BINDING_LINE = Regex("""^\s*let\s+$LOWER_NAME\s*=""")
 }

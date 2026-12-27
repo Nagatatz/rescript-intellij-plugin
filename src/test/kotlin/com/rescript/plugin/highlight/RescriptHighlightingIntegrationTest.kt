@@ -3,6 +3,7 @@ package com.rescript.plugin.highlight
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.rescript.plugin.IntelliJPlatformExtension
 import com.rescript.plugin.lang.RescriptTokenTypes
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -102,5 +103,19 @@ class RescriptHighlightingIntegrationTest {
         }
         file.node?.let { walk(it) }
         return types
+    }
+
+    @Test
+    fun testTryClauseHighlightsExcludeNestedTry() {
+        val source = "let x = try { try f() finally { inner() } } catch { | _ => 0 }\nfinally { outer() }"
+        val file = myFixture.configureByText("Cleanup.res", source)
+        val expected = listOf(source.indexOf("try"), source.indexOf("catch"), source.lastIndexOf("finally"))
+        val factory = RescriptHighlightUsagesHandlerFactory()
+        for (offset in expected) {
+            myFixture.editor.caretModel.moveToOffset(offset)
+            val handler = checkNotNull(factory.createHighlightUsagesHandler(myFixture.editor, file))
+            handler.computeUsages(handler.targets)
+            assertEquals(expected, handler.readUsages.map { it.startOffset })
+        }
     }
 }

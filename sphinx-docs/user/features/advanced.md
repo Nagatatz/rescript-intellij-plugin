@@ -968,7 +968,7 @@ Automatic rearrangement enforces a consistent declaration ordering across all fi
 
 Visualize module dependency relationships as a top-down layered graph drawn inside the IDE, or as Mermaid / Graphviz DOT source text you can paste into an external renderer.
 
-**Open:** **View** > **Tool Windows** > **ReScript Module Diagram**, or use **Tools** > **Show ReScript Module Diagram**
+**Open:** **View** > **Tool Windows** > **ReScript Module Diagram**, or use **Tools** > **ReScript** > **Show ReScript Module Diagram**
 
 ### How It Works
 
@@ -1024,7 +1024,7 @@ The dependency diagram reveals your project's module structure visually, making 
 
 Visualize the `switch` expression under the caret as a decision tree, so the structure of large or nested matches is obvious at a glance instead of having to scroll the source.
 
-**Open:** **View** > **Tool Windows** > **ReScript Switch Flow**, or use **Tools** > **Show Switch Flow Diagram**
+**Open:** **View** > **Tool Windows** > **ReScript Switch Flow**, or use **Tools** > **ReScript** > **Show Switch Flow Diagram**
 
 ### How It Works
 
@@ -1104,7 +1104,7 @@ The flow diagram is purely syntactic, so it works even when the LSP server is no
 
 Estimate the blast radius of a type change before you make it. Place the caret on a `type` declaration and the tool window lists every project-wide reference, each tagged with the role it plays (type annotation, variant constructor, pattern, field access).
 
-**Open:** **View** > **Tool Windows** > **ReScript Type Impact**, or use **Tools** > **Show Type Impact**
+**Open:** **View** > **Tool Windows** > **ReScript Type Impact**, or use **Tools** > **ReScript** > **Show Type Impact**
 
 ### How It Works
 
@@ -1191,7 +1191,7 @@ Invalid JSON is reported with a small warning header; the rest of the editor fal
 
 Survey every place where the project leaves the type system: `%raw` / `%%raw` blocks, `external` declarations, `Obj.magic` casts, and `@bs.*` decorators. Each entry is tagged with a coarse risk level so reviewers can prioritise where to look.
 
-**Open:** **View** > **Tool Windows** > **ReScript Interop Risk**, or use **Tools** > **Show JS Interop Risk Map**
+**Open:** **View** > **Tool Windows** > **ReScript Interop Risk**, or use **Tools** > **ReScript** > **Show JS Interop Risk Map**
 
 ### How It Works
 
@@ -1379,7 +1379,7 @@ When you know what type of function you need but not its name, type signature se
 
 {bdg-primary}`LSP Required`
 
-If the Language Server becomes unresponsive or you need to pick up configuration changes, you can restart it via **Tools > Restart ReScript Language Server**.
+If the Language Server becomes unresponsive or you need to pick up configuration changes, you can restart it via **Tools > ReScript > Restart ReScript Language Server**.
 
 ### When to Use
 
@@ -1418,7 +1418,7 @@ These initialization options give you the same configuration flexibility as the 
 
 The **Dump LSP State** action displays diagnostic information about the ReScript Language Server for troubleshooting.
 
-**Access:** **Tools** > **Dump ReScript LSP State**
+**Access:** **Tools** > **ReScript** > **Dump ReScript LSP State**
 
 ### What It Shows
 

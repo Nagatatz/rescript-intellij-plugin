@@ -10,6 +10,8 @@ The plugin provides configuration options through the JetBrains IDE settings.
 
 ## Plugin Settings
 
+Open **Tools > ReScript > ReScript Settings…** to jump to the settings page. General covers package roots and the language server. Editor groups typing and display options. Code Quality contains analysis options. Advanced groups the remaining integration settings. Search selects the matching tab.
+
 Go to **Settings** → **Languages & Frameworks** → **ReScript** to access plugin-specific settings.
 
 The settings page groups controls by task. Enable incremental type checking, Error Lens, signature help or inlay hints to adjust the corresponding cross-file option, minimum severity, constructor payload help or maximum label length. Turning a feature off keeps your previous choice.

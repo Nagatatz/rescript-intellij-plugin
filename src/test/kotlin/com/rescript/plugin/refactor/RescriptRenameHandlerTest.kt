@@ -214,4 +214,12 @@ class RescriptRenameHandlerTest {
     fun `collectEdits returns null when the edit carries no textual changes`() {
         assertNull(RescriptRenameHandler().collectEdits(WorkspaceEdit()))
     }
+
+    @Test
+    fun `rename fallback keeps dollar signs on both sides of the caret`() {
+        val source = "let \$count$ = 0"
+        for (offset in 4..11) {
+            assertEquals("\$count$", RescriptRenameHandler.extractWordFromText(source, offset))
+        }
+    }
 }

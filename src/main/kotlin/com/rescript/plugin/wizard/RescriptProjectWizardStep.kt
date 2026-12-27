@@ -175,17 +175,11 @@ class RescriptProjectWizardStep(
         }
     }
 
-    /**
-     * Populates the list model with category headers and template entries.
-     */
+    /** Keep first-seen category order and declaration order within each category. */
     private fun populateTemplateList() {
-        var currentCategory: TemplateCategory? = null
-        for (template in ProjectTemplate.entries) {
-            if (template.category != currentCategory) {
-                currentCategory = template.category
-                templateListModel.addElement(currentCategory)
-            }
-            templateListModel.addElement(template)
+        for ((category, templates) in ProjectTemplate.entries.groupBy { it.category }) {
+            templateListModel.addElement(category)
+            templateListModel.addAll(templates)
         }
     }
 
@@ -196,27 +190,24 @@ class RescriptProjectWizardStep(
         templateList.selectionMode = ListSelectionModel.SINGLE_SELECTION
         templateList.cellRenderer = TemplateCellRenderer()
 
-        // Select the first template (BASIC) by default
-        for (i in 0 until templateListModel.size()) {
-            if (templateListModel.getElementAt(i) is ProjectTemplate) {
-                templateList.selectedIndex = i
-                break
-            }
-        }
-
+        var previousIndex = -1
         templateList.addListSelectionListener {
             val selected = templateList.selectedValue
             if (selected is ProjectTemplate) {
+                previousIndex = templateList.selectedIndex
                 descriptionArea.text = selected.description
+                descriptionArea.caretPosition = 0
                 applyTemplateVisibility(selected)
             } else if (selected is TemplateCategory) {
-                // Skip category headers — select the next template instead
+                // Moving up over a header must not return to the same template.
                 val idx = templateList.selectedIndex
-                if (idx + 1 < templateListModel.size()) {
-                    templateList.selectedIndex = idx + 1
-                }
+                val target = if (idx > 0 && previousIndex == idx + 1) idx - 1 else idx + 1
+                templateList.selectedIndex = target
+                templateList.ensureIndexIsVisible(target)
             }
         }
+        // Fire the same description and visibility update for the initial selection.
+        templateList.setSelectedValue(builder.selectedTemplate, false)
     }
 
     /**

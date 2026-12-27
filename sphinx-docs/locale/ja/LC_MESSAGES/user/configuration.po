@@ -1201,3 +1201,7 @@ msgstr ""
 #: ../../user/configuration.md:15
 msgid "The settings page groups controls by task. Enable incremental type checking, Error Lens, signature help or inlay hints to adjust the corresponding cross-file option, minimum severity, constructor payload help or maximum label length. Turning a feature off keeps your previous choice."
 msgstr "設定画面は作業別のセクションに分かれています。インクリメンタル型チェック、Error Lens、シグネチャヘルプ、インレイヒントを有効にすると、それぞれファイル間の型チェック、最小重大度、コンストラクタのペイロードのヘルプ、ラベルの最大長を設定できます。機能を無効にしても設定値は保持されます。"
+
+#: ../../user/configuration.md
+msgid "Open **Tools > ReScript > ReScript Settings…** to jump to the settings page. General covers package roots and the language server. Editor groups typing and display options. Code Quality contains analysis options. Advanced groups the remaining integration settings. Search selects the matching tab."
+msgstr "**Tools > ReScript > ReScript Settings…** から設定画面を開けます。General にはパッケージルートと言語サーバー、Editor には入力と表示、Code Quality には解析、Advanced にはその他の連携設定があります。設定を検索すると該当するタブが開きます。"

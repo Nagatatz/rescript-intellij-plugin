@@ -8,6 +8,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
 import com.rescript.plugin.lang.psi.RescriptFile
+import com.rescript.plugin.util.RescriptCompilerVersion
 
 /**
  * Local inspection that detects common ReScript style issues and
@@ -33,7 +34,10 @@ class RescriptStyleLintInspection : LocalInspectionTool() {
                 val text = file.text
 
                 checkRedundantBooleans(text, file, holder)
-                checkBeltUsage(text, file, holder)
+                // The version-specific inspection understands standalone @rescript/belt installations.
+                if ("Belt." in text && file.virtualFile?.let(RescriptCompilerVersion::isV13OrLater) != true) {
+                    checkBeltUsage(text, file, holder)
+                }
                 checkBooleanSwitch(text, file, holder)
             }
         }
@@ -60,7 +64,7 @@ class RescriptStyleLintInspection : LocalInspectionTool() {
     ) {
         for (match in BELT_USAGE_PATTERN.findAll(text)) {
             val element = file.findElementAt(match.range.first) ?: continue
-            val modernApi = match.groupValues[1]
+            val modernApi = match.value.removePrefix("Belt.")
             holder.registerProblem(
                 element,
                 "Belt is deprecated — use $modernApi instead",
@@ -107,7 +111,7 @@ class RescriptStyleLintInspection : LocalInspectionTool() {
             descriptor: ProblemDescriptor,
         ) {
             applyPatternFix(descriptor, BELT_USAGE_PATTERN) { match ->
-                match.groupValues[1]
+                match.value.removePrefix("Belt.")
             }
         }
     }

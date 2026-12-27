@@ -135,7 +135,7 @@ Instead of guessing which file an `open` statement refers to, you can `Ctrl+clic
 
 {bdg-primary}`LSP Required`
 
-With a `.res` file open, use **Navigate** → **Create Interface File** to auto-generate a `.resi` interface file from the Language Server.
+With a `.res` file open, use **Navigate** → **ReScript** → **Create Interface File** to auto-generate a `.resi` interface file from the Language Server.
 
 Writing a `.resi` file by hand requires copying every public declaration and removing the bodies. This command generates an accurate interface automatically, saving significant time and avoiding copy-paste errors.
 

@@ -12,8 +12,8 @@ class RescriptSettingsSchemaTest {
         val entries = RescriptSettingsSchema.entries
         val titles = entries.filterIsInstance<SchemaEntry.Section>().map { it.title }
         assertEquals(20, fields.size, "should expose all 20 persisted settings")
+        assertEquals(listOf("General", "Editor", "Code Quality", "Advanced"), titles)
         assertTrue(entries.first() is SchemaEntry.Section)
-        assertEquals(titles.size, titles.toSet().size)
         entries.forEachIndexed { index, entry ->
             if (entry is SchemaEntry.Section) {
                 assertTrue(entry.title.isNotBlank())
@@ -59,14 +59,22 @@ class RescriptSettingsSchemaTest {
     }
 
     @Test
-    fun `dependent controls reference an earlier checkbox`() {
+    fun `dependent controls reference an earlier checkbox on the same tab`() {
         val parents = mutableSetOf<String>()
-        val fields = RescriptSettingsSchema.entries.filterIsInstance<SchemaEntry.Field<*>>()
-        for (field in fields) {
-            field.enabledBy?.let { assertTrue(it in parents, field.descriptor.id) }
-            if (field.descriptor is BoolDescriptor) parents.add(field.descriptor.id)
+        var dependentCount = 0
+        for (entry in RescriptSettingsSchema.entries) {
+            when (entry) {
+                is SchemaEntry.Section -> parents.clear()
+                is SchemaEntry.Field<*> -> {
+                    entry.enabledBy?.let {
+                        assertTrue(it in parents, entry.descriptor.id)
+                        dependentCount++
+                    }
+                    if (entry.descriptor is BoolDescriptor) parents.add(entry.descriptor.id)
+                }
+            }
         }
-        assertEquals(4, fields.count { it.enabledBy != null })
+        assertEquals(4, dependentCount)
     }
 
     private fun <T> roundTrip(

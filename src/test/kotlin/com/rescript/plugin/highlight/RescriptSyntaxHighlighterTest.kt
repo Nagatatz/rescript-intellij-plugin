@@ -214,4 +214,9 @@ class RescriptSyntaxHighlighterTest {
     fun testGetHighlightingLexerReturnsRescriptLexer() {
         assertTrue(highlighter.highlightingLexer is RescriptLexer)
     }
+
+    @Test
+    fun testRangeOperatorHighlight() {
+        assertArrayEquals(arrayOf(RescriptSyntaxHighlighter.OPERATOR), highlighter.getTokenHighlights(T.DOTDOT))
+    }
 }

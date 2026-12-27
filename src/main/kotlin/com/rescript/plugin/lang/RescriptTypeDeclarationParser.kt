@@ -42,13 +42,13 @@ sealed class TypeShape {
  */
 object RescriptTypeDeclarationParser {
     /** Pattern matching `type <name>` at the start of a declaration. */
-    private val TYPE_NAME_PATTERN = Regex("""^\s*type\s+(\w+)""")
+    private val TYPE_NAME_PATTERN = Regex("""^\s*type\s+(${RescriptRegexPatterns.LOWER_NAME})""")
 
     /** Pattern matching a variant constructor: `Name` or `Name(payload)`. */
     private val CONSTRUCTOR_PATTERN = RescriptRegexPatterns.CONSTRUCTOR_WITH_PAYLOAD
 
     /** Pattern matching a record field: `mutable? name: type`. */
-    private val RECORD_FIELD_PATTERN = Regex("""^(mutable\s+)?(\w+)\s*:\s*(.+)$""")
+    private val RECORD_FIELD_PATTERN = Regex("""^(mutable\s+)?(${RescriptRegexPatterns.LOWER_NAME})\s*:\s*(.+)$""")
 
     /**
      * Parses a ReScript type declaration text into a [TypeShape].

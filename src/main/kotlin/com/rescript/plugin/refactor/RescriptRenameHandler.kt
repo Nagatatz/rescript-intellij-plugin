@@ -180,9 +180,9 @@ class RescriptRenameHandler : RenameHandler {
          * Checks whether a character is valid within a ReScript identifier.
          *
          * @param ch the character to test
-         * @return true if the character is alphanumeric, underscore, or prime (')
+         * @return true if the character is alphanumeric, underscore, dollar sign, or prime (')
          */
-        internal fun isIdentifierChar(ch: Char): Boolean = ch.isLetterOrDigit() || ch == '_' || ch == '\''
+        internal fun isIdentifierChar(ch: Char): Boolean = ch.isLetterOrDigit() || ch == '_' || ch == '$' || ch == '\''
 
         /**
          * Extracts the identifier word surrounding the given offset in a text string.

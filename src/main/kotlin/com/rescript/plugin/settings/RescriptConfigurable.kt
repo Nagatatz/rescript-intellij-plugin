@@ -1,21 +1,19 @@
 package com.rescript.plugin.settings
 
 import com.intellij.openapi.components.serviceOrNull
-import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.options.ConfigurationException
+import com.intellij.openapi.options.SearchableConfigurable
 import com.intellij.openapi.project.Project
 import com.intellij.util.ui.FormBuilder
-import java.awt.BorderLayout
-import java.awt.Font
-import javax.swing.BorderFactory
 import javax.swing.JCheckBox
 import javax.swing.JComponent
 import javax.swing.JLabel
 import javax.swing.JPanel
-import javax.swing.JSeparator
+import javax.swing.JTabbedPane
+import javax.swing.SwingUtilities
 
 /**
- * Project [Configurable] for the ReScript plugin, accessible via
+ * Project [SearchableConfigurable] for the ReScript plugin, accessible via
  * Settings > Languages & Frameworks > ReScript.
  *
  * Layout, labels, tooltips, and default values are driven by
@@ -25,19 +23,23 @@ import javax.swing.JSeparator
  */
 class RescriptConfigurable(
     private val project: Project,
-) : Configurable {
-    private var panel: JPanel? = null
+) : SearchableConfigurable {
+    private var tabs: JTabbedPane? = null
     private var components: Map<String, SettingComponent<*>> = emptyMap()
+
+    override fun getId(): String = "com.rescript.plugin.settings"
 
     override fun getDisplayName(): String = "ReScript"
 
     override fun createComponent(): JComponent {
         val built = mutableMapOf<String, SettingComponent<*>>()
-        val builder = FormBuilder.createFormBuilder()
+        val forms = linkedMapOf<String, FormBuilder>()
+        lateinit var builder: FormBuilder
         for (entry in RescriptSettingsSchema.entries) {
             when (entry) {
                 is SchemaEntry.Section -> {
-                    builder.addComponent(sectionHeading(entry.title))
+                    builder = FormBuilder.createFormBuilder()
+                    forms[entry.title] = builder
                 }
 
                 is SchemaEntry.Field<*> -> {
@@ -67,23 +69,41 @@ class RescriptConfigurable(
                 }
             }
         }
-        val formPanel = builder.addComponentFillVertically(JPanel(), 0).panel
         components = built
-        panel = formPanel
-        return formPanel
+        val pane = JTabbedPane()
+        for ((title, form) in forms) {
+            pane.addTab(title, form.addComponentFillVertically(JPanel(), 0).panel)
+        }
+        tabs = pane
+        return pane
     }
 
-    /** Use the active look and feel for the title, spacing and divider. */
-    private fun sectionHeading(title: String): JPanel {
-        val heading = JLabel(title)
-        heading.font = heading.font.deriveFont(Font.BOLD)
-        val gap = heading.font.size / 2
-        return JPanel(BorderLayout(gap, 0)).apply {
-            isOpaque = false
-            border = BorderFactory.createEmptyBorder(gap, 0, 0, 0)
-            add(heading, BorderLayout.LINE_START)
-            add(JSeparator(), BorderLayout.CENTER)
+    /** Select a matching tab without moving keyboard focus out of the IDE search box. */
+    override fun enableSearch(option: String): Runnable? {
+        val query = option.trim().ifEmpty { return null }
+        return Runnable {
+            val pane = tabs ?: return@Runnable
+            val titleIndex =
+                (0 until pane.tabCount).firstOrNull { pane.getTitleAt(it).contains(query, ignoreCase = true) }
+            if (titleIndex != null) {
+                pane.selectedIndex = titleIndex
+                return@Runnable
+            }
+            val fields = fieldEntries()
+            val match =
+                fields.firstOrNull { field ->
+                    val control = components[field.descriptor.id]?.swing
+                    val label = field.label ?: (control as? JCheckBox)?.text
+                    label?.contains(query, ignoreCase = true) == true
+                } ?: fields.firstOrNull { it.tooltip?.contains(query, ignoreCase = true) == true }
+            if (match != null) reveal(componentFor(match).swing)
         }
+    }
+
+    private fun reveal(control: JComponent) {
+        val pane = tabs ?: return
+        val index = (0 until pane.tabCount).first { SwingUtilities.isDescendingFrom(control, pane.getComponentAt(it)) }
+        pane.selectedIndex = index
     }
 
     override fun isModified(): Boolean {
@@ -96,15 +116,11 @@ class RescriptConfigurable(
     override fun apply() {
         // Validate filesystem paths before writing any value, preserving the
         // original "abort-on-first-failure" order from the legacy apply() flow.
-        val pathSnapshot =
-            RescriptSettingsSchema.pathDescriptorIds.associateWith { id ->
-                pathComponent(id).getValue()
-            }
-        RescriptSettingsValidator.validateLspPath(pathSnapshot.getValue("lspServerPath"))
-        RescriptSettingsValidator.validateNodePath(pathSnapshot.getValue("nodePath"))
-        RescriptSettingsValidator.validateRescriptBinaryPath(pathSnapshot.getValue("rescriptBinaryPath"))
-        RescriptSettingsValidator.validatePlatformPath(pathSnapshot.getValue("platformPath"))
-        RescriptSettingsValidator.validateRuntimePath(pathSnapshot.getValue("runtimePath"))
+        validatePath("lspServerPath", RescriptSettingsValidator::validateLspPath)
+        validatePath("nodePath", RescriptSettingsValidator::validateNodePath)
+        validatePath("rescriptBinaryPath", RescriptSettingsValidator::validateRescriptBinaryPath)
+        validatePath("platformPath", RescriptSettingsValidator::validatePlatformPath)
+        validatePath("runtimePath", RescriptSettingsValidator::validateRuntimePath)
 
         val settings = RescriptProjectSettings.getInstance(project)
         val previousReanalyzeEnabled = settings.reanalyzeServerEnabled
@@ -136,7 +152,7 @@ class RescriptConfigurable(
     }
 
     override fun disposeUIResources() {
-        panel = null
+        tabs = null
         components = emptyMap()
     }
 
@@ -156,14 +172,25 @@ class RescriptConfigurable(
         components[entry.descriptor.id] as SettingComponent<T>
 
     /**
-     * String-typed accessor used by the path-validation block in
-     * [apply]. Path descriptor ids come from
-     * [RescriptSettingsSchema.pathDescriptorIds], which only lists
-     * `String`-valued descriptors, so the cast is invariant-checked at
-     * registration time rather than at the call site.
+     * Reveal an invalid path even if the user clicked Apply from another tab.
+     *
+     * @param id the path descriptor to validate
+     * @param validate the validator for this path
      */
     @Suppress("UNCHECKED_CAST")
-    private fun pathComponent(id: String): SettingComponent<String> = components[id] as SettingComponent<String>
+    private fun validatePath(
+        id: String,
+        validate: (String) -> Unit,
+    ) {
+        val component = components.getValue(id) as SettingComponent<String>
+        try {
+            validate(component.getValue())
+        } catch (error: ConfigurationException) {
+            reveal(component.swing)
+            component.swing.requestFocusInWindow()
+            throw error
+        }
+    }
 
     private fun <T> entryIsModified(
         entry: SchemaEntry.Field<T>,

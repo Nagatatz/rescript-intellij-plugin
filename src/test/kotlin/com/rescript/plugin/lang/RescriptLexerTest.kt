@@ -1052,4 +1052,50 @@ class RescriptLexerTest {
                 Arguments.of("'\\x41'", RescriptTokenTypes.CHAR_VALUE),
             )
     }
+
+    @Test
+    fun `finally introduces a block after a try operand or catch clause`() {
+        for (input in listOf("try work() finally {done()}", "try {x} catch {| _ => y}\nfinally /* note */ {()}")) {
+            assertEquals(RescriptTokenTypes.FINALLY, tokenize(input).single { it.second == "finally" }.first)
+        }
+    }
+
+    @Test
+    fun `finally remains a legal identifier in both compiler versions`() {
+        val input = "let finally = x => x\nlet f = finally => switch finally { | _ => Mod.finally() }"
+        val names = tokenize(input).filter { it.second == "finally" }
+        assertEquals(List(4) { RescriptTokenTypes.LIDENT }, names.map { it.first })
+    }
+
+    @Test
+    fun `dollar signs stay in identifiers outside template literals`() {
+        val input = "let count$ = \$get(A\$B.value\$1, $)"
+        assertEquals(
+            listOf("count$", "\$get", "value\$1", "$"),
+            tokenize(input).filter { it.first == RescriptTokenTypes.LIDENT }.map { it.second },
+        )
+        assertTrue(RescriptTokenTypes.UIDENT to "A\$B" in tokenize(input))
+        assertEquals(listOf(RescriptTokenTypes.TYPE_ARGUMENT), tokenTypes("'\$a"))
+    }
+
+    @Test
+    fun `integer ranges keep the dots separate from both endpoints`() {
+        for (input in listOf("200 .. 299", "200..299", "0xA..0xF")) {
+            assertEquals(
+                listOf(RescriptTokenTypes.INT_VALUE, RescriptTokenTypes.DOTDOT, RescriptTokenTypes.INT_VALUE),
+                tokenTypesNoWs(input),
+            )
+        }
+        assertEquals(List(3) { RescriptTokenTypes.FLOAT_VALUE }, tokenTypesNoWs("1. 2.5 3.e2"))
+    }
+
+    @Test
+    fun `untagged variant decorators and generator loops use existing token types`() {
+        val code = "@instanceOf(\"File\") type file\n@typeOf(\"symbol\") type symbol"
+        val annotations = tokenize(code).filter { it.first == RescriptTokenTypes.ANNOTATION_NAME }
+        assertEquals(listOf("instanceOf", "typeOf"), annotations.map { it.second })
+        val loop = tokenTypesNoWs("for await item of it { consume(item) }")
+        val keywords = loop.filter { RescriptTokenTypes.KEYWORDS.contains(it) }
+        assertEquals(listOf(RescriptTokenTypes.FOR, RescriptTokenTypes.AWAIT, RescriptTokenTypes.OF), keywords)
+    }
 }

@@ -8,6 +8,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.util.Consumer
 import com.rescript.plugin.RescriptLanguage
+import com.rescript.plugin.lang.RescriptTokenScanner
 import com.rescript.plugin.lang.psi.RescriptJsxTagPairUtil
 import com.rescript.plugin.util.RescriptBraceBalanceUtil
 import com.rescript.plugin.lang.RescriptTokenTypes as T
@@ -50,6 +51,7 @@ class RescriptHighlightUsagesHandlerFactory : HighlightUsagesHandlerFactory {
                 T.TRY to KeywordKind.TRY,
                 T.PIPE to KeywordKind.PIPE,
                 T.CATCH to KeywordKind.CATCH,
+                T.FINALLY to KeywordKind.FINALLY,
                 T.ELSE to KeywordKind.ELSE,
             )
 
@@ -65,6 +67,7 @@ internal enum class KeywordKind {
     TRY,
     PIPE,
     CATCH,
+    FINALLY,
     ELSE,
 }
 
@@ -100,7 +103,7 @@ internal class RescriptKeywordHighlightHandler(
                 KeywordKind.IF -> collectIfRelated(target)
                 KeywordKind.TRY -> collectTryRelated(target)
                 KeywordKind.PIPE -> collectPipeRelated(target)
-                KeywordKind.CATCH -> collectCatchRelated(target)
+                KeywordKind.CATCH, KeywordKind.FINALLY -> collectTryFromClause(target)
                 KeywordKind.ELSE -> collectElseRelated(target)
             }
         results.forEach { myReadUsages.add(it) }
@@ -188,11 +191,12 @@ internal class RescriptKeywordHighlightHandler(
         return ranges
     }
 
-    /** From a `try` keyword, collects try and catch keywords. */
+    /** Collect a try expression's catch and finally clauses, excluding nested expressions. */
     private fun collectTryRelated(tryElement: PsiElement): List<TextRange> {
         val ranges = mutableListOf(tryElement.textRange)
         var current: PsiElement? = tryElement.nextSibling
         var braceDepth = 0
+        var inCatch = false
 
         while (current != null) {
             val type = current.node?.elementType
@@ -203,12 +207,22 @@ internal class RescriptKeywordHighlightHandler(
 
                 T.RBRACE -> {
                     braceDepth--
+                    if (braceDepth < 0) break
+                    if (inCatch && braceDepth == 0) {
+                        // Only an immediately following finally belongs to this catch.
+                        val next =
+                            generateSequence(current.nextSibling) { it.nextSibling }
+                                .firstOrNull { it.node?.elementType?.let(RescriptTokenScanner::isIgnorable) != true }
+                        if (next?.node?.elementType == T.FINALLY) ranges.add(next.textRange)
+                        break
+                    }
                 }
 
-                T.CATCH -> {
-                    if (braceDepth <= 0) {
+                T.CATCH, T.FINALLY -> {
+                    if (braceDepth == 0) {
                         ranges.add(current.textRange)
-                        break
+                        if (type == T.FINALLY) break
+                        inCatch = true
                     }
                 }
             }
@@ -256,9 +270,9 @@ internal class RescriptKeywordHighlightHandler(
         return listOf(pipeElement.textRange)
     }
 
-    /** From a `catch` keyword, finds the enclosing try. */
-    private fun collectCatchRelated(catchElement: PsiElement): List<TextRange> {
-        var current: PsiElement? = catchElement.prevSibling
+    /** From a catch or finally clause, find the enclosing try. */
+    private fun collectTryFromClause(clause: PsiElement): List<TextRange> {
+        var current: PsiElement? = clause.prevSibling
         var braceDepth = 0
 
         while (current != null) {
@@ -281,7 +295,7 @@ internal class RescriptKeywordHighlightHandler(
             current = current.prevSibling
         }
 
-        return listOf(catchElement.textRange)
+        return listOf(clause.textRange)
     }
 
     /** From an `else` keyword, finds the enclosing if chain. */

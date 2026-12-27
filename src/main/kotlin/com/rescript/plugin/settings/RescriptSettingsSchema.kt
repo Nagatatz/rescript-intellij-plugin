@@ -23,7 +23,7 @@ sealed class SchemaEntry {
         val enabledBy: String? = null,
     ) : SchemaEntry()
 
-    /** A visible heading for the fields that follow it. */
+    /** A tab title for the fields that follow it. */
     data class Section(
         val title: String,
     ) : SchemaEntry()
@@ -40,7 +40,7 @@ object RescriptSettingsSchema {
 
     val entries: List<SchemaEntry> by lazy {
         listOf(
-            SchemaEntry.Section("Workspace"),
+            SchemaEntry.Section("General"),
             SchemaEntry.Field(
                 descriptor =
                     StringListDescriptor(
@@ -51,11 +51,8 @@ object RescriptSettingsSchema {
                     ),
                 label = "Project package roots:",
                 tooltip =
-                    "One relative path per line (e.g., packages/core). " +
-                        "Leave empty to auto-detect from pnpm-workspace.yaml, " +
-                        "package.json#workspaces, or a depth-limited filesystem scan.",
+                    "One relative path per line (e.g., packages/core). Leave empty to detect packages automatically.",
             ),
-            SchemaEntry.Section("Language server and Node.js"),
             SchemaEntry.Field(
                 descriptor =
                     PathDescriptor(
@@ -82,35 +79,18 @@ object RescriptSettingsSchema {
                 label = "Node.js interpreter path:",
                 tooltip = "Leave empty to use \"node\" from PATH.",
             ),
-            SchemaEntry.Section("Type checking"),
             SchemaEntry.Field(
                 descriptor =
                     BoolDescriptor(
-                        id = "incrementalTypecheckingEnabled",
-                        title = "Enable incremental type checking",
+                        id = "compileStatusEnabled",
+                        title = "Enable compile status notifications",
                         default = true,
-                        getter = { it.incrementalTypecheckingEnabled },
-                        setter = { s, v -> s.incrementalTypecheckingEnabled = v },
+                        getter = { it.compileStatusEnabled },
+                        setter = { s, v -> s.compileStatusEnabled = v },
                     ),
-                tooltip =
-                    "When enabled, the LSP server uses incremental type checking for faster feedback. " +
-                        "Requires LSP server restart.",
+                tooltip = "Receive compile status notifications from the LSP server.",
             ),
-            SchemaEntry.Field(
-                descriptor =
-                    BoolDescriptor(
-                        id = "incrementalTypecheckingAcrossFiles",
-                        title = "Cross-file incremental type checking (experimental)",
-                        default = false,
-                        getter = { it.incrementalTypecheckingAcrossFiles },
-                        setter = { s, v -> s.incrementalTypecheckingAcrossFiles = v },
-                    ),
-                tooltip =
-                    "Enable cross-file incremental type checking. Experimental feature. " +
-                        "Requires LSP server restart.",
-                enabledBy = "incrementalTypecheckingEnabled",
-            ),
-            SchemaEntry.Section("Inline diagnostics"),
+            SchemaEntry.Section("Editor"),
             SchemaEntry.Field(
                 descriptor =
                     BoolDescriptor(
@@ -135,32 +115,6 @@ object RescriptSettingsSchema {
                 tooltip = "Only show diagnostics at or above this severity level.",
                 enabledBy = "errorLensEnabled",
             ),
-            SchemaEntry.Section("Code inspections"),
-            SchemaEntry.Field(
-                descriptor =
-                    BoolDescriptor(
-                        id = "removeUnusedOpensEnabled",
-                        title = "Remove unused open statements (currently unavailable)",
-                        default = true,
-                        getter = { it.removeUnusedOpensEnabled },
-                        setter = { s, v -> s.removeUnusedOpensEnabled = v },
-                        enabled = false,
-                    ),
-                tooltip =
-                    "Automatic removal is paused until diagnostics can be verified against the current source.",
-            ),
-            SchemaEntry.Field(
-                descriptor =
-                    BoolDescriptor(
-                        id = "formatCheckEnabled",
-                        title = "Enable format check (highlight unformatted code)",
-                        default = false,
-                        getter = { it.formatCheckEnabled },
-                        setter = { s, v -> s.formatCheckEnabled = v },
-                    ),
-                tooltip = "When enabled, highlights files that are not formatted according to rescript format.",
-            ),
-            SchemaEntry.Section("Signature help and inlay hints"),
             SchemaEntry.Field(
                 descriptor =
                     BoolDescriptor(
@@ -193,7 +147,7 @@ object RescriptSettingsSchema {
                         getter = { it.inlayHintsEnabled },
                         setter = { s, v -> s.inlayHintsEnabled = v },
                     ),
-                tooltip = "Show LSP-provided inlay hints in the editor. Experimental feature.",
+                tooltip = "Show hints from the language server in the editor.",
             ),
             SchemaEntry.Field(
                 descriptor =
@@ -210,7 +164,65 @@ object RescriptSettingsSchema {
                 tooltip = "Maximum character length for inlay hint labels (0 = unlimited).",
                 enabledBy = "inlayHintsEnabled",
             ),
-            SchemaEntry.Section("Language services"),
+            SchemaEntry.Section("Code Quality"),
+            SchemaEntry.Field(
+                descriptor =
+                    BoolDescriptor(
+                        id = "incrementalTypecheckingEnabled",
+                        title = "Enable incremental type checking",
+                        default = true,
+                        getter = { it.incrementalTypecheckingEnabled },
+                        setter = { s, v -> s.incrementalTypecheckingEnabled = v },
+                    ),
+                tooltip = "Get faster feedback while editing. Requires a language server restart.",
+            ),
+            SchemaEntry.Field(
+                descriptor =
+                    BoolDescriptor(
+                        id = "incrementalTypecheckingAcrossFiles",
+                        title = "Cross-file incremental type checking (experimental)",
+                        default = false,
+                        getter = { it.incrementalTypecheckingAcrossFiles },
+                        setter = { s, v -> s.incrementalTypecheckingAcrossFiles = v },
+                    ),
+                tooltip = "Check changes across files. Requires a language server restart.",
+                enabledBy = "incrementalTypecheckingEnabled",
+            ),
+            SchemaEntry.Field(
+                descriptor =
+                    BoolDescriptor(
+                        id = "formatCheckEnabled",
+                        title = "Enable format check (highlight unformatted code)",
+                        default = false,
+                        getter = { it.formatCheckEnabled },
+                        setter = { s, v -> s.formatCheckEnabled = v },
+                    ),
+                tooltip = "Highlight differences from the output of rescript format.",
+            ),
+            SchemaEntry.Field(
+                descriptor =
+                    BoolDescriptor(
+                        id = "removeUnusedOpensEnabled",
+                        title = "Remove unused open statements (currently unavailable)",
+                        default = true,
+                        getter = { it.removeUnusedOpensEnabled },
+                        setter = { s, v -> s.removeUnusedOpensEnabled = v },
+                        enabled = false,
+                    ),
+                tooltip = "Automatic removal is paused until diagnostics can be verified against the current source.",
+            ),
+            SchemaEntry.Field(
+                descriptor =
+                    BoolDescriptor(
+                        id = "reanalyzeServerEnabled",
+                        title = "Enable reanalyze server mode (requires ReScript \u2265 12.1.0)",
+                        default = true,
+                        getter = { it.reanalyzeServerEnabled },
+                        setter = { s, v -> s.reanalyzeServerEnabled = v },
+                    ),
+                tooltip = "Keep the server running for faster dead code analysis.",
+            ),
+            SchemaEntry.Section("Advanced"),
             SchemaEntry.Field(
                 descriptor =
                     BoolDescriptor(
@@ -224,30 +236,6 @@ object RescriptSettingsSchema {
             ),
             SchemaEntry.Field(
                 descriptor =
-                    BoolDescriptor(
-                        id = "compileStatusEnabled",
-                        title = "Enable compile status notifications",
-                        default = true,
-                        getter = { it.compileStatusEnabled },
-                        setter = { s, v -> s.compileStatusEnabled = v },
-                    ),
-                tooltip = "Receive compile status notifications from the LSP server.",
-            ),
-            SchemaEntry.Field(
-                descriptor =
-                    BoolDescriptor(
-                        id = "reanalyzeServerEnabled",
-                        title = "Enable reanalyze server mode (requires ReScript \u2265 12.1.0)",
-                        default = true,
-                        getter = { it.reanalyzeServerEnabled },
-                        setter = { s, v -> s.reanalyzeServerEnabled = v },
-                    ),
-                tooltip =
-                    "Start a reanalyze server daemon for faster dead code analysis. Requires ReScript 12.1.0+.",
-            ),
-            SchemaEntry.Section("Compiler paths and logging"),
-            SchemaEntry.Field(
-                descriptor =
                     PathDescriptor(
                         id = "rescriptBinaryPath",
                         kind = PathKind.File,
@@ -257,7 +245,7 @@ object RescriptSettingsSchema {
                         setter = { s, v -> s.rescriptBinaryPath = v },
                     ),
                 label = "ReScript binary path:",
-                tooltip = "Leave empty to auto-detect. Path to the ReScript compiler binary.",
+                tooltip = "Leave empty to detect the ReScript compiler automatically.",
             ),
             SchemaEntry.Field(
                 descriptor =
@@ -270,7 +258,7 @@ object RescriptSettingsSchema {
                         setter = { s, v -> s.platformPath = v },
                     ),
                 label = "Platform path:",
-                tooltip = "Leave empty to auto-detect. Path to the ReScript platform directory.",
+                tooltip = "Leave empty to use the default ReScript platform directory.",
             ),
             SchemaEntry.Field(
                 descriptor =
@@ -283,7 +271,7 @@ object RescriptSettingsSchema {
                         setter = { s, v -> s.runtimePath = v },
                     ),
                 label = "Runtime path:",
-                tooltip = "Leave empty to auto-detect. Path to the ReScript runtime directory.",
+                tooltip = "Leave empty to use the default ReScript runtime directory.",
             ),
             SchemaEntry.Field(
                 descriptor =

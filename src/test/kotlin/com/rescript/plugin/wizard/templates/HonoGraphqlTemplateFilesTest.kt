@@ -81,7 +81,7 @@ class HonoGraphqlTemplateFilesTest {
     fun `createUser resolver validates input via Validation module`() {
         val resolvers = HonoGraphqlTemplateFiles.generate(ctx)["src/Resolvers.res"]!!
         assertTrue(resolvers.contains("Validation.parseCreateUserInput"))
-        assertTrue(resolvers.contains("failwith(msg)"))
+        assertTrue(resolvers.contains("JsError.throwWithMessage(msg)"))
     }
 
     @Test

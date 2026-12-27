@@ -9,7 +9,7 @@ let run = async () => {
   | Some(path) =>
     try {
       let raw = await Files.read(path)
-      switch Validation.parseConfig(raw->JSON.parseExn) {
+      switch Validation.parseConfig(raw->Stdlib.JSON.parseOrThrow) {
       | Ok({greeting, repeat}) =>
         let line = `${greeting}, ${name}! — welcome to {{projectName}}.`
         Array.make(~length=repeat->Float.toInt, line)->Array.join("\n")
