@@ -6,8 +6,11 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
+import com.intellij.psi.TokenType
 import com.intellij.refactoring.RefactoringActionHandler
+import com.rescript.plugin.lang.RescriptLexer
 import com.rescript.plugin.lang.psi.RescriptFile
+import com.rescript.plugin.lang.RescriptTokenTypes as T
 
 /**
  * Handles the Introduce Constant refactoring for ReScript.
@@ -36,17 +39,17 @@ class RescriptIntroduceConstantHandler : RefactoringActionHandler {
         val selectionEnd = editor.selectionModel.selectionEnd
         val document = editor.document
 
+        val source = document.text
+        val insertOffset = findInsertOffset(source)
+        if (insertOffset > selectionStart) return
         val constName = suggestName(selectedText)
         val binding = generateBinding(constName, selectedText)
 
         WriteCommandAction.runWriteCommandAction(project, "Introduce Constant", null, {
-            // Insert the constant binding at the top of the file (after any open statements)
-            val insertOffset = findInsertOffset(document.text)
+            if (document.text != source) return@runWriteCommandAction
+            // Replace at the original offsets before the earlier insertion moves the selection.
+            document.replaceString(selectionStart, selectionEnd, constName)
             document.insertString(insertOffset, "$binding\n\n")
-
-            // Adjust selection offsets after the insertion
-            val shift = binding.length + 2
-            document.replaceString(selectionStart + shift, selectionEnd + shift, constName)
 
             // Position caret at the constant name for renaming
             val nameStart = insertOffset + "let ".length
@@ -63,6 +66,7 @@ class RescriptIntroduceConstantHandler : RefactoringActionHandler {
         // Not used — extraction requires an editor with a selection
     }
 
+    /** Literal recognition, binding generation and file header handling. */
     companion object {
         // Pattern for numeric literals (integers and floats)
         private val NUMBER_PATTERN = Regex("""^-?\d+\.?\d*$""")
@@ -117,24 +121,41 @@ class RescriptIntroduceConstantHandler : RefactoringActionHandler {
         ): String = "let $name = $value"
 
         /**
-         * Finds the offset where a new top-level binding should be inserted.
-         *
-         * Inserts after the last `open` statement, or at the beginning of the file.
-         *
-         * @param text the full document text
-         * @return the insertion offset
+         * Return the end of the leading block of open directives. Once a declaration starts,
+         * any later open could be local to a different scope or occur after the selected literal.
+         * Lexer offsets include CRLF and the newline consumed by single-line comments.
          */
         internal fun findInsertOffset(text: String): Int {
-            val lines = text.lines()
+            val lexer = RescriptLexer()
+            lexer.start(text)
             var lastOpenEnd = 0
-            var offset = 0
-            for (line in lines) {
-                if (line.trimStart().startsWith("open ")) {
-                    lastOpenEnd = offset + line.length + 1
+            var inOpen = false
+            while (lexer.tokenType != null) {
+                when (lexer.tokenType) {
+                    TokenType.WHITE_SPACE, T.MULTI_COMMENT -> {
+                        Unit
+                    }
+
+                    T.EOL, T.SINGLE_COMMENT -> {
+                        if (inOpen) lastOpenEnd = lexer.tokenEnd
+                        inOpen = false
+                    }
+
+                    T.OPEN -> {
+                        inOpen = true
+                    }
+
+                    T.UIDENT, T.DOT, T.EXCLAMATION_MARK, T.SEMI -> {
+                        if (!inOpen) return lastOpenEnd
+                    }
+
+                    else -> {
+                        return lastOpenEnd
+                    }
                 }
-                offset += line.length + 1
+                lexer.advance()
             }
-            return lastOpenEnd
+            return if (inOpen) text.length else lastOpenEnd
         }
     }
 }
