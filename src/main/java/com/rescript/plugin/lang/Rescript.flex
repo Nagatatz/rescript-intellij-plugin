@@ -78,7 +78,7 @@ LIDENT={LOWERCASE}{IDENTCHAR}*
 ESCAPED_LIDENT="\\\"" [^\"\r\n]+ "\""
 // Consume a malformed opener locally so a missing quote cannot start a multiline string.
 // Include a bare continuation such as b" on the next line, but keep declarations separate.
-INVALID_ESCAPED_LIDENT="\\\"" ("\"" | [^\"\r\n]* ({EOL} [ \t]* {IDENTCHAR}+ "\"")?)
+INVALID_ESCAPED_LIDENT="\\\"" ("\"" | [^\"\r\n]* ({EOL} [ \t]* [^\"\r\n \t]+ "\"")?)
 
 ESCAPE_BACKSLASH="\\\\"
 ESCAPE_SINGLE_QUOTE="\\'"

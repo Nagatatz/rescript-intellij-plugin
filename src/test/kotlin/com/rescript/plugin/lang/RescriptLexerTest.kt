@@ -795,8 +795,12 @@ class RescriptLexerTest {
         val emptyTokens = tokenizeNoWs("""let \"" = 1""")
         assertTrue(emptyTokens[1].first != RescriptTokenTypes.LIDENT)
 
-        val multilineTokens = tokenizeNoWs("let \\\"a\nb\" = 1")
-        assertTrue(multilineTokens[1].first != RescriptTokenTypes.LIDENT)
+        for (continuation in listOf("b", "++", "x-1")) {
+            val tokens = tokenizeNoWs("let \\\"a\n$continuation\" = 1\nlet next = 2")
+            assertTrue(tokens[1].first != RescriptTokenTypes.LIDENT)
+            assertTrue(tokens.any { it == (RescriptTokenTypes.LIDENT to "next") })
+            assertTrue(tokens.none { it.first == RescriptTokenTypes.STRING_VALUE })
+        }
     }
 
     @Test
