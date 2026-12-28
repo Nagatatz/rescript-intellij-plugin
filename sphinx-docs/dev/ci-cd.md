@@ -105,7 +105,7 @@ Runs quality checks on the Sphinx documentation source:
 Builds the documentation site (English + Japanese) with Sphinx:
 
 - Runs `make build-all` which builds both language versions and assembles the site with Pagefind search
-- On PRs: runs link checking (`make linkcheck`) and reports results to the Job Summary
+- Runs `make linkcheck` on pull requests and pushes and reports the results in the job summary
 - On push: uploads the built site as a GitHub Pages artifact
 
 #### 3. deploy (push only)
@@ -173,7 +173,7 @@ make serve                     # Serve locally at http://localhost:8000
 : Run `uv sync` in `sphinx-docs/` to install dependencies. Ensure Python 3.13+ is available.
 
 **Link check failures on PR**
-: Link checking is non-blocking (`continue-on-error: true`). Review the Job Summary for broken links and fix them if they point to project pages.
+: Broken links fail the documentation build. Open the job summary, fix the affected URLs and run `make linkcheck` again.
 
 ## Secrets
 
