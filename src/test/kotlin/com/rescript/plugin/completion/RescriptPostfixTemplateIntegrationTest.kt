@@ -96,6 +96,23 @@ class RescriptPostfixTemplateIntegrationTest {
     }
 
     @Test
+    fun `does not rewrite a key inside an escaped identifier`() {
+        myFixture.configureByText("Demo.res", """let \"foo.log<caret>" = 1""")
+        myFixture.type("\t")
+        val text = myFixture.editor.document.text
+        assertTrue(text.startsWith("""let \"foo.log"""), text)
+        assertTrue(text.endsWith("\" = 1"), text)
+    }
+
+    @Test
+    fun `expands a complete escaped member`() {
+        expandByTab(
+            """let x = Infix.\"<<".log<caret>""",
+            """let x = Console.log(Infix.\"<<")<caret>""",
+        )
+    }
+
+    @Test
     fun `expands a completed string literal with an embedded dot`() {
         expandByTab("let x = \"a.b\".log<caret>", "let x = Console.log(\"a.b\")<caret>")
     }

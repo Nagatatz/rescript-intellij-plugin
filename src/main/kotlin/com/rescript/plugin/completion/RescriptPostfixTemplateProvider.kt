@@ -74,8 +74,9 @@ class RescriptPostfixTemplateProvider : PostfixTemplateProvider {
         ): Boolean {
             if (context.containingFile?.language != RescriptLanguage) return false
             val tokenType = context.node?.elementType ?: return false
+            // A postfix key can occur inside an escaped identifier or a string.
+            if (expressionEnd != null && context.textRange.endOffset != expressionEnd) return false
             if (tokenType == RescriptTokenTypes.STRING_VALUE && expressionEnd != null) {
-                if (context.textRange.endOffset != expressionEnd) return false
                 val literal = context.text
                 if (literal.length < 2 || literal.first() != '"' || literal.last() != '"') return false
                 var index = literal.lastIndex - 1
@@ -170,6 +171,7 @@ private class RescriptSimplePostfixTemplate(
     ) {
         val document = editor.document
         val exprRange = findExpressionRange(context) ?: return
+        if (exprRange.endOffset != editor.caretModel.offset) return
         val exprText = document.getText(exprRange)
         val result = expand(exprText)
         document.replaceString(exprRange.startOffset, exprRange.endOffset, result.text)
