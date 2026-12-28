@@ -47,6 +47,8 @@ dependencies {
         bundledModule("intellij.platform.smRunner")
         bundledModule("intellij.platform.testRunner")
         bundledModule("intellij.spellchecker")
+        // VCS Code Vision is loaded only with the platform VCS module.
+        bundledModule("intellij.platform.vcs")
         bundledPlugin("com.intellij.modules.json")
         bundledPlugin("org.intellij.plugins.markdown")
         bundledPlugin("tanvd.grazi")
