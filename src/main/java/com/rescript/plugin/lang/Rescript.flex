@@ -76,6 +76,9 @@ LITERAL_MODIFIER=[G-Zg-z]
 
 LIDENT={LOWERCASE}{IDENTCHAR}*
 ESCAPED_LIDENT="\\\"" [^\"\r\n]+ "\""
+// Consume a malformed opener locally so a missing quote cannot start a multiline string.
+// Include a bare continuation such as b" on the next line, but keep declarations separate.
+INVALID_ESCAPED_LIDENT="\\\"" ("\"" | [^\"\r\n]* ({EOL} [ \t]* {IDENTCHAR}+ "\"")?)
 
 ESCAPE_BACKSLASH="\\\\"
 ESCAPE_SINGLE_QUOTE="\\'"
@@ -189,6 +192,7 @@ ESCAPE_CHAR= {ESCAPE_BACKSLASH} | {ESCAPE_SINGLE_QUOTE} | {ESCAPE_LF} | {ESCAPE_
     "'" ( {ESCAPE_CHAR} | . ) "'"    { yybegin(AFTER_IDENT); return RescriptTokenTypes.CHAR_VALUE; }
     {LIDENT}                         { yybegin(AFTER_IDENT); return RescriptTokenTypes.LIDENT; }
     {ESCAPED_LIDENT}                 { yybegin(AFTER_IDENT); return RescriptTokenTypes.LIDENT; }
+    {INVALID_ESCAPED_LIDENT} { yybegin(INITIAL); return BAD_CHARACTER; }
     {UPPERCASE}{IDENTCHAR}*          { yybegin(AFTER_IDENT); return RescriptTokenTypes.UIDENT; }
     {INT_LITERAL}{LITERAL_MODIFIER}? { yybegin(AFTER_IDENT); return RescriptTokenTypes.INT_VALUE; }
     ({FLOAT_LITERAL} | {HEXA_FLOAT_LITERAL}){LITERAL_MODIFIER}? { yybegin(AFTER_IDENT); return RescriptTokenTypes.FLOAT_VALUE; }
@@ -289,6 +293,7 @@ ESCAPE_CHAR= {ESCAPE_BACKSLASH} | {ESCAPE_SINGLE_QUOTE} | {ESCAPE_LF} | {ESCAPE_
   "_"           { return RescriptTokenTypes.UNDERSCORE; }
   {LIDENT}         { yybegin(INITIAL); return RescriptTokenTypes.LIDENT; }
   {ESCAPED_LIDENT} { yybegin(INITIAL); return RescriptTokenTypes.LIDENT; }
+  {INVALID_ESCAPED_LIDENT} { yybegin(INITIAL); return BAD_CHARACTER; }
   {WHITE_SPACE} { return WHITE_SPACE; }
   {EOL}         { return RescriptTokenTypes.EOL; }
   <<EOF>>       { yybegin(INITIAL); }

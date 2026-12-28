@@ -800,6 +800,15 @@ class RescriptLexerTest {
     }
 
     @Test
+    fun `unterminated escaped name leaves following code visible`() {
+        for (start in listOf("let ", "type ", "external ", "Infix.")) {
+            val tokens = tokenizeNoWs("$start\\\"unfinished\r\nlet next = 2")
+            assertTrue(tokens.any { it == (RescriptTokenTypes.LIDENT to "next") })
+            assertTrue(tokens.none { it.first == RescriptTokenTypes.STRING_VALUE })
+        }
+    }
+
+    @Test
     fun `state - JSX tag name exits on space`() {
         // After JSX tag name, space returns to INITIAL
         val tokens = tokenize("<div className>")

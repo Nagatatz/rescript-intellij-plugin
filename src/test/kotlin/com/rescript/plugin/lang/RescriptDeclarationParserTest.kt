@@ -95,6 +95,19 @@ class RescriptDeclarationParserTest {
     }
 
     @Test
+    fun testUnclosedEscapedNamePreservesNextDeclaration() {
+        val code =
+            """
+            let \"unfinished
+            let next = "value"
+            """.trimIndent()
+        val file = parsingHelper.parseCode(code)
+        assertTrue(parsingHelper.findErrors(file).isNotEmpty())
+        val lets = parsingHelper.findElements(file, RescriptElementTypes.LET_DECLARATION)
+        assertEquals("next", RescriptPsiUtils.extractName(lets.last().psi))
+    }
+
+    @Test
     fun testExternalAndTypeWithEscapedIdentifier() {
         val code =
             """
