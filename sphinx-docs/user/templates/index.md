@@ -13,7 +13,10 @@ The plugin ships 22 project templates that scaffold production-shaped ReScript a
 1. **File → New → Project…** in IntelliJ IDEA
 2. Select **ReScript** from the list on the left
 3. Pick a template and a package manager
-4. Click **Create**
+4. Leave the preview checkbox clear for ReScript 12, or select **Use ReScript 13.0.0-alpha.7 (preview)** to pin both the compiler and runtime.
+5. Click **Create**
+
+The preview is available for 20 of the 22 default templates. Tauri and ResX require older bindings. Select Zod instead of Sury and REST for Full Stack. Switching to an unsupported configuration clears the checkbox and shows the reason. Existing projects are unaffected.
 
 You can also launch `npm create rescript@latest` from the terminal to get the same set of templates without the IDE.
 

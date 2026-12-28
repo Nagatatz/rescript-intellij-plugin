@@ -67,7 +67,7 @@ enum class ProjectTemplate(
         that ties them together.
 
         Includes:
-        • @rescript/core standard library
+        • ReScript standard library
         • Vitest + @vitest/coverage-v8 for tests
         • GitHub Actions CI workflow and Dependabot config
         • .nvmrc, .editorconfig, MIT LICENSE
@@ -303,7 +303,7 @@ enum class ProjectTemplate(
         via genType. Exercises the common day-two patterns library authors hit.
 
         Includes:
-        • @rescript/core + genType for .d.ts emission
+        • Standard library + genType for .d.ts emission
         • TypeScript devDependency for type consumers
         • Sample API: sync greet, async fetchWithTimeout, list helpers
         • Vitest + coverage across three test files
@@ -320,7 +320,7 @@ enum class ProjectTemplate(
         flag-parsing helper — mirrors the shape of git / docker / rescript.
 
         Includes:
-        • @rescript/core + `bin` entry pointing at Cli.res.mjs
+        • Standard library + `bin` entry pointing at Cli.res.mjs
         • Args / Commands modules with tests
         • Vitest + coverage
         • README sections for usage, project layout, and local install
@@ -490,7 +490,15 @@ enum class ProjectTemplate(
      * @param ctx the template context (project name + selected package manager)
      * @return a map of relative file paths to their string content
      */
-    fun generateFiles(ctx: TemplateContext): Map<String, String> =
+    fun generateFiles(ctx: TemplateContext): Map<String, String> {
+        if (!ctx.usePreview) return generateTemplate(ctx)
+        val reason = ReScriptPreview.unavailableReason(this, ctx.validationLibrary, ctx.apiStrategy)
+        require(reason == null) { reason.orEmpty() }
+        val effective = if (supportsValidationSelection) ctx else ctx.copy(validationLibrary = ValidationLibrary.ZOD)
+        return ReScriptPreview.configure(generateTemplate(effective), ctx.packageManager)
+    }
+
+    private fun generateTemplate(ctx: TemplateContext): Map<String, String> =
         when (this) {
             BASIC -> BasicTemplateFiles.generate(ctx)
             VITE_REACT -> ViteReactTemplateFiles.generate(ctx)

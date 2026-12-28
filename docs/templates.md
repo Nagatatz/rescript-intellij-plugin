@@ -2,6 +2,14 @@
 
 Project Wizard が提供する 22 種類のプロジェクトテンプレートの開発者向け参照資料。ユーザー向けのスクリーンショット・カード表示・ガイドは [sphinx-docs/user/templates/index.md](../sphinx-docs/user/templates/index.md) を参照。
 
+## コンパイラの選択
+
+既定の ReScript 12 を使う場合はチェックを外したままにします。**Use ReScript 13.0.0-alpha.7 (preview)** を選択すると、コンパイラとランタイムが同じプレビュー版に固定されます。
+
+既定の構成では 22 種類のうち 20 種類でプレビュー版を選択できます。Tauri と ResX は依存ライブラリの制約で 12 を使用します。入力検証には Zod、Full Stack の API には REST を選択してください。非対応の構成に切り替えるとチェックが外れ、理由が表示されます。既存のプロジェクトには影響しません。
+
+プレビュー版は各パッケージの `@rescript/core` と `-open RescriptCore` を除外します。npm で React を使う場合のみ、`@rescript/react` のランタイムに限定して `overrides` を設定します。
+
 ## テンプレート一覧
 
 | # | 表示名 | カテゴリ | 用途 | 主な同梱要素 |

@@ -11,6 +11,7 @@ import java.awt.GridBagLayout
 import java.awt.Insets
 import javax.swing.DefaultListCellRenderer
 import javax.swing.DefaultListModel
+import javax.swing.JCheckBox
 import javax.swing.JComboBox
 import javax.swing.JComponent
 import javax.swing.JLabel
@@ -37,6 +38,9 @@ class RescriptProjectWizardStep(
         JComboBox(PackageManager.entries.toTypedArray()).apply {
             selectedItem = PackageManager.PNPM
         }
+    private val preview = JCheckBox("Use ReScript ${ReScriptPreview.VERSION} (preview)", builder.usePreview)
+    private val previewHint = JLabel()
+    private val apiLabel = JLabel("API strategy:")
     private val apiStrategyCombo =
         JComboBox(ApiStrategy.entries.toTypedArray()).apply {
             selectedItem = ApiStrategy.REST
@@ -75,6 +79,9 @@ class RescriptProjectWizardStep(
     init {
         populateTemplateList()
         configureTemplateList()
+        apiStrategyCombo.addActionListener { refreshPreview() }
+        validationLibraryCombo.addActionListener { refreshPreview() }
+        preview.addActionListener { refreshPreview() }
     }
 
     override fun getComponent(): JComponent {
@@ -132,7 +139,7 @@ class RescriptProjectWizardStep(
         gbc.gridx = 0
         gbc.gridy = 3
         gbc.fill = GridBagConstraints.NONE
-        innerPanel.add(JLabel("API strategy:"), gbc)
+        innerPanel.add(apiLabel, gbc)
 
         gbc.gridx = 1
         gbc.fill = GridBagConstraints.HORIZONTAL
@@ -158,6 +165,13 @@ class RescriptProjectWizardStep(
         gbc.fill = GridBagConstraints.HORIZONTAL
         innerPanel.add(databaseCombo, gbc)
 
+        gbc.gridx = 0
+        gbc.gridwidth = 2
+        gbc.gridy = 6
+        innerPanel.add(preview, gbc)
+        gbc.gridy = 7
+        innerPanel.add(previewHint, gbc)
+
         applyTemplateVisibility(templateList.selectedValue as? ProjectTemplate)
 
         panel.add(innerPanel, BorderLayout.CENTER)
@@ -165,6 +179,7 @@ class RescriptProjectWizardStep(
     }
 
     override fun updateDataModel() {
+        builder.usePreview = preview.isEnabled && preview.isSelected
         builder.packageManager = packageManagerCombo.selectedItem as PackageManager
         builder.apiStrategy = apiStrategyCombo.selectedItem as ApiStrategy
         builder.validationLibrary = validationLibraryCombo.selectedItem as ValidationLibrary
@@ -217,6 +232,9 @@ class RescriptProjectWizardStep(
      * hide the database combo.
      */
     private fun applyTemplateVisibility(template: ProjectTemplate?) {
+        apiLabel.isVisible = template == ProjectTemplate.FULL_STACK
+        apiStrategyCombo.isVisible = apiLabel.isVisible
+        refreshPreview()
         val supportsValidation = template?.supportsValidationSelection ?: true
         validationLibraryLabel.isVisible = supportsValidation
         validationLibraryCombo.isVisible = supportsValidation
@@ -224,6 +242,23 @@ class RescriptProjectWizardStep(
         val supportsDatabase = template?.supportsDatabaseSelection ?: false
         databaseLabel.isVisible = supportsDatabase
         databaseCombo.isVisible = supportsDatabase
+    }
+
+    private fun refreshPreview() {
+        val template = templateList.selectedValue as? ProjectTemplate ?: return
+        val reason =
+            ReScriptPreview.unavailableReason(
+                template,
+                validationLibraryCombo.selectedItem as ValidationLibrary,
+                apiStrategyCombo.selectedItem as ApiStrategy,
+            )
+        preview.isEnabled = reason == null
+        if (reason != null) preview.isSelected = false
+        previewHint.text = when {
+            reason != null -> "Using ReScript 12. $reason"
+            preview.isSelected -> "Preview compiler and runtime are pinned to the same version."
+            else -> "ReScript 12 (stable) is selected."
+        }
     }
 
     /**

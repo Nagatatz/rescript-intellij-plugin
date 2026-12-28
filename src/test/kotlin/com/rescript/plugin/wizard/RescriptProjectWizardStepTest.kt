@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import java.awt.Component
 import java.awt.Container
+import javax.swing.JCheckBox
+import javax.swing.JComboBox
 import javax.swing.JList
 import javax.swing.JTextArea
 
@@ -56,5 +58,30 @@ class RescriptProjectWizardStepTest {
         assertEquals(ProjectTemplate.BASIC, list.selectedValue)
         step.updateDataModel()
         assertEquals(ProjectTemplate.BASIC, builder.selectedTemplate)
+    }
+
+    @Test
+    fun `preview is opt in and switching to an incompatible template clears the selection`() {
+        val builder = RescriptModuleBuilder()
+        val step = RescriptProjectWizardStep(builder)
+        val controls = descendants(step.component)
+        val list = controls.filterIsInstance<JList<*>>().single()
+        val preview = controls.filterIsInstance<JCheckBox>().single()
+        val api = controls.filterIsInstance<JComboBox<*>>().single { it.selectedItem is ApiStrategy }
+        assertEquals(false, preview.isSelected)
+        assertEquals(false, api.isVisible)
+        preview.doClick()
+        step.updateDataModel()
+        assertEquals(true, builder.usePreview)
+        list.setSelectedValue(ProjectTemplate.TAURI, true)
+        step.updateDataModel()
+        assertEquals(false, builder.usePreview)
+        assertEquals(false, preview.isEnabled)
+        list.setSelectedValue(ProjectTemplate.FULL_STACK, true)
+        assertEquals(true, api.isVisible)
+        assertEquals(true, preview.isEnabled)
+        assertEquals(false, preview.isSelected)
+        api.selectedItem = ApiStrategy.GRAPHQL
+        assertEquals(false, preview.isEnabled)
     }
 }

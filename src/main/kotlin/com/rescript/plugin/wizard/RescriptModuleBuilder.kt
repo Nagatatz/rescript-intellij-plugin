@@ -26,6 +26,7 @@ class RescriptModuleBuilder : ModuleBuilder() {
     var packageManager: PackageManager = PackageManager.PNPM
     var validationLibrary: ValidationLibrary = ValidationLibrary.ZOD
     var apiStrategy: ApiStrategy = ApiStrategy.REST
+    var usePreview: Boolean = false
     var database: Database = Database.LIBSQL
     var selectedTemplate: ProjectTemplate = ProjectTemplate.BASIC
 
@@ -58,6 +59,7 @@ class RescriptModuleBuilder : ModuleBuilder() {
                     validationLibrary = validationLibrary,
                     apiStrategy = apiStrategy,
                     database = database,
+                    usePreview = usePreview,
                 ),
             )
 
