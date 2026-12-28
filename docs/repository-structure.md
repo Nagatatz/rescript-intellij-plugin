@@ -104,6 +104,7 @@ rescript-intellij-plugin/
 | パス | 説明 |
 |------|------|
 | `META-INF/plugin.xml` | メインプラグイン記述子（Extension Point 登録） |
+| `META-INF/rescript-vcs.xml` | VCS モジュール（`com.intellij.modules.vcs`）がある場合の作成者・最終変更情報の登録 |
 | `META-INF/rescript-json.xml` | JSON Schema 提供（optional dep: `com.intellij.modules.json`） |
 | `META-INF/rescript-js-injection.xml` | %raw() JS インジェクション（optional dep: `JavaScript`） |
 | `META-INF/rescript-markdown.xml` | Markdown コードフェンス（optional dep: `org.intellij.plugins.markdown`） |

@@ -1,6 +1,8 @@
 import org.jetbrains.grammarkit.tasks.GenerateLexerTask
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask
+import java.nio.file.Files
 
 plugins {
     id("java") // needed for JFlex-generated Java lexer
@@ -47,12 +49,14 @@ dependencies {
         bundledModule("intellij.platform.smRunner")
         bundledModule("intellij.platform.testRunner")
         bundledModule("intellij.spellchecker")
+        // VCS Code Vision is loaded only with the platform VCS module.
+        bundledModule("intellij.platform.vcs")
         bundledPlugin("com.intellij.modules.json")
         bundledPlugin("org.intellij.plugins.markdown")
         bundledPlugin("tanvd.grazi")
-        // 1.405 parses the 2026.2 EAP bundled-plugin layout that 1.403 failed on
-        // (ClosedFileSystemException), so recommended() can include 2026.2 again.
-        pluginVerifier("1.405")
+        // Resolve dependencies declared by content modules and report their owner.
+        // The macOS product-info.json lookup still needs the layout below.
+        pluginVerifier("1.411")
         testFramework(TestFrameworkType.Platform)
     }
     testImplementation(libs.junit.jupiter)
@@ -167,10 +171,8 @@ intellijPlatform {
     buildSearchableOptions = false
     pluginVerification {
         ides {
-            // recommended() resolves the current IDE set (2025.3 / 2026.1 / 2026.2
-            // EAP). Previously pinned to 2026.1.2 because verifier-cli 1.403 choked
-            // on the 2026.2 EAP layout; 1.405 (above) parses it, so recommended() is
-            // safe again. Re-pin only if a future EAP layout breaks the verifier.
+            // Follow the recommended builds, including the next platform branch.
+            // The macOS layout adapter preserves the same set of IDEs.
             recommended()
         }
         // Suppresses known false-positive verifier warnings. See the file for
@@ -201,6 +203,48 @@ intellijPlatform {
             providers
                 .environmentVariable("PRIVATE_KEY_PASSWORD")
                 .orElse(providers.gradleProperty("privateKeyPassword"))
+    }
+}
+
+// The Verifier finds the IDE descriptor in Resources/ but its class resolver
+// checks only the IDE root. Expose the same files without editing cached apps.
+// See verification/vcs-code-vision.md for the affected builds and removal test.
+if (System.getProperty("os.name").startsWith("Mac", ignoreCase = true)) {
+    val originalIdes = objects.fileCollection()
+    val verifierRoot = layout.buildDirectory.dir("macVerifierIdes")
+    val layouts =
+        originalIdes.elements.zip(verifierRoot) { sources, root ->
+            sources.mapIndexed { index, source ->
+                val home = source.asFile
+                val needsLink =
+                    home.resolve("Resources/product-info.json").isFile && !home.resolve("product-info.json").exists()
+                home to if (needsLink) root.dir(index.toString()).asFile else home
+            }
+        }
+    // Remove stale links when the set or the order of recommended IDEs changes.
+    val cleanMacVerifierIdes =
+        tasks.register<Delete>("cleanMacVerifierIdes") {
+            delete(verifierRoot)
+            isFollowSymlinks = false
+        }
+    val prepareMacVerifierIdes =
+        tasks.register("prepareMacVerifierIdes") {
+            dependsOn(cleanMacVerifierIdes)
+            doLast {
+                for ((home, target) in layouts.get()) {
+                    if (home == target) continue
+                    Files.createDirectories(target.toPath())
+                    val metadata = home.resolve("Resources/product-info.json")
+                    for (file in checkNotNull(home.listFiles()).toList() + metadata) {
+                        Files.createSymbolicLink(target.toPath().resolve(file.name), file.toPath())
+                    }
+                }
+            }
+        }
+    tasks.named<VerifyPluginTask>("verifyPlugin") {
+        originalIdes.from(ides.from.toList())
+        dependsOn(prepareMacVerifierIdes)
+        ides.setFrom(layouts.map { pairs -> pairs.map { it.second } })
     }
 }
 

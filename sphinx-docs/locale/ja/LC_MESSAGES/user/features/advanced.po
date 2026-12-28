@@ -2193,15 +2193,8 @@ msgid "VCS Code Vision"
 msgstr "VCS Code Vision"
 
 #: ../../user/features/advanced.md:728
-msgid ""
-"Author and last-change annotations appear on top-level declarations (let,"
-" type, module, external), providing Git blame information directly in the"
-" editor. Enable via **Settings** > **Editor** > **Inlay Hints** > **Code "
-"Vision**."
-msgstr ""
-"トップレベル宣言（let、type、module、external）に作成者と最終変更の注釈が表示され、エディタ内で直接 Git blame "
-"情報を確認できます。**Settings** > **Editor** > **Inlay Hints** > **Code Vision** "
-"で有効化します。"
+msgid "When the IDE includes the VCS module, Code Vision can show the author and most recent change above declarations (`let`, `type`, `module`, `external` and `exception`). Enable it in **Settings** > **Editor** > **Inlay Hints** > **Code Vision**."
+msgstr "IDE に VCS モジュールがある場合、Code Vision は宣言（`let`、`type`、`module`、`external`、`exception`）の上に作成者と最終変更を表示できます。**Settings** > **Editor** > **Inlay Hints** > **Code Vision** で有効にします。"
 
 #: ../../user/features/advanced.md:730
 msgid ""

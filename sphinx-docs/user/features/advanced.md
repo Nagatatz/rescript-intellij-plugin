@@ -727,7 +727,7 @@ Inline color swatches let you visually verify color values without running the a
 
 {bdg-success}`Native`
 
-Author and last-change annotations appear on top-level declarations (let, type, module, external), providing Git blame information directly in the editor. Enable via **Settings** > **Editor** > **Inlay Hints** > **Code Vision**.
+When the IDE includes the VCS module, Code Vision can show the author and most recent change above declarations (`let`, `type`, `module`, `external` and `exception`). Enable it in **Settings** > **Editor** > **Inlay Hints** > **Code Vision**.
 
 VCS annotations on declarations show who last changed each function or type, so you know who to ask about unfamiliar code without running `git blame` separately.
 

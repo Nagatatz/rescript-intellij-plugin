@@ -522,7 +522,7 @@ flowchart TD
 | `com.intellij.lang.inspectionSuppressor` | `RescriptInspectionSuppressor` | noinspection コメント抑制 | 実装済み |
 | `com.intellij.backspaceHandlerDelegate` | `RescriptBackspaceHandler` | JSX タグペア削除 + 開閉タグ名の同期リネーム（`RescriptJsxTagPairUtil` 共有） | 実装済み |
 | `com.intellij.colorProvider` | `RescriptColorProvider` | カラープレビュースウォッチ | 実装済み |
-| `com.intellij.vcs.codeVisionLanguageContext` | `RescriptVcsCodeVisionContext` | VCS Code Vision アノテーション | 実装済み |
+| `com.intellij.vcs.codeVisionLanguageContext` | `RescriptVcsCodeVisionContext` | VCS モジュールが利用可能な場合に宣言の作成者・最終変更を表示 | 実装済み |
 | `com.intellij.projectViewNodeDecorator` | `RescriptProjectViewNodeDecorator` | Project View ノード装飾 | 実装済み |
 | `com.intellij.copyPastePreProcessor` | `RescriptCopyPastePreProcessor` | 文字列ペースト時エスケープ | 実装済み |
 | `com.intellij.fileBasedIndex` | `RescriptOpenStatementIndex` | open 文インデックス | 実装済み |
