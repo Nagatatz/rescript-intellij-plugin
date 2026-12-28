@@ -133,7 +133,8 @@ object TemplateVersions {
     // GraphQL (Hono GraphQL template)
     val GRAPHQL = "^16.14.2"
     val GRAPHQL_YOGA = "^5.24.4"
-    val GRAPHQL_MARKDOWN = "^0.7.1"
+    val GRAPHQL_MARKDOWN = "^1.4.0"
+    val GRAPHQL_FILE_LOADER = "^9.1.4"
 
     // rescript-relay (FULL_STACK GraphQL variant client). 4.x targets ReScript 12
     // and bundles Relay compiler 20.1.1 internally; relay-compiler must match.

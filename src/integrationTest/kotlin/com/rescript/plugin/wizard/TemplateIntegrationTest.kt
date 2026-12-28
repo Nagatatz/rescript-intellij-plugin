@@ -132,6 +132,21 @@ class TemplateIntegrationTest {
             }
         }
 
+        if (template == ProjectTemplate.HONO_GRAPHQL) {
+            val docs = IntegrationTestSupport.exec(tempDir, listOf(pnpm, "docs:graphql"))
+            assertTrue(docs.succeeded, "GraphQL documentation failed: ${docs.stdout}\n${docs.stderr}")
+            val output = tempDir.resolve("docs/schema")
+            assertTrue(Files.isDirectory(output), "Missing GraphQL documentation directory")
+            Files.walk(output).use { paths ->
+                assertTrue(
+                    paths.anyMatch { path ->
+                        path.fileName.toString().endsWith(".md") && Files.readString(path).contains("User")
+                    },
+                    "Expected Markdown documenting the User type",
+                )
+            }
+        }
+
         if (template !in templatesSkipTest) {
             // Run the bundled vitest smoke tests so a broken `Server.test.mjs`
             // / `App.test.mjs` doesn't ship to a user. Unit tests on the
