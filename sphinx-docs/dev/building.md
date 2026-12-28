@@ -98,7 +98,7 @@ Validate the updated commit in a fresh PR CI run, recording the resolved contain
 
 ### CI documentation dependencies
 
-The Docs workflow pins `astral-sh/setup-uv` to commit `bec219d24cd3e171d82865faccec33120bb574f4` (v10.1.0), following the third-party action pinning policy. The action uses Node 24 on GitHub-hosted Ubuntu runners. Its pin selects the setup action, not the uv executable: the existing latest-uv selection and project Python requirements are retained.
+The Docs workflow uses `astral-sh/setup-uv` v10.4.2 at commit `36300bab3f61b84e19f32b6bd26b7897f3c7e951`. This Node 24 action installs uv on Ubuntu. The documentation project requires Python 3.13 or later to resolve Sphinx 9.2 with a patched Docutils release.
 
 Each documentation job uses `uv sync --locked` and checks that `pyproject.toml` and `uv.lock` remain unchanged. An outdated lock fails installation instead of being regenerated in CI. Explicit `enable-cache: true` is retained; the default dependency glob includes `sphinx-docs/uv.lock`. Python caching and cache pruning remain disabled. A cache miss is valid and does not relax the lock check.
 

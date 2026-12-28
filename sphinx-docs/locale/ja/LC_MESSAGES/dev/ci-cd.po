@@ -397,8 +397,8 @@ msgid ""
 msgstr "`make build-all` を実行し、両言語バージョンをビルドして Pagefind 検索を統合したサイトを構成します"
 
 #: ../../dev/ci-cd.md:118
-msgid "Runs `make linkcheck` on pull requests and pushes and reports the results in the job summary"
-msgstr "PR とプッシュで `make linkcheck` を実行し、結果をジョブサマリーに出力します"
+msgid "Runs `make linkcheck` on every documentation build, including manual runs, and reports the results in the job summary"
+msgstr "手動実行を含むすべての文書ビルドで `make linkcheck` を実行し、結果をジョブサマリーに出力します"
 
 #: ../../dev/ci-cd.md:119
 msgid "On push: uploads the built site as a GitHub Pages artifact"

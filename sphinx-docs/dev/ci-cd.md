@@ -105,7 +105,7 @@ Runs quality checks on the Sphinx documentation source:
 Builds the documentation site (English + Japanese) with Sphinx:
 
 - Runs `make build-all` which builds both language versions and assembles the site with Pagefind search
-- Runs `make linkcheck` on pull requests and pushes and reports the results in the job summary
+- Runs `make linkcheck` on every documentation build, including manual runs, and reports the results in the job summary
 - On push: uploads the built site as a GitHub Pages artifact
 
 #### 3. deploy (push only)
