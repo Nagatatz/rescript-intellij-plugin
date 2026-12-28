@@ -9,8 +9,8 @@ import com.rescript.plugin.lang.RescriptTokenTypes
  * Defines the context in which ReScript Live Templates are applicable.
  *
  * Templates are available only inside ReScript files and not within
- * comments or string literals. This replaces the generic "OTHER" context
- * that was previously used for all ReScript templates.
+ * comments, string literals or member/postfix keys. This keeps a rejected
+ * postfix expression intact when its key also names an ordinary template.
  *
  * @see RescriptModuleNameMacro for template variable macros
  */
@@ -20,6 +20,14 @@ class RescriptTemplateContextType : TemplateContextType("ReScript") {
         if (file.language != RescriptLanguage) return false
 
         val offset = templateActionContext.startOffset
+        // Expansion uses the start of the key. Completion may use the caret inside it.
+        val text = file.viewProvider.contents
+        var start = offset.coerceIn(0, text.length)
+        while (start > 0 && (text[start - 1].isLetterOrDigit() || text[start - 1] == '_')) {
+            start--
+        }
+        if (start > 0 && text[start - 1] == '.') return false
+
         val element = file.findElementAt(offset) ?: return true
         val tokenType = element.node?.elementType ?: return true
 

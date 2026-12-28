@@ -22,6 +22,13 @@ class RescriptLiveTemplatesTest {
     private lateinit var project: Project
 
     @Test
+    fun `expands the standalone log template without a postfix receiver`() {
+        myFixture.configureByText("Demo.res", "log<caret>")
+        myFixture.type("\t")
+        myFixture.checkResult("Console.log(<caret>)")
+    }
+
+    @Test
     fun `offers the ReScript function template in basic completion`() {
         LiveTemplateCompletionContributor.setShowTemplatesInTests(true, myFixture.testRootDisposable)
         myFixture.configureByText("Demo.res", "let<caret>")
