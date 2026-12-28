@@ -16,6 +16,11 @@ class RescriptPostfixTemplateProviderTest {
     private val provider = RescriptPostfixTemplateProvider()
 
     @Test
+    fun testPresentableName() {
+        assertEquals("ReScript", provider.presentableName)
+    }
+
+    @Test
     fun testTemplateCountIsNine() {
         assertEquals(9, provider.templates.size)
     }
