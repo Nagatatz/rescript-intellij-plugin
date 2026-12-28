@@ -7,7 +7,7 @@
 // to be either permanently red or lowered to `critical`, and both lose the
 // signal the gate exists for.
 //
-// Exclusions are keyed by GHSA advisory id, never by package name, so a future
+// Exclusions match both advisory ID and package name, so a future
 // unrelated vulnerability in the same package still fails the build.
 //
 // Usage: node check-npm-audit.mjs [--allowlist <path>] [--severity <level>]
@@ -94,46 +94,50 @@ export function evaluate(auditJson, allowlist, { severityThreshold = "high", tod
   const minRank = SEVERITY_ORDER.indexOf(severityThreshold);
   if (minRank < 0) throw new Error(`unknown severity: ${severityThreshold}`);
 
-  const allowById = new Map();
+  const pair = (id, name) => JSON.stringify([id, name]);
+  const allowByPair = new Map();
   for (const entry of allowlist?.allow ?? []) {
     for (const field of ["id", "package", "owner", "reason", "url", "reviewed", "expires"]) {
       if (typeof entry?.[field] !== "string" || !entry[field].trim()) {
         throw new Error(`invalid allowlist entry: missing ${field}`);
       }
     }
-    allowById.set(entry.id, entry);
+    const key = pair(entry.id, entry.package);
+    if (allowByPair.has(key)) throw new Error("duplicate allowlist entry");
+    allowByPair.set(key, entry);
   }
 
-  // One advisory can surface under many packages; collapse to a unique set so
-  // the report counts problems, not dependency paths.
-  const found = new Map();
+  // Decide each exception before grouping blocking paths by advisory ID.
+  // A GHSA may cover more than one npm package.
+  const blockingById = new Map();
+  const allowedByPair = new Map();
   for (const vuln of Object.values(auditJson.vulnerabilities)) {
     for (const via of vuln.via) {
-      if (typeof via !== "object") continue; // string entries just name a parent package
-      if (SEVERITY_ORDER.indexOf(via.severity) < minRank) continue;
+      if (typeof via === "string") continue;
+      const rank = SEVERITY_ORDER.indexOf(via.severity);
+      if (rank < minRank) continue;
       const id = advisoryId(via);
-      if (!found.has(id)) {
-        found.set(id, { id, name: via.name, severity: via.severity, title: via.title, url: via.url });
+      const key = pair(id, via.name);
+      const entry = allowByPair.get(key);
+      const advisory = { id, name: via.name, severity: via.severity, title: via.title, url: via.url };
+      if (entry) {
+        allowedByPair.set(key, { ...advisory, entry });
+      } else if (rank > SEVERITY_ORDER.indexOf(blockingById.get(id)?.severity)) {
+        blockingById.set(id, advisory);
       }
     }
   }
-
-  const blocking = [];
-  const allowed = [];
-  for (const advisory of found.values()) {
-    const entry = allowById.get(advisory.id);
-    if (entry && entry.package === advisory.name) allowed.push({ ...advisory, entry });
-    else blocking.push(advisory);
-  }
+  const blocking = [...blockingById.values()];
+  const allowed = [...allowedByPair.values()];
 
   // Expired entries are reported but do not fail: the expiry is a prompt to
   // re-check upstream, not evidence that something new broke. Failing here
   // would block unrelated releases on a calendar date.
   const expired = [];
   const stale = [];
-  for (const entry of allowById.values()) {
+  for (const [key, entry] of allowByPair) {
     if (entry.expires && today && entry.expires < today) expired.push(entry);
-    if (!found.has(entry.id)) stale.push(entry);
+    if (!allowedByPair.has(key)) stale.push(entry);
   }
 
   return { blocking, allowed, expired, stale };

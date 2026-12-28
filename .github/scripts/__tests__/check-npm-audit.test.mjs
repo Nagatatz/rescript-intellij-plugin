@@ -160,3 +160,19 @@ test("failed or malformed npm audit responses cannot authorize a release", () =>
   }
   assert.deepEqual(evaluate({ vulnerabilities: {} }, { allow: [] }).blocking, []);
 });
+
+test("one package exception cannot suppress a second package with the same GHSA", () => {
+  const id = "GHSA-aaaa-bbbb-cccc";
+  for (const names of [["image-size", "sharp"], ["sharp", "image-size"]]) {
+    const json = auditJson(names.map((name) => ({
+      name, severity: "high", url: `https://github.com/advisories/${id}`,
+    })));
+    const result = evaluate(json, allow(id));
+    assert.deepEqual(result.blocking.map((a) => a.name), ["sharp"]);
+    assert.deepEqual(result.allowed.map((a) => a.name), ["image-size"]);
+    assert.deepEqual(result.stale, []);
+    const entries = [...allow(id).allow, ...allow(id, { package: "sharp" }).allow];
+    assert.equal(evaluate(json, { allow: entries }).blocking.length, 0);
+    assert.throws(() => evaluate(json, { allow: [...entries, entries[0]] }), /duplicate/);
+  }
+});
