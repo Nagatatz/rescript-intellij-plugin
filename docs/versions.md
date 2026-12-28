@@ -69,7 +69,7 @@ Changes to the Docs workflow itself trigger its PR validation, including lint, t
 
 - `plugin.xml` の `<change-notes>` は **タグ作成前に必ず更新**してからコミットする（パブリッシュ後のアーティファクトに焼き込まれるため、リリース後の修正は反映されない）
 - タグは **アノテーション付きタグ** (`git tag -a`) のみ使用。軽量タグは禁止
-- コミットとタグは **一括プッシュ** する (`git push origin main v<version>`)
+- PR 統合後は同じ SHA の `main` の CI 成功を確認し、[リリース規約](../.claude/rules/release.md) の SHA 照合と一括プッシュの手順に従う
 - `kover.reports.verify.rule.minBound` はリリースごとに実測値 -3% で更新し、前バージョンから下げない（ラチェット）
 
 ## 変更履歴の閲覧方法

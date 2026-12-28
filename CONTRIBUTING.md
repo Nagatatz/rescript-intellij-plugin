@@ -1,17 +1,17 @@
 # Contributing to the ReScript IntelliJ Plugin
 
-Thanks for taking the time to look at this project! This guide is the short, English-language version of the contributor workflow. The authoritative rule set lives in `.claude/rules/` (Japanese) and `CLAUDE.md`; pull from there whenever this file is silent on a topic.
+Thanks for taking the time to look at this project! This guide is the short, English-language version of the contributor workflow. The authoritative rule set lives in `.claude/rules/` (Japanese) and `AGENTS.md`; pull from there whenever this file is silent on a topic.
 
 ## Before you start
 
-- **Issues first.** Open a GitHub Issue describing the change you want to make before sending a large patch. For bug reports, include a minimal `.res` snippet and the IDE / plugin / ReScript versions.
+- **Issues first.** Choose a milestone, link a GitHub Issue, and put a verifiable `## DoD` checklist in its body. Preserve earlier reports. For bug reports, include a minimal `.res` snippet and the IDE / plugin / ReScript versions.
 - **Look for `good-first-issue` tags.** A curated list of contributor-friendly tasks lives in [`docs/good-first-issues.md`](docs/good-first-issues.md).
 - **Sign-off is not required.** Commits do not need a DCO sign-off. By contributing you agree your changes are licensed under the project's MIT License.
 
 ## Development environment
 
 ```bash
-# Prerequisites: JDK 21+, Node.js (for the LSP), and pnpm if you want to test templates.
+# Prerequisites: JDK 25+, Node.js (for the LSP), and pnpm if you want to test templates.
 
 git clone https://github.com/Nagatatz/rescript-intellij-plugin.git
 cd rescript-intellij-plugin
@@ -46,7 +46,7 @@ Heavier suites:
 
 ## Coding conventions
 
-- **Language:** all production code, KDoc comments, commit messages, GitHub Release notes, and `sphinx-docs/**/*.md` are written in **English**. Internal authoring docs (`.claude/`, `.steering/`, `CLAUDE.md`) and the Japanese translation files (`sphinx-docs/locale/ja/`) are written in Japanese. See `.claude/rules/language.md`.
+- **Language:** all production code, KDoc comments, commit messages, GitHub Release notes, and `sphinx-docs/**/*.md` are written in **English**. Internal authoring docs (`.claude/`, `AGENTS.md`) and the Japanese translation files (`sphinx-docs/locale/ja/`) are written in Japanese. See `.claude/rules/language.md`.
 - **KDoc:** every `class` / `object` / `enum class` / `sealed class` / `interface` declaration needs a KDoc block. The `checkKdoc` Gradle task enforces this — run it locally before opening a PR.
 - **Tests:** every new production class needs a matching `<ClassName>Test.kt` unless it falls under the exemption list (Swing UI panels, LSP-coupled wiring, `RunConfiguration`-style IDE entry points, etc.). See `.claude/rules/testing.md`.
 - **Lexer:** edit `src/main/java/com/rescript/plugin/lang/Rescript.flex`. The companion `RescriptFlexLexer.java` is auto-generated and ignored from Git — do not edit it.
@@ -75,10 +75,10 @@ Format: `<emoji> <imperative verb> <subject>` — keep it under ~70 characters.
 
 ## Branches and pull requests
 
-- Branch off `main`. Prefix the branch: `feature/<name>`, `fix/<name>`, `refactor/<name>`, `docs/<name>`, `test/<name>`, or `chore/<name>`.
-- Push the branch and open a PR against `main`. Fill in the PR description with a short summary and the manual / automated test plan.
+- Use a dedicated worktree and branch from the latest upstream `main` with the issue number, for example `fix/123-lexer`. See `.claude/rules/git-conventions.md` for the prefixes.
+- Before opening a PR, including a draft, follow the independent GPT-6.2-Sol review in `AGENTS.md`. Record the reviewed base and head SHAs, verdict, any fixes and rechecks, and verification results. Link the issue with `Closes #123` or use `Refs #123` for a partial change.
 - CI must be green (`ci.yml`: build + tests + ktlint + coverage). Coverage is enforced via Kover's `koverVerify` ratchet; if your change drops coverage below the minimum, add tests rather than lower the ratchet.
-- Plugin Verifier (`./gradlew verifyPlugin`) runs monthly and on bumps to `platformVersion`. If you introduce a deprecated API usage, the verifier will flag it — fix it or document the suppression.
+- Plugin Verifier (`./gradlew verifyPlugin`) runs on PRs, pushes to `main`, and monthly. If you introduce a deprecated API usage, the verifier will flag it — fix it or document the suppression.
 
 ## What gets reviewed
 
@@ -86,7 +86,7 @@ A maintainer will check:
 
 1. **Functional correctness** — does the change do what the PR description claims, with tests?
 2. **Style** — ktlint passes, KDoc present, no deprecated-API references without justification.
-3. **Documentation sync** — for user-facing changes, that `README.md`, `CLAUDE.md`, `sphinx-docs/user/features/*.md`, and the matching `.po` translation are all updated in the same PR. See `.claude/rules/documentation.md`.
+3. **Documentation sync** — update the relevant README, design, repository structure, Sphinx pages, and Japanese translations in the same PR. Update the `AGENTS.md` index only if a new category needs an entry. See `.claude/rules/documentation.md`.
 4. **Coverage** — new logic has tests; exemptions are spelled out in the PR description.
 
 ## Release process

@@ -1,6 +1,6 @@
 # ReScript IntelliJ Plugin
 
-> **Note (2026-02):** This document was created during the initial planning phase and reflects the original concept. The plugin has since grown significantly beyond the scope described here (8,500+ Kotlin lines, 60+ source files, full LSP integration with semantic tokens, code generation, debugger support, etc.). For the current state, refer to `CLAUDE.md` and `docs/product-requirements.md`.
+> **Note (2026-02):** This document was created during the initial planning phase and reflects the original concept. The plugin has since grown significantly beyond the scope described here (8,500+ Kotlin lines, 60+ source files, full LSP integration with semantic tokens, code generation, debugger support, etc.). For the current state, refer to `AGENTS.md` and `docs/product-requirements.md`.
 
 [ReScript](https://rescript-lang.org) の言語サポートを JetBrains IDE に提供するプラグインです。
 

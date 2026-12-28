@@ -26,6 +26,8 @@
 
 ## 手順
 
+Milestone とリリース Issue の DoD を確認し、最新の `origin/main` から番号付きブランチを作成する。
+
 ### 1. リリースノートの作成
 
 前バージョンのタグとの差分を取得し、リリースノートを作成する。
@@ -77,6 +79,8 @@ git add gradle.properties src/main/resources/META-INF/plugin.xml
 git commit -m "⬆ Bump version to <新バージョン>"
 ```
 
+`AGENTS.md` に従って独立レビュー、PR、検証、承認、マージを行う。マージ済みの最新 `main` に同期し、対象 SHA の CI 成功とリリース内容を確認する。
+
 ### 6. アノテーション付きタグの作成
 
 リリースノートをタグメッセージとして含める。
@@ -87,11 +91,17 @@ git tag -a v<新バージョン> -m "<リリースノート>"
 
 ### 7. プッシュ
 
-コミットとタグを一括でプッシュする。
+確認済みの `main` とタグを一括でプッシュする。
 
 ```bash
-git push origin main v<新バージョン>
+set -e
+git fetch origin main
+test "$(git rev-parse main)" = "$(git rev-parse origin/main)"
+test "$(git rev-parse 'vX.Y.Z^{commit}')" = "$(git rev-parse main)"
+git push --atomic origin main vX.Y.Z
 ```
+
+`vX.Y.Z` は実際のバージョンに置き換える。PR 統合済みのため通常は `main` が同期済みでタグだけが新設される。Release は同じ SHA に対する `main` の push CI を確認する。同期に失敗した場合や SHA が異なる場合は公開を止める。
 
 ### 8. GitHub Release のリリースノート更新
 
@@ -117,7 +127,7 @@ gh release edit v<新バージョン> --notes "<手動記述のリリースノ�
 - **`plugin.xml` の `<change-notes>` を更新せずにタグを作成すること** — Marketplace に変更履歴が反映されない（リリース後の修正不可）
 - **`gradle.properties` を更新せずにタグを作成すること** — Marketplace パブリッシュが失敗する
 - **軽量タグ (`git tag v<version>`) の使用** — 必ずアノテーション付きタグを使うこと
-- **タグのみプッシュしてコミットをプッシュしないこと** — 一括プッシュすること
+- **リモートの `main` に未統合のコミットをタグで公開すること** — 検証済みの `main` とタグを一括指定すること
 
 ## カバレッジラチェットポリシー
 
