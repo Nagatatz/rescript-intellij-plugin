@@ -99,6 +99,7 @@ object ProjectFileBuilders {
      * @param exports optional pre-rendered `exports` field body (JSON object; must not
      *                 include the surrounding `{}` braces so that the caller can embed
      *                 a subpath map such as `".": {"types": "...", "import": "..."}`)
+     * @param overrides optional transitive pins for npm and Bun, or resolutions for Yarn
      * @param files optional `files` allowlist controlling what ships in the npm tarball
      * @return the JSON content as a string
      */
@@ -117,6 +118,7 @@ object ProjectFileBuilders {
         types: String? = null,
         exports: Map<String, Map<String, String>>? = null,
         files: List<String>? = null,
+        overrides: Map<String, String> = emptyMap(),
     ): String =
         buildString {
             appendLine("{")
@@ -169,6 +171,12 @@ object ProjectFileBuilders {
             if (workspaces != null) {
                 val ws = workspaces.joinToString(", ") { "\"$it\"" }
                 appendLine("  \"workspaces\": [$ws],")
+            }
+            if (overrides.isNotEmpty()) {
+                val field = if (packageManager?.startsWith("yarn@") == true) "resolutions" else "overrides"
+                appendLine("  \"$field\": {")
+                appendJsonObject(overrides, this)
+                appendLine("  },")
             }
             // Scripts
             appendLine("  \"scripts\": {")

@@ -25,7 +25,7 @@ internal object ReactNativeTemplateFiles {
         deps["@rescript/runtime"] = TemplateVersions.RESCRIPT_RUNTIME
         deps["@rescript/react"] = TemplateVersions.RESCRIPT_REACT
         deps["react"] = TemplateVersions.REACT
-        deps["react-native"] = TemplateVersions.REACT_NATIVE
+        deps["react-native"] = TemplateVersions.EXPO_REACT_NATIVE
         deps["expo"] = TemplateVersions.EXPO
         val (validationName, validationVersion) = TemplateScaffold.validationDependency(ctx)
         deps[validationName] = validationVersion

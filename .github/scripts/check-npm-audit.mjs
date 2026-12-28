@@ -44,6 +44,12 @@ export function advisoryId(via) {
  * @returns blocking / allowed / expired / stale advisory lists
  */
 export function evaluate(auditJson, allowlist, { severityThreshold = "high", today } = {}) {
+  // npm can return a JSON error object on registry or authentication errors.
+  // An absent vulnerability report must never authorize a release.
+  if (auditJson?.error || !auditJson?.vulnerabilities ||
+      typeof auditJson.vulnerabilities !== "object" || Array.isArray(auditJson.vulnerabilities)) {
+    throw new Error("npm audit returned an invalid report");
+  }
   const minRank = SEVERITY_ORDER.indexOf(severityThreshold);
   if (minRank < 0) throw new Error(`unknown severity: ${severityThreshold}`);
 
@@ -53,7 +59,7 @@ export function evaluate(auditJson, allowlist, { severityThreshold = "high", tod
   // One advisory can surface under many packages; collapse to a unique set so
   // the report counts problems, not dependency paths.
   const found = new Map();
-  for (const vuln of Object.values(auditJson?.vulnerabilities ?? {})) {
+  for (const vuln of Object.values(auditJson.vulnerabilities)) {
     for (const via of vuln.via ?? []) {
       if (typeof via !== "object") continue; // string entries just name a parent package
       if (SEVERITY_ORDER.indexOf(via.severity) < minRank) continue;
@@ -153,6 +159,7 @@ function main() {
       shell: isWindows,
     });
   } catch (e) {
+    if (e.status !== 1) throw new Error("npm audit did not complete successfully");
     raw = e.stdout;
     if (!raw) {
       console.error(`npm audit produced no output: ${e.message}`);

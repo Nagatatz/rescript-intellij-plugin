@@ -36,6 +36,8 @@ package.json
 - `src/components/StaticGreeting.res` — Static React component — Astro renders it on the server and ships zero JS for it.
 - `astro.config.mjs` — Wires `@astrojs/react` and the `@astrojs/node` adapter. Defaults to `output: "server"`.
 
+The generated project pins `domutils` to 4.1.2 for Astro’s SVG tooling. Keep the override in `pnpm-workspace.yaml` (pnpm) or `package.json` (npm, Yarn and Bun) when updating dependencies.
+
 ## npm scripts
 
 | Command | Description |

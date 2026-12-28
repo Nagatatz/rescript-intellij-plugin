@@ -31,6 +31,22 @@ class AstroTemplateFilesTest {
     }
 
     @Test
+    fun `pins patched domutils in the selected package manager configuration`() {
+        for (manager in PackageManager.entries) {
+            val files = AstroTemplateFiles.generate(ctx.copy(packageManager = manager))
+            val pkg = files.getValue("package.json")
+            if (manager == PackageManager.PNPM) {
+                assertTrue(files.getValue("pnpm-workspace.yaml").contains("domutils: '4.1.2'"))
+                assertFalse(pkg.contains("domutils"))
+            } else {
+                val key = if (manager == PackageManager.YARN) "resolutions" else "overrides"
+                assertTrue(pkg.contains("\"$key\": {\n    \"domutils\": \"4.1.2\""))
+                assertFalse(files.containsKey("pnpm-workspace.yaml"))
+            }
+        }
+    }
+
+    @Test
     fun `astro config wires the React integration`() {
         val cfg = AstroTemplateFiles.generate(ctx)["astro.config.mjs"]!!
         assertTrue(cfg.contains("@astrojs/react"))

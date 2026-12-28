@@ -123,3 +123,11 @@ test("advisoryId falls back to the numeric source when the url has no GHSA id", 
 test("an unknown severity threshold is rejected rather than silently passing", () => {
   assert.throws(() => evaluate(auditJson([]), { allow: [] }, { severityThreshold: "urgent" }), /unknown severity/);
 });
+
+test("failed or malformed npm audit responses cannot authorize a release", () => {
+  for (const invalid of [null, {}, { error: { code: "E503" }, vulnerabilities: {} },
+    { vulnerabilities: [] }, { vulnerabilities: "none" }]) {
+    assert.throws(() => evaluate(invalid, { allow: [] }), /invalid report/);
+  }
+  assert.deepEqual(evaluate({ vulnerabilities: {} }, { allow: [] }).blocking, []);
+});

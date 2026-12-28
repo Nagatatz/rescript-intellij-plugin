@@ -19,7 +19,15 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
+  template-versions-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/template-audit
+
   validate-and-build:
+    needs: template-versions-audit
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
