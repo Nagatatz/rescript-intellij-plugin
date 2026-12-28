@@ -201,7 +201,8 @@ class RescriptPostfixTemplateIntegrationTest {
             myFixture.configureByText("Demo.res", "$before<caret>")
             myFixture.type("\t")
             // The ordinary Tab handler may add trailing whitespace.
-            assertEquals(before, myFixture.editor.document.text.trimEnd(), source)
+            val after = myFixture.editor.document.text
+            assertEquals(before, after.trimEnd(), source)
         }
     }
 
