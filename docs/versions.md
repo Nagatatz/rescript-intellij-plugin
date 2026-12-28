@@ -14,6 +14,12 @@
 
 最新バージョンは [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/com.rescript.plugin) または [GitHub Releases](https://github.com/Nagatatz/rescript-intellij-plugin/releases) で確認できる。
 
+## Plugin Verifier
+
+[Verifier 1.411](https://github.com/JetBrains/intellij-plugin-verifier/releases/tag/1.411) を `build.gradle.kts` で固定する。コンテンツモジュール単位の依存元を追跡できる。対象は `recommended()` が選ぶ IDE で、動的に変わる。下限版 2026.1.4 とビルド対象 2026.2.3 は別途検証した。
+
+macOS では、Verifier のクラス解決処理が `Resources/product-info.json` を参照しない。Gradle は該当 IDE の元ファイルを `build/macVerifierIdes` からシンボリックリンクで参照し、同じメタデータを直下にも公開する。配布物やダウンロード済みの IDE は変更しない。[版ごとの比較、検証対象と再確認手順](../verification/vcs-code-vision.md) を参照。
+
 ## CI Java setup
 
 GitHub Actions workflows use `actions/setup-java@v6` with Eclipse Temurin JDK 25. The major tag follows the official-actions pinning policy; the latest stable release checked on 2026-10-10 is [v6.0.1](https://github.com/actions/setup-java/releases/tag/v6.0.1). Both v5 and v6 use Node 24. The [v6 documentation](https://github.com/actions/setup-java/blob/v6/README.md) requires runner v2.327.1 or later.

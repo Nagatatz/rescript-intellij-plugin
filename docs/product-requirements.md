@@ -150,13 +150,14 @@ JetBrains IDE は年 3 回（春・夏・秋）メジャーバージョンをリ
 2. **Warning**（deprecated 警告）: 次回リリースまでに代替 API へ移行（`.claude/rules/deprecated-api.md` 参照）
 3. **Info**（非推奨予定の通知）: `plugin-verifier-ignored-problems.txt` で抑制し、計画的に解消
 
-**現在の既知ブロッカー**:
+**互換性の確認履歴**
 
-- なし。IntelliJ Platform **2026.2 EAP** への互換性検証は解消済み（2026-06-16）。`verifier-cli` 1.405 が 2026.2 EAP の bundled-plugin layout を解釈できるようになったため、`build.gradle.kts` の `pluginVerification.ides` を `recommended()`（2025.3 / 2026.1 / 2026.2 EAP を含む）に戻した。あわせて 2026.2 で顕在化した 2 件の非互換も修正済み: ナビゲーションバーを削除された `StructureAwareNavBarModelExtension` から存続する `AbstractNavBarModelExtension` へ移行し、`@Internal` 化されたプラグイン記述子取得 API（`PluginManagerCore.getPlugin` / `PluginManager.findEnabledPlugin` / `getPluginByClass` のいずれも 2026.2 で internal）への依存を、ビルド時生成リソース `plugin-version.properties` の読み取りに置き換えた。
+- IntelliJ Platform **2026.3** の VCS API は別のプラグインに移った。VCS が利用可能な場合だけ宣言の作成者表示を登録する。macOS の検査では IDE に同梱されたモジュール情報を Verifier が読み込めるようにする。[検証記録](../verification/vcs-code-vision.md) に IDE 別の判定と再確認手順を示す。
+- IntelliJ Platform **2026.2 EAP** への互換性検証は解消済み（2026-06-16）。`verifier-cli` 1.405 が 2026.2 EAP の bundled-plugin layout を解釈できるようになったため、`build.gradle.kts` の `pluginVerification.ides` を `recommended()`（2025.3 / 2026.1 / 2026.2 EAP を含む）に戻した。あわせて 2026.2 で顕在化した 2 件の非互換も修正済み: ナビゲーションバーを削除された `StructureAwareNavBarModelExtension` から存続する `AbstractNavBarModelExtension` へ移行し、`@Internal` 化されたプラグイン記述子取得 API（`PluginManagerCore.getPlugin` / `PluginManager.findEnabledPlugin` / `getPluginByClass` のいずれも 2026.2 で internal）への依存を、ビルド時生成リソース `plugin-version.properties` の読み取りに置き換えた。
 
 #### 月次互換性検証
 
-CI に月次の `verifyPlugin` ジョブを追加することを推奨する（`.github/workflows/ci.yml` の `schedule:` トリガー）。これにより、新リリースされた IDE バージョンへの追従漏れを早期発見できる。
+[Monthly Plugin Verify](../.github/workflows/monthly-verify.yml) で毎月 `verifyPlugin` とテンプレート依存監査を実行する。OS による違いは週次の [OS Matrix Verify](../.github/workflows/os-matrix.yml) で Linux、macOS、Windows を対象に確認する。
 
 ## 6. ユーザーストーリー
 
