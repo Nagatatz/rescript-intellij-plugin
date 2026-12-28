@@ -129,6 +129,21 @@ class RescriptPostfixTemplateIntegrationTest {
     }
 
     @Test
+    fun `keeps a preceding statement separate from a grouped expression or array`() {
+        for (expr in listOf("(bar)", "[bar]")) {
+            expandByTab(
+                "let a = foo\n$expr.log<caret>",
+                "let a = foo\nConsole.log($expr)<caret>",
+            )
+        }
+    }
+
+    @Test
+    fun `accepts a zero argument call before a member key`() {
+        expandByTab("let x = f(g().bar).log<caret>", "let x = Console.log(f(g().bar))<caret>")
+    }
+
+    @Test
     fun `leaves malformed chains and unbalanced expressions intact`() {
         val malformed =
             listOf(
@@ -138,6 +153,10 @@ class RescriptPostfixTemplateIntegrationTest {
                 "let x = ->foo",
                 "let x = foo(.bar)",
                 "let x = foo(bar->)",
+                "let x = foo(bar->())",
+                "let x = foo(().bar)",
+                "let x = bar->()",
+                "let x = ().bar",
                 "let x = foo(bar. )",
                 "let x = foo([bar |> , baz])",
                 "let x = foo(bar, ->baz)",

@@ -195,6 +195,15 @@ private val CALLABLE_BEFORE_DELIM =
         RescriptTokenTypes.RBRACKET,
     )
 
+// Only follow named members and pipe targets. A grouped lambda needs a real expression parser.
+private val CHAIN_TARGETS =
+    setOf(
+        RescriptTokenTypes.LIDENT,
+        RescriptTokenTypes.UIDENT,
+        RescriptTokenTypes.SOME,
+        RescriptTokenTypes.NONE,
+    )
+
 private val CHAIN_TOKENS =
     setOf(
         RescriptTokenTypes.DOT,
@@ -215,7 +224,8 @@ internal fun findExpressionRange(context: PsiElement): TextRange? {
         val prev = prevNonWhitespaceLeaf(startLeaf) ?: break
         val prevType = prev.node?.elementType ?: break
         if (prevType !in CHAIN_TOKENS) break
-        val beforeChain = prevNonWhitespaceLeaf(prev) ?: return null
+        if (startLeaf.node?.elementType !in CHAIN_TARGETS) return null
+        val beforeChain = chainReceiver(prev) ?: return null
         startLeaf = consumeSegment(beforeChain) ?: return null
     }
 
@@ -233,14 +243,36 @@ private fun consumeSegment(endLeaf: PsiElement): PsiElement? {
         val openType = CLOSING_TO_OPENING[type] ?: return null
         val openLeaf = findMatchingOpen(current, openType) ?: return null
         if (type == RescriptTokenTypes.RPAREN || type == RescriptTokenTypes.RBRACKET) {
-            val prev = prevNonWhitespaceLeaf(openLeaf)
-            if (prev != null && prev.node?.elementType in CALLABLE_BEFORE_DELIM) {
+            val prev = precedingCallable(openLeaf)
+            if (prev != null) {
                 current = prev
                 continue
             }
         }
         return openLeaf
     }
+}
+
+/** A call or index cannot take its receiver from the preceding statement. */
+private fun precedingCallable(open: PsiElement): PsiElement? {
+    var prev = PsiTreeUtil.prevLeaf(open, true)
+    while (prev != null && isWhitespace(prev)) {
+        if (prev.textContains('\n') || prev.textContains('\r')) return null
+        prev = PsiTreeUtil.prevLeaf(prev, true)
+    }
+    return prev?.takeIf { it.node?.elementType in CALLABLE_BEFORE_DELIM }
+}
+
+/** Distinguishes an empty call such as f() from a missing receiver before a member key. */
+private fun chainReceiver(operator: PsiElement): PsiElement? {
+    val left = prevNonWhitespaceLeaf(operator) ?: return null
+    val type = left.node?.elementType ?: return null
+    if (type !in ATOM_TOKENS && type !in CLOSING_TO_OPENING) return null
+    if (type == RescriptTokenTypes.RPAREN) {
+        val prev = prevNonWhitespaceLeaf(left) ?: return null
+        if (prev.node?.elementType == RescriptTokenTypes.LPAREN && precedingCallable(prev) == null) return null
+    }
+    return left
 }
 
 /**
@@ -263,9 +295,7 @@ private fun findMatchingOpen(
         val type = leaf.node?.elementType ?: return null
         if (RescriptTokenTypes.TOP_LEVEL_KEYWORDS.contains(type)) return null
         if (type in CHAIN_TOKENS) {
-            if (right !in ATOM_TOKENS && right !in CLOSING_TO_OPENING.values) return null
-            val left = prevNonWhitespaceLeaf(leaf)?.node?.elementType ?: return null
-            if (left !in ATOM_TOKENS && left !in CLOSING_TO_OPENING) return null
+            if (right !in CHAIN_TARGETS || chainReceiver(leaf) == null) return null
         }
         val opening = CLOSING_TO_OPENING[type]
         if (opening != null) {
