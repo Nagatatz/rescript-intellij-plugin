@@ -58,21 +58,20 @@ def case_counts(suite):
     """Count observed test cases; errors/failures and skips do not count as passes."""
     counts = Counter(passed=0, failed=0, skipped=0)
     cases = suite.findall(".//testcase")
+    expected = Counter(tests=len(cases), failures=0, errors=0, skipped=0)
     for case in cases:
-        if case.find("failure") is not None or case.find("error") is not None:
-            counts["failed"] += 1
-        elif case.find("skipped") is not None:
-            counts["skipped"] += 1
-        else:
+        outcomes = [kind for kind in ("failure", "error", "skipped") if case.find(kind) is not None]
+        if len(outcomes) > 1:
+            raise ValueError("JUnit testcase has conflicting outcomes")
+        if not outcomes:
             counts["passed"] += 1
-    expected = {"tests": len(cases), "failures": counts["failed"], "skipped": counts["skipped"]}
-    if "tests" in suite.attrib and int(suite.attrib["tests"]) != expected["tests"]:
-        raise ValueError("JUnit suite total disagrees with observed testcase entries")
-    if "failures" in suite.attrib and "errors" in suite.attrib:
-        if int(suite.attrib["failures"]) + int(suite.attrib["errors"]) != counts["failed"]:
-            raise ValueError("JUnit failure/error totals disagree with testcase outcomes")
-    if "skipped" in suite.attrib and int(suite.attrib["skipped"]) != counts["skipped"]:
-        raise ValueError("JUnit skipped total disagrees with testcase outcomes")
+            continue
+        kind = outcomes[0]
+        expected[{"failure": "failures", "error": "errors", "skipped": "skipped"}[kind]] += 1
+        counts["skipped" if kind == "skipped" else "failed"] += 1
+    for key, value in expected.items():
+        if key in suite.attrib and int(suite.attrib[key]) != value:
+            raise ValueError(f"JUnit {key} total disagrees with observed testcase outcomes")
     return counts
 
 
@@ -114,6 +113,9 @@ def fixtures(inventory, result_dirs, repository, results_after=None):
 
 def coverage_summary(full_path, managed_path, exclusion_path, inventory, result_dirs, repository, results_after=None):
     """Keep total production and managed populations distinct and validate their relationship."""
+    for path in (full_path, managed_path):
+        if results_after is not None and Path(path).stat().st_mtime < results_after:
+            raise ValueError(f"Kover XML predates this execution boundary: {path}")
     full, managed = coverage(full_path), coverage(managed_path)
     if not managed["classes"] <= full["classes"] or not managed["sources"] <= full["sources"]:
         raise ValueError("Managed report is not a subset of the Full population")

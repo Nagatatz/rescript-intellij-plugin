@@ -122,7 +122,7 @@ jobs:
         run: ./gradlew checkExtensionPointRegistration
 
       - name: Build plugin
-        run: ./gradlew buildPlugin
+        run: ./gradlew clean buildPlugin
 
       - name: Run tests with coverage
         # mmdc 11.x and pa11y 4.x bundle puppeteer-core, which by design does
@@ -131,10 +131,10 @@ jobs:
         # so the cli/ Mermaid gate doesn't fail with "Could not find Chrome".
         env:
           PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
-        # Clean + --rerun-tasks ensures current-run execution, not prior cached test XML.
+        # Prior clean build + --rerun-tasks ensures current-run execution, not prior cached test XML.
         run: |
           python3 -c 'import time; print("QUALITY_RESULTS_AFTER=" + str(time.time()))' >> "$GITHUB_ENV"
-          ./gradlew clean test koverVerify koverXmlReport koverHtmlReport \
+          ./gradlew test koverVerify koverXmlReport koverHtmlReport \
             koverXmlReportFull koverHtmlReportFull --rerun-tasks --no-parallel --max-workers=1
 
       - name: Test quality-report population accounting
