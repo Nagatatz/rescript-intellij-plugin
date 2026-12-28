@@ -27,7 +27,7 @@ Thank you for your interest in contributing to the ReScript IntelliJ Plugin!
 3. Set up your [development environment](setup.md)
 4. Create a feature branch:
    ```bash
-   git checkout -b feature/my-feature
+   git checkout -b feature/123-my-feature
    ```
 
 ## Development Workflow

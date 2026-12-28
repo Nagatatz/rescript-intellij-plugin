@@ -26,6 +26,8 @@
 
 ## 手順
 
+Milestone とリリース Issue の DoD を確認し、最新の `origin/main` から番号付きブランチを作成する。
+
 ### 1. リリースノートの作成
 
 前バージョンのタグとの差分を取得し、リリースノートを作成する。
@@ -76,6 +78,8 @@ git log <前タグ>..HEAD --oneline
 git add gradle.properties src/main/resources/META-INF/plugin.xml
 git commit -m "⬆ Bump version to <新バージョン>"
 ```
+
+`AGENTS.md` に従って独立レビュー、PR、検証、承認、マージを行う。マージ済みの最新 `main` に同期し、対象 SHA の CI 成功とリリース内容を確認する。
 
 ### 6. アノテーション付きタグの作成
 
