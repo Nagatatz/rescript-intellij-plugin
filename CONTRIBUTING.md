@@ -86,7 +86,7 @@ A maintainer will check:
 
 1. **Functional correctness** — does the change do what the PR description claims, with tests?
 2. **Style** — ktlint passes, KDoc present, no deprecated-API references without justification.
-3. **Documentation sync** — for user-facing changes, that `README.md`, `AGENTS.md`, `sphinx-docs/user/features/*.md`, and the matching `.po` translation are all updated in the same PR. See `.claude/rules/documentation.md`.
+3. **Documentation sync** — update the relevant README, design, repository structure, Sphinx pages, and Japanese translations in the same PR. Update the `AGENTS.md` index only if a new category needs an entry. See `.claude/rules/documentation.md`.
 4. **Coverage** — new logic has tests; exemptions are spelled out in the PR description.
 
 ## Release process
