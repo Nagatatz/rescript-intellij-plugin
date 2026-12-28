@@ -49,7 +49,7 @@ cd sphinx-docs && uv sync && make build-all && make serve
 
 JFlex レクサー (`RescriptFlexLexer.java`) は `generateRescriptLexer` タスクで自動生成される（`.gitignore` 対象・手動生成不要・直接編集禁止）。`Rescript.flex` を編集すること。
 
-CI/CD uses 11 GitHub Actions workflows (CI / Release / Docs / CodeQL / Integration Tests / OS Matrix / Monthly Verify / IntelliJ Platform Watch / Template Versions Outdated / Dependabot Discord Notify / Java Setup Smoke). See `.github/workflows/` and `docs/repository-structure.md`.
+CI/CD uses 12 GitHub Actions workflows (CI / Release / Docs / CodeQL / Integration Tests / OS Matrix / Monthly Verify / IntelliJ Platform Watch / Template Versions Outdated / Dependabot PR event / Dependabot Discord Notify / Java Setup Smoke). See `.github/workflows/` and `docs/repository-structure.md`.
 
 ## アーキテクチャ
 
