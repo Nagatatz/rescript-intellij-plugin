@@ -9,7 +9,7 @@ myst:
 The Kotlin API reference is generated from KDoc comments using [Dokka](https://kotlinlang.org/docs/dokka-introduction.html).
 
 :::{note}
-The API reference lives at [`/api/`](../../api/) alongside this documentation. The link above points to the deployed site; when running docs locally, generate the API docs first with `./gradlew dokkaGenerate` from the project root.
+Open the [published Kotlin API reference](https://nagatatz.github.io/rescript-intellij-plugin/api/). For a local copy, run `./gradlew dokkaGenerate` from the project root.
 :::
 
 ## Generating the API reference locally
