@@ -442,11 +442,8 @@ msgid ""
 msgstr "`parseCreateUserInput: JSON.t => result<createUserInput, string>`。zod でも sury でもシグネチャが同じであるため、`Routes.res` はどちらのライブラリが同梱されたかで分岐しない。失敗したパースは `Error(msg)` として伝播し、ルートハンドラ内で HTTP 400 になる。"
 
 #: ../../user/templates/hono.md:168
-msgid ""
-"The zod variant uses `@module(\"zod\")` externals and `parse(...)`; the "
-"sury variant uses `S.object` + `S.parseOrThrow` and traps `S.Error` to "
-"turn it back into a `result`."
-msgstr "zod バリアントは `@module(\"zod\")` の externals と `parse(...)` を使用する; sury バリアントは `S.object` + `S.parseOrThrow` を使用し、`S.Error` を捕捉して `result` に戻す。"
+msgid "The zod variant calls `parse(...)` through `@module(\"zod\")` bindings. The sury variant uses `S.object` and `S.parseOrThrow(~to=createUserInputSchema)`, then catches `S.Exn(err)` and returns `Error(err.message)`."
+msgstr "zod 版は `@module(\"zod\")` のバインディングから `parse(...)` を呼び出します。sury 版では `S.object` と `S.parseOrThrow(~to=createUserInputSchema)` を使い、`S.Exn(err)` を捕捉して `Error(err.message)` を返します。"
 
 #: ../../user/templates/hono.md:170
 msgid "`src/ZodOpenapi.res` *(zod variant only)*"

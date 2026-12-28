@@ -125,10 +125,11 @@ class FullStackTemplateFilesTest {
     }
 
     @Test
-    fun `package json declares test script and vitest devDep`() {
+    fun `package json declares test script and the Vite Plus Vitest pair`() {
         val pkg = FullStackTemplateFiles.generate(ctx)["package.json"]!!
         assertTrue(pkg.contains("\"test\": \"vitest run\""))
-        assertTrue(pkg.contains("\"vitest\": \"${TemplateVersions.VITEST}\""))
+        assertTrue(pkg.contains("\"vitest\": \"${TemplateVersions.VITE_PLUS_VITEST}\""))
+        assertTrue(pkg.contains("\"@vitest/coverage-v8\": \"${TemplateVersions.VITE_PLUS_VITEST_COVERAGE_V8}\""))
     }
 
     @Test
