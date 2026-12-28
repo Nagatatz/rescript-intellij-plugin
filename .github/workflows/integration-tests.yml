@@ -96,7 +96,17 @@ jobs:
           restore-keys: ${{ runner.os }}-pnpm-bun-
 
       - name: Run template integration tests
+        env:
+          TEMPLATE_AUDIT_OUTPUT: ${{ github.workspace }}/build/reports/template-dependencies
         run: ./gradlew integrationTest --info
+
+      - name: Upload resolved template dependency paths
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: template-dependencies
+          path: build/reports/template-dependencies/
+          if-no-files-found: error
 
       - name: Upload test report on failure
         if: failure()

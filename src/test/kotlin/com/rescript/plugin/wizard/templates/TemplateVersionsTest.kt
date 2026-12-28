@@ -26,6 +26,8 @@ class TemplateVersionsTest {
                 "ELECTRON" to TemplateVersions.ELECTRON,
                 "ELECTRON_BUILDER" to TemplateVersions.ELECTRON_BUILDER,
                 "EXPO" to TemplateVersions.EXPO,
+                "EXPO_REACT_NATIVE" to TemplateVersions.EXPO_REACT_NATIVE,
+                "ASTRO_DOMUTILS" to TemplateVersions.ASTRO_DOMUTILS,
                 "REACT_NATIVE" to TemplateVersions.REACT_NATIVE,
                 "RN_COMMUNITY_CLI" to TemplateVersions.RN_COMMUNITY_CLI,
                 "RN_METRO_CONFIG" to TemplateVersions.RN_METRO_CONFIG,

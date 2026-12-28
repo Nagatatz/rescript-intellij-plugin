@@ -57,6 +57,12 @@ Project Wizard が提供する 22 種類のプロジェクトテンプレート�
 
 依存パッケージバージョンは `src/main/kotlin/com/rescript/plugin/wizard/templates/TemplateVersions.kt` で一元管理する。テンプレート側で個別にバージョンをハードコードしないこと。
 
+Expo では SDK 58 に対応する React Native を `EXPO_REACT_NATIVE` で固定し、bare CLI の `REACT_NATIVE` と分ける。Astro では `svgo` 経由の `domutils` を修正版 4.1.2 に固定する。pnpm は `pnpm-workspace.yaml`、Yarn は `resolutions`、npm と Bun は `overrides` を利用する。
+
+PR、月次検証、リリースは `.github/actions/template-audit` で合成依存ツリーを監査する。異なるバージョンは npm の別名で両方解決する。テンプレートごとの実際の依存経路は CI の `integration-test-results` 内の `template-dependencies` に保存する。`pnpm-lock.yaml` と `dependencies.json` を照合し、対象パッケージが `dependencies`（実行時）と `devDependencies`（開発用）のどちらから参照されるか確認する。依存経路の存在だけでは脆弱な処理が実行されるかどうかは判定できない。
+
+[2026年12月28日の監査結果](../verification/template-audit.md) に、各生成先の依存経路、解決版、各アドバイザリの修正版を記録した。
+
 ## 統合テスト
 
 - `./gradlew integrationTest` — 全テンプレートを生成 → `pnpm install` → `rescript build` で動作確認

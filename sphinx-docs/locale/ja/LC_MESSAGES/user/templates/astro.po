@@ -164,3 +164,7 @@ msgid ""
 msgstr ""
 "**ルート単位の prerender** — SSR サイトでも特定のページで `export const prerender = true` "
 "をエクスポートすれば、そのルートだけ静的レンダリングに戻せます。"
+
+#: ../../user/templates/astro.md:39
+msgid "The generated project pins `domutils` to 4.1.2 for Astro’s SVG tooling. Keep the override in `pnpm-workspace.yaml` (pnpm) or `package.json` (npm, Yarn and Bun) when updating dependencies."
+msgstr "Astro の SVG ツールが使う `domutils` は 4.1.2 に固定しています。依存を更新するときも `pnpm-workspace.yaml`（pnpm）または `package.json`（npm、Yarn、Bun）の設定を維持してください。"

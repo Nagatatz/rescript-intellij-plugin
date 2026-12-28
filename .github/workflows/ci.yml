@@ -20,6 +20,13 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
+  template-versions-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/template-audit
+
   actionlint:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -284,6 +291,8 @@ jobs:
           bun-version: latest
 
       - name: Run template integration tests
+        env:
+          TEMPLATE_AUDIT_OUTPUT: ${{ github.workspace }}/build/reports/template-dependencies
         run: ./gradlew integrationTest --no-parallel --max-workers=1
 
       - name: Run IDE-backed CLI regression tests
@@ -301,6 +310,7 @@ jobs:
         with:
           name: integration-test-results
           path: |
+            build/reports/template-dependencies/
             build/reports/tests/integrationTest/
             build/reports/tests/integrationIdeTest/
             build/reports/quality/behavior.md

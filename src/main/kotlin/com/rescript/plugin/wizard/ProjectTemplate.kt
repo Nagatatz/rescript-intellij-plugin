@@ -178,7 +178,7 @@ enum class ProjectTemplate(
         • GraphiQL playground at the same URL
         • Drizzle ORM with libSQL / SQLite (default), PostgreSQL, or MySQL — selectable
         • users query/mutation resolvers (users / user(id) / createUser / deleteUser)
-        • `docs:graphql` script runs graphql-markdown against the schema
+        • `docs:graphql` script runs gqlmd against the schema
         • Vitest + coverage
         • Multi-stage Dockerfile + .dockerignore for container deploys
         • compose.yaml when PostgreSQL / MySQL is selected
