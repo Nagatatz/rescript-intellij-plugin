@@ -1,6 +1,7 @@
 package com.rescript.plugin.completion
 
 import com.intellij.codeInsight.template.TemplateActionContext
+import com.intellij.codeInsight.template.impl.LiveTemplateCompletionContributor
 import com.intellij.codeInsight.template.impl.TemplateContextTypes
 import com.intellij.codeInsight.template.impl.TemplateSettings
 import com.intellij.openapi.project.Project
@@ -19,6 +20,15 @@ class RescriptLiveTemplatesTest {
 
     @Suppress("unused")
     private lateinit var project: Project
+
+    @Test
+    fun `offers the ReScript function template in basic completion`() {
+        LiveTemplateCompletionContributor.setShowTemplatesInTests(true, myFixture.testRootDisposable)
+        myFixture.configureByText("Demo.res", "let<caret>")
+        val elements = myFixture.completeBasic()
+        val keys = myFixture.lookupElementStrings ?: elements?.map { it.lookupString }
+        assertTrue(keys?.contains("letfn") == true, "Expected the ReScript letfn template, got $keys")
+    }
 
     @Test
     fun `loads all 21 ReScript live templates into TemplateSettings`() {

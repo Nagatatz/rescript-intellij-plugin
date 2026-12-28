@@ -123,7 +123,17 @@ class RescriptPostfixTemplateIntegrationTest {
 
     @Test
     fun `leaves malformed chains and unbalanced expressions intact`() {
-        for (source in listOf("let a = (foo\nlet b = bar)", "let x = foo([x)]", "let x = .foo", "let x = ->foo")) {
+        val malformed =
+            listOf(
+                "let a = (foo\nlet b = bar)",
+                "let x = foo([x)]",
+                "let x = .foo",
+                "let x = ->foo",
+                "let x = foo(.bar)",
+                "let x = foo(bar, ->baz)",
+                "let x = foo([x, |>bar])",
+            )
+        for (source in malformed) {
             val before = "$source.log"
             myFixture.configureByText("Demo.res", "$before<caret>")
             myFixture.type("\t")

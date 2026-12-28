@@ -260,6 +260,10 @@ private fun findMatchingOpen(
     while (leaf != null) {
         val type = leaf.node?.elementType ?: return null
         if (RescriptTokenTypes.TOP_LEVEL_KEYWORDS.contains(type)) return null
+        if (type in CHAIN_TOKENS) {
+            val left = prevNonWhitespaceLeaf(leaf)?.node?.elementType ?: return null
+            if (left !in ATOM_TOKENS && left !in CLOSING_TO_OPENING) return null
+        }
         val opening = CLOSING_TO_OPENING[type]
         if (opening != null) {
             expected.addLast(opening)
