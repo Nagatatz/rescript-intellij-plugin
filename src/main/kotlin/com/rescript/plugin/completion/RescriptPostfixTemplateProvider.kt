@@ -171,6 +171,7 @@ private val ATOM_TOKENS =
         RescriptTokenTypes.FLOAT_VALUE,
         RescriptTokenTypes.BOOL_VALUE,
         RescriptTokenTypes.CHAR_VALUE,
+        RescriptTokenTypes.STRING_VALUE,
         RescriptTokenTypes.POLY_VARIANT,
         RescriptTokenTypes.SOME,
         RescriptTokenTypes.NONE,
@@ -256,11 +257,13 @@ private fun findMatchingOpen(
 ): PsiElement? {
     val expected = ArrayDeque<IElementType>()
     expected.addLast(openType)
+    var right = closeLeaf.node?.elementType ?: return null
     var leaf = PsiTreeUtil.prevLeaf(closeLeaf, true)
     while (leaf != null) {
         val type = leaf.node?.elementType ?: return null
         if (RescriptTokenTypes.TOP_LEVEL_KEYWORDS.contains(type)) return null
         if (type in CHAIN_TOKENS) {
+            if (right !in ATOM_TOKENS && right !in CLOSING_TO_OPENING.values) return null
             val left = prevNonWhitespaceLeaf(leaf)?.node?.elementType ?: return null
             if (left !in ATOM_TOKENS && left !in CLOSING_TO_OPENING) return null
         }
@@ -271,6 +274,7 @@ private fun findMatchingOpen(
             if (type != expected.removeLast()) return null
             if (expected.isEmpty()) return leaf
         }
+        if (!isWhitespace(leaf)) right = type
         leaf = PsiTreeUtil.prevLeaf(leaf, true)
     }
     return null

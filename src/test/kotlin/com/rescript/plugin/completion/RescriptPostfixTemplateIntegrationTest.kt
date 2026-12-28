@@ -96,6 +96,13 @@ class RescriptPostfixTemplateIntegrationTest {
     }
 
     @Test
+    fun `expands chains starting with a string in and outside a call`() {
+        for (expr in listOf("\"a.b\"->String.trim", "f(\"a.b\"->String.trim)")) {
+            expandByTab("let x = $expr.log<caret>", "let x = Console.log($expr)<caret>")
+        }
+    }
+
+    @Test
     fun `expands parenthesized expression`() {
         expandByTab("let x = (a + b).log<caret>", "let x = Console.log((a + b))<caret>")
     }
@@ -130,6 +137,9 @@ class RescriptPostfixTemplateIntegrationTest {
                 "let x = .foo",
                 "let x = ->foo",
                 "let x = foo(.bar)",
+                "let x = foo(bar->)",
+                "let x = foo(bar. )",
+                "let x = foo([bar |> , baz])",
                 "let x = foo(bar, ->baz)",
                 "let x = foo([x, |>bar])",
             )
