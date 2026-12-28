@@ -94,6 +94,34 @@ class QualityReportTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "skipped"):
             report.case_counts(report.ET.fromstring('<testsuite skipped="1"><testcase/></testsuite>'))
 
+    def test_failure_and_error_totals_are_checked_independently(self):
+        for attributes, result in [
+            ('failures="1"', ''), ('errors="1"', ''), ('failures="-1" errors="2"', '<error/>'),
+            ('failures="1" errors="0"', '<error/>'), ('errors="1"', '<failure/>'),
+            ('errors="1"', '<error/><skipped/>'),
+        ]:
+            with self.subTest(attributes=attributes, result=result), self.assertRaises(ValueError):
+                report.case_counts(report.ET.fromstring(
+                    f'<testsuite {attributes}><testcase>{result}</testcase></testsuite>'))
+        for attribute, result in [('failures', 'failure'), ('errors', 'error')]:
+            suite = report.ET.fromstring(
+                f'<testsuite {attribute}="1"><testcase><{result}/></testcase><testcase/></testsuite>')
+            self.assertEqual(dict(passed=1, failed=1, skipped=0), report.case_counts(suite))
+
+    def test_both_coverage_reports_must_be_from_the_current_execution(self):
+        full = self.xml('full.xml', 1, 1, ['Logic'])
+        managed = self.xml('managed.xml', 1, 1, ['Logic'])
+        args = (full, managed, self.write('exclude.tsv', ''), self.write('fixtures.json', '[]'), {}, self.root)
+        for full_time, managed_time in [(100, 200), (200, 100), (100, 100)]:
+            with self.subTest(full=full_time, managed=managed_time):
+                os.utime(full, (full_time, full_time))
+                os.utime(managed, (managed_time, managed_time))
+                with self.assertRaisesRegex(ValueError, 'Kover XML predates'):
+                    report.coverage_summary(*args, results_after=200)
+        for path in (full, managed):
+            os.utime(path, (200, 200))
+        self.assertIn('50.00%', report.coverage_summary(*args, results_after=200))
+
     def test_same_source_old_xml_requires_an_execution_boundary_to_reject(self):
         self.write('Present.kt', '// source still exists')
         inventory = self.write('fixtures.json', json.dumps([

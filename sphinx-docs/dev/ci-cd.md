@@ -56,7 +56,7 @@ Checkout → Validate Gradle Wrapper → Setup JDK 25 → Setup Gradle (with cac
 - `coverage-report` — Kover HTML coverage report
 
 **PR-specific features:**
-- Code coverage is reported as a PR comment via [kover-report](https://github.com/mi-kas/kover-report)
+- On same-repository PRs, [kover-report](https://github.com/mi-kas/kover-report) posts Managed coverage as a comment. Fork PRs use the job summary and coverage-report artifact.
 - Gradle caching is read-only on PRs (writable only on `main` pushes)
 
 #### 3. Binary verification in the build job
@@ -165,7 +165,7 @@ make serve                     # Serve locally at http://localhost:8000
 : Ensure tests actually run by checking `./gradlew test` output. Kover reports are generated only if tests execute.
 
 **Coverage not appearing on PR**
-: The `kover-report` action requires the XML report at `build/reports/kover/report.xml`. Verify this file exists after running tests.
+: For fork PRs, see the job summary and coverage-report artifact. For same-repository PRs, verify that tests produced `build/reports/kover/report.xml` for `kover-report`.
 
 ### Documentation
 
