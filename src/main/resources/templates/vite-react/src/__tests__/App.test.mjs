@@ -14,7 +14,13 @@ describe("selected validation library", () => {
   });
 
   it("rejects whitespace-only input with a useful error", () => {
-    expect(parseGreetForm(" \t ").TAG).toBe("Error");
-    expect(parseGreetForm(" \t ")._0).toEqual(expect.any(String));
+    const result = parseGreetForm(" \t ");
+    expect(result.TAG).toBe("Error");
+    expect(result._0).toMatch(/\S/);
+  });
+
+  it("accepts 80 characters and rejects 81", () => {
+    expect(parseGreetForm("a".repeat(80)).TAG).toBe("Ok");
+    expect(parseGreetForm("a".repeat(81)).TAG).toBe("Error");
   });
 });

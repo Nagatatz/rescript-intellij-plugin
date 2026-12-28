@@ -23,3 +23,12 @@ using `npm view vite-plus@<new-pin> version dependencies --json`, and verify the
 matching coverage provider, then update the source, fixture and Vitest pins.
 Compare the upstream alias, not just the package-version major. Run the exact
 end-to-end wizard integration before treating new upstream compatibility as established.
+
+## Compatibility boundary
+
+The resolver model covers the Vite+ tuple. The pnpm and Bun install matrix
+and the JDK 25 IDE-backed CLI suite are separate checks. When changing
+ReScript compiler or language-server versions, record the resolved versions,
+run clean project compilation for both validation libraries, and test LSP
+startup, diagnostics and completion in a real IDE. The tuple proof does not
+cover compiler or language-server compatibility.
