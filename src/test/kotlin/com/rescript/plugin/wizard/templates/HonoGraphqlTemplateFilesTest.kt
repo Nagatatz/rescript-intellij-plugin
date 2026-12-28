@@ -44,7 +44,7 @@ class HonoGraphqlTemplateFilesTest {
     fun `gitignore excludes data and generated graphql docs`() {
         val gitignore = HonoGraphqlTemplateFiles.generate(ctx)[".gitignore"]!!
         assertTrue(gitignore.contains("data/"))
-        assertTrue(gitignore.contains("docs/schema.md"))
+        assertTrue(gitignore.contains("docs/schema/"))
     }
 
     @Test
@@ -126,7 +126,13 @@ class HonoGraphqlTemplateFilesTest {
         assertTrue(pkg.contains("\"drizzle-kit\""))
         assertTrue(pkg.contains("\"graphql-yoga\""))
         assertTrue(pkg.contains("\"@graphql-markdown/cli\""))
-        assertTrue(pkg.contains("\"docs:graphql\""))
+        assertTrue(pkg.contains("\"docs:graphql\": \"gqlmd graphql-to-doc --no-telemetry\""))
+        val config = HonoGraphqlTemplateFiles.generate(ctx).getValue(".graphqlrc.yml")
+        assertTrue(config.contains("schema: src/schema.graphql"))
+        assertTrue(config.contains("rootPath: ./docs"))
+        assertTrue(config.contains("baseURL: schema"))
+        assertTrue(pkg.contains("\"@graphql-tools/graphql-file-loader\""))
+        assertTrue(config.contains("GraphQLFileLoader: \"@graphql-tools/graphql-file-loader\""))
     }
 
     @Test

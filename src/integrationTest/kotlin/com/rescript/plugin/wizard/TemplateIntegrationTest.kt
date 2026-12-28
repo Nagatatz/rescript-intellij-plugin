@@ -6,7 +6,9 @@ import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.util.stream.Stream
 
 /**
@@ -24,6 +26,41 @@ import java.util.stream.Stream
 class TemplateIntegrationTest {
     private val pnpm: String = System.getProperty("template.test.pnpm", "pnpm")
     private val bun: String = System.getProperty("template.test.bun", "bun")
+
+    /**
+     * Saves the resolved pnpm lock and dependency paths for packages from the audit findings.
+     * pnpm separates dependencies and devDependencies in each workspace's JSON tree.
+     */
+    private fun recordDependencyTree(
+        project: Path,
+        output: Path,
+    ) {
+        Files.createDirectories(output)
+        val lock = "pnpm-lock.yaml"
+        Files.copy(project.resolve(lock), output.resolve(lock), StandardCopyOption.REPLACE_EXISTING)
+        val tree =
+            IntegrationTestSupport.exec(
+                project,
+                listOf(
+                    pnpm,
+                    "list",
+                    "--recursive",
+                    "--include-workspace-root",
+                    "--depth",
+                    "Infinity",
+                    "--json",
+                    "@graphql-tools/utils",
+                    "domutils",
+                    "node-forge",
+                    "braces",
+                    "ws",
+                    "zod",
+                    "react-native",
+                ),
+            )
+        assertTrue(tree.succeeded, "Could not inspect the dependency tree: ${tree.stderr}")
+        Files.writeString(output.resolve("dependencies.json"), tree.stdout)
+    }
 
     @ParameterizedTest(name = "{0} ({1}) generates a working project")
     @MethodSource("templateAndValidationCombinations")
@@ -53,6 +90,10 @@ class TemplateIntegrationTest {
             "pnpm install failed for ${template.displayName} (${validation.name.lowercase()})\nstdout=${install.stdout}\nstderr=${install.stderr}",
         )
 
+        System.getenv("TEMPLATE_AUDIT_OUTPUT")?.let { output ->
+            recordDependencyTree(tempDir, Path.of(output).resolve(ctx.projectName))
+        }
+
         // Compile every workspace that ships a `rescript.json`, not just the
         // project root. Monorepo templates have per-package configs and no
         // root config, so a naive `it == "rescript.json"` check would skip
@@ -62,7 +103,8 @@ class TemplateIntegrationTest {
                 .filter { it.endsWith("rescript.json") }
                 .map { it.removeSuffix("rescript.json").trimEnd('/') }
         if (rescriptDirs.isNotEmpty()) {
-            val isWorkspace = files.keys.any { it == "pnpm-workspace.yaml" }
+            // A standalone project can also have a pnpm-workspace.yaml for overrides.
+            val isWorkspace = rescriptDirs.any { it.isNotEmpty() }
             if (isWorkspace) {
                 // pnpm's recursive-exec topological order doesn't actually wait for
                 // a producer to finish before consumers start (even with
@@ -88,6 +130,21 @@ class TemplateIntegrationTest {
                     rescript.succeeded,
                     "rescript build failed for ${template.displayName} (${validation.name.lowercase()})\n" +
                         "stdout=${rescript.stdout}\nstderr=${rescript.stderr}",
+                )
+            }
+        }
+
+        if (template == ProjectTemplate.HONO_GRAPHQL) {
+            val docs = IntegrationTestSupport.exec(tempDir, listOf(pnpm, "docs:graphql"))
+            assertTrue(docs.succeeded, "GraphQL documentation failed: ${docs.stdout}\n${docs.stderr}")
+            val output = tempDir.resolve("docs/schema")
+            assertTrue(Files.isDirectory(output), "Missing GraphQL documentation directory")
+            Files.walk(output).use { paths ->
+                assertTrue(
+                    paths.anyMatch { path ->
+                        path.fileName.toString().endsWith(".md") && Files.readString(path).contains("User")
+                    },
+                    "Expected Markdown documenting the User type",
                 )
             }
         }

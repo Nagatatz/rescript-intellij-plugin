@@ -60,7 +60,11 @@ object TemplateVersions {
     val ELECTRON_BUILDER = "^26.15.3"
 
     // Expo / React Native
-    val EXPO = "^56.0.23"
+    val EXPO = "~58.1.5"
+
+    // Matches Expo's bundledNativeModules.json. The bare CLI template tracks Metro separately.
+    val EXPO_REACT_NATIVE = "0.88.2"
+
     val REACT_NATIVE = "^0.85.3"
 
     // React Native Community CLI (bare workflow)
@@ -129,7 +133,8 @@ object TemplateVersions {
     // GraphQL (Hono GraphQL template)
     val GRAPHQL = "^16.14.2"
     val GRAPHQL_YOGA = "^5.24.4"
-    val GRAPHQL_MARKDOWN = "^0.7.1"
+    val GRAPHQL_MARKDOWN = "^1.4.0"
+    val GRAPHQL_FILE_LOADER = "^9.1.4"
 
     // rescript-relay (FULL_STACK GraphQL variant client). 4.x targets ReScript 12
     // and bundles Relay compiler 20.1.1 internally; relay-compiler must match.
@@ -177,7 +182,11 @@ object TemplateVersions {
     // inherited libvips CVEs in GHSA-f88m-g3jw-g9cj; astro 7 widens the range to
     // include the fixed 0.35.x line. @astrojs/node 11.0.2+ also clears
     // GHSA-r557-wffq-wvrc. Do not move these back to the 6.x/5.x/10.x line.
-    val ASTRO = "^7.3.8"
+    val ASTRO = "^7.5.3"
+
+    // Astro 7 -> svgo 4 -> css-select 6 selects domutils 3, which has no patched 3.x release.
+    val ASTRO_DOMUTILS = "4.1.2"
+
     val ASTROJS_REACT = "^7.0.1"
     val ASTROJS_NODE = "^11.1.7"
 

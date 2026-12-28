@@ -21,8 +21,8 @@
   ```
 
   `check-npm-audit.mjs` は allowlist に無い high/critical があれば exit 1 する。
-  **上流に修正版が存在しない場合に限り** `npm-audit-allowlist.json` へ advisory ID 単位で追加し、
-  理由・URL・`reviewed`・`expires` を必ず記載する。ピンを上げれば直るものを追加してはならない。
+  **上流に修正版が存在しない場合に限り** `npm-audit-allowlist.json` へ advisory ID と対象パッケージの組ごとに追加し、
+  `owner`・理由・URL・`reviewed`・`expires` を必ず記載する。ピンを上げれば直るものを追加してはならない。
 
 ## 手順
 

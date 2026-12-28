@@ -1,0 +1,21 @@
+name: Audit wizard dependencies
+description: Test the advisory gate and audit templates before publication.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - name: Test audit policy and generate the synthetic manifest
+      shell: bash
+      run: |
+        node --test .github/scripts/__tests__/*audit*.test.mjs
+        node .github/scripts/audit-template-versions.mjs .github/scripts/template-audit
+    - name: Resolve and audit the combined tree
+      shell: bash
+      working-directory: .github/scripts/template-audit
+      # Unrelated templates have mutually exclusive peers. Generated projects
+      # still undergo normal installs and builds in the integration tests.
+      run: |
+        npm install --package-lock-only --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+        node ../check-npm-audit.mjs --allowlist ../npm-audit-allowlist.json

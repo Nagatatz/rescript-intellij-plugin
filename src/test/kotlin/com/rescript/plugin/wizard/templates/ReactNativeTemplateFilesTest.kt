@@ -13,7 +13,7 @@ class ReactNativeTemplateFilesTest {
     fun `package json includes expo and react-native pinned via TemplateVersions`() {
         val pkg = ReactNativeTemplateFiles.generate(ctx)["package.json"]!!
         assertTrue(pkg.contains("\"expo\": \"${TemplateVersions.EXPO}\""))
-        assertTrue(pkg.contains("\"react-native\": \"${TemplateVersions.REACT_NATIVE}\""))
+        assertTrue(pkg.contains("\"react-native\": \"${TemplateVersions.EXPO_REACT_NATIVE}\""))
     }
 
     @Test

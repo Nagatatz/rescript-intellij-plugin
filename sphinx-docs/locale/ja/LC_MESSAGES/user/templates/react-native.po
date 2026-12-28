@@ -214,8 +214,8 @@ msgid "Native UI primitives"
 msgstr "ネイティブ UI プリミティブ"
 
 #: ../../user/templates/react-native.md
-msgid "`TemplateVersions.REACT_NATIVE`"
-msgstr "`TemplateVersions.REACT_NATIVE`"
+msgid "`TemplateVersions.EXPO_REACT_NATIVE`"
+msgstr "`TemplateVersions.EXPO_REACT_NATIVE`"
 
 #: ../../user/templates/react-native.md
 msgid "`expo`"

@@ -55,7 +55,7 @@ Note that `android/` and `ios/` are listed in `.gitignore` — Expo manages them
 | `@rescript/runtime` | Runtime stubs imported by compiled `.res.mjs` | `TemplateVersions.RESCRIPT_RUNTIME` |
 | `@rescript/react` | React bindings (JSX-enabled `rescript.json`) | `TemplateVersions.RESCRIPT_REACT` |
 | `react` | UI library shared with React Native | `TemplateVersions.REACT` |
-| `react-native` | Native UI primitives | `TemplateVersions.REACT_NATIVE` |
+| `react-native` | Native UI primitives | `TemplateVersions.EXPO_REACT_NATIVE` |
 | `expo` | Managed workflow CLI + native runtime | `TemplateVersions.EXPO` |
 | `zod` *or* `sury` | Validation backend (form input parser) | `TemplateVersions.ZOD` / `SURY` |
 | `vitest` *(dev)* | Smoke test runner — pure-Node, never loads RN | `TemplateVersions.VITEST` |

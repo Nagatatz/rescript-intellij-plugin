@@ -41,6 +41,13 @@ internal object AstroTemplateFiles {
                             TemplateResourceLoader.load("$RESOURCE_ROOT/readme/static-vs-ssr.md"),
                     ),
             )
+        // pnpm 11 reads dependency overrides from pnpm-workspace.yaml.
+        val settings =
+            if (ctx.packageManager == PackageManager.PNPM) {
+                mapOf("pnpm-workspace.yaml" to "overrides:\n  domutils: '${TemplateVersions.ASTRO_DOMUTILS}'\n")
+            } else {
+                emptyMap()
+            }
         return mapOf(
             "rescript.json" to
                 ProjectFileBuilders.rescriptJson(
@@ -56,6 +63,12 @@ internal object AstroTemplateFiles {
                     packageManager = ctx.packageManagerSpec(),
                     engines = mapOf("node" to ctx.nodeEngine),
                     dependencies = astroDependencies(),
+                    overrides =
+                        if (ctx.packageManager == PackageManager.PNPM) {
+                            emptyMap()
+                        } else {
+                            mapOf("domutils" to TemplateVersions.ASTRO_DOMUTILS)
+                        },
                     scripts =
                         linkedMapOf(
                             "dev" to "concurrently \"rescript -w\" \"astro dev\"",
@@ -78,7 +91,7 @@ internal object AstroTemplateFiles {
                             "@types/node" to TemplateVersions.NODE_TYPES,
                         ),
                 ),
-        ) +
+        ) + settings +
             TemplateScaffold.resourceFiles(
                 RESOURCE_ROOT,
                 listOf("astro.config.mjs", "tsconfig.json", "rescript-modules.d.ts"),

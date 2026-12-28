@@ -47,7 +47,7 @@ for (const dir of [templatesDir, join(templatesDir, "templates")]) {
 const depPattern =
   /"([@a-z0-9][@a-z0-9./_-]*)"(?:\s+to\s+|\]\s*=\s*)TemplateVersions\.([A-Z0-9_]+)/g;
 const dependencies = {};
-const conflicts = [];
+const overrides = {};
 for (const file of ktFiles) {
   for (const m of readFileSync(file, "utf8").matchAll(depPattern)) {
     const [, pkg, constant] = m;
@@ -59,17 +59,25 @@ for (const file of ktFiles) {
     // Only semver-range values belong in package.json (skips engine pins
     // or docker tags if a future constant ever flows through this pattern).
     if (!/^[\^~]?\d/.test(version)) continue;
+    // Astro resolves patched domutils via its package-manager override.
+    if (constant === "ASTRO_DOMUTILS") {
+      overrides[pkg] = version;
+      continue;
+    }
     if (dependencies[pkg] !== undefined && dependencies[pkg] !== version) {
-      conflicts.push(`${pkg}: ${dependencies[pkg]} vs ${version}`);
-      continue; // keep the first occurrence; conflicts are reported below
+      // Expo and bare React Native may require different versions. Audit both.
+      const alias = `wizard-${constant.toLowerCase().replaceAll("_", "-")}`;
+      const target = `npm:${pkg}@${version}`;
+      if (dependencies[alias] && dependencies[alias] !== target) {
+        throw new Error(`Conflicting audit alias: ${alias}`);
+      }
+      dependencies[alias] = target;
+      continue;
     }
     dependencies[pkg] = version;
   }
 }
 
-if (conflicts.length > 0) {
-  console.error(`WARNING: conflicting versions for the same package:\n  ${conflicts.join("\n  ")}`);
-}
 const count = Object.keys(dependencies).length;
 if (count < 30) {
   // The templates reference far more than 30 packages today; a sudden drop
@@ -88,6 +96,7 @@ writeFileSync(
       description:
         "Synthetic manifest generated from TemplateVersions.kt for npm audit; never installed or published.",
       dependencies: Object.fromEntries(Object.entries(dependencies).sort()),
+      overrides,
     },
     null,
     2,

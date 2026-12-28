@@ -71,6 +71,13 @@ class ProjectFileBuildersTest {
     }
 
     @Test
+    fun `packageJson omits transitive pins unless requested`() {
+        val json = ProjectFileBuilders.packageJson("my-app")
+        assertFalse(json.contains("\"overrides\""))
+        assertFalse(json.contains("\"resolutions\""))
+    }
+
+    @Test
     fun `packageJson includes default scripts`() {
         val json = ProjectFileBuilders.packageJson("my-app")
         assertTrue(json.contains("\"res:build\": \"rescript\""))
