@@ -188,14 +188,14 @@ class ResXTemplateFilesTest {
     }
 
     @Test
-    fun `sury variant drives length checks through the schema via S trim and min and max`() {
+    fun `sury variant drives length checks through the schema via S trim and minLength and maxLength`() {
         val validation = ResXTemplateFiles.generate(suryCtx)["src/Validation.res"]!!
         assertTrue(validation.contains("S.trim"))
-        assertTrue(validation.contains("S.min(1, ~message=\"Name must not be empty\")"))
-        assertTrue(validation.contains("S.max(80, ~message=\"Name must be 80 characters or fewer\")"))
+        assertTrue(validation.contains("S.minLength(1, ~message=\"Name must not be empty\")"))
+        assertTrue(validation.contains("S.maxLength(80, ~message=\"Name must be 80 characters or fewer\")"))
         assertTrue(
             validation.contains(
-                "S.max(240, ~message=\"Description must be 240 characters or fewer\")",
+                "S.maxLength(240, ~message=\"Description must be 240 characters or fewer\")",
             ),
         )
         assertFalse(

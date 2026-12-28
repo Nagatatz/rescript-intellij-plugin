@@ -264,7 +264,7 @@ When you need to extend a generated project, these recipes pick up where the tem
 
 ## Notes on Vite+
 
-The Vite+ based templates (Vite+ + React, Electron, Tauri, Hono + Inertia, Monorepo client, Full-Stack) pin `vite-plus` and `@voidzero-dev/vite-plus-core` to the 1.x line and declare `vite` as an npm alias of `@voidzero-dev/vite-plus-core`, which Vite+ requires. To fall back to classic Vite, point `vite` back at the regular package, replace `vite-plus` with `vite` in `vite.config.mjs`, and swap the `vp` scripts for `vite`.
+The Vite+ based templates (Vite+ + React, Electron, Tauri, Hono + Inertia, Monorepo client, Full-Stack) pin `vite-plus` to `1.8.0` and `@voidzero-dev/vite-plus-core` to `8.3.8001` and declare `vite` as an npm alias of `@voidzero-dev/vite-plus-core`, which Vite+ requires. To fall back to classic Vite, point `vite` back at the regular package, replace `vite-plus` with `vite` in `vite.config.mjs`, and swap the `vp` scripts for `vite`.
 
 ```{toctree}
 :hidden:
