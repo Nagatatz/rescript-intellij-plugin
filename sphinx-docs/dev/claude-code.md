@@ -34,10 +34,8 @@ All configuration lives in the `.claude/` directory at the project root.
 │   ├── catchup/          # /catchup — restore session state
 │   ├── review/           # /review — code review
 │   ├── review-docs/      # /review-docs — document quality review
-│   ├── git-workflow/     # /git-workflow — branch/commit/PR automation
 │   ├── add-feature/      # /add-feature — full feature implementation
 │   ├── add-rule/         # /add-rule — add new rules
-│   ├── development-guidelines/  # /development-guidelines
 │   ├── implementation-validator/  # /implementation-validator
 │   └── prd-writing/      # /prd-writing — PRD creation
 ├── commands/             # Multi-step command workflows
@@ -67,7 +65,7 @@ Rules are Markdown files in `.claude/rules/` that define mandatory behavioral co
 | `issue-workflow.md` | File or reuse a GitHub Issue with a Definition of Done checklist before writing code; use worktrees for isolation |
 | `documentation.md` | Separate permanent docs (`docs/`) from work-unit records (GitHub Issues) |
 
-Rules use imperative language and are treated as non-negotiable constraints. To add a new rule, create a `.md` file in `.claude/rules/` and reference it from `CLAUDE.md`.
+Rules use imperative language and are treated as non-negotiable constraints. To add a new rule, create a `.md` file in `.claude/rules/` and index it in `AGENTS.md` when contributors need to find it.
 
 ## Skills
 
@@ -79,10 +77,8 @@ Skills are slash-command workflows invoked with `/<skill-name>`. Each skill has 
 |-------|---------|-------------|
 | Catchup | `/catchup` | Restore session state after `/clear` or context compaction |
 | Review | `/review` | Run code review on uncommitted changes |
-| Git Workflow | `/git-workflow branch` | Create branch following naming conventions |
-| | `/git-workflow commit` | Auto-detect emoji prefix and generate commit message |
-| | `/git-workflow pr` | Create PR with title, summary, and test plan |
-| | `/git-workflow status` | Show branch state and convention reminder |
+
+For branch naming and PR review, follow `AGENTS.md` and `.claude/rules/git-conventions.md`.
 
 ### Code Quality Skills
 
@@ -90,7 +86,6 @@ Skills are slash-command workflows invoked with `/<skill-name>`. Each skill has 
 |-------|---------|-------------|
 | Review Docs | `/review-docs` | Evaluate documents on 5 criteria (completeness, clarity, consistency, implementability, measurability) |
 | Implementation Validator | `/implementation-validator` | Validate code on 5 criteria (spec compliance, code quality, test coverage, security, performance) |
-| Development Guidelines | `/development-guidelines` | Check or create coding guidelines |
 
 ### Project Setup Skills
 
@@ -133,7 +128,7 @@ Output: Markdown checklist with PASS/WARN/FAIL per item.
 
 Diagnoses build failures in 4 steps:
 
-1. Reproduce the error using the build command from `CLAUDE.md`
+1. Reproduce the error using the build command from `AGENTS.md`
 2. Classify: Compile / Build Config / Dependencies / Framework API / Code Generation
 3. Identify root cause (file, line, context)
 4. Present fix as concrete code changes
@@ -226,20 +221,17 @@ The `docs/` directory contains permanent project documentation that evolves with
 | `repository-structure.md` | Source code layout, file placement rules |
 | `glossary.md` | Domain terminology definitions |
 
-These documents are referenced from `CLAUDE.md` using `@docs/filename.md` syntax, making them available as context in every Claude Code session.
+`AGENTS.md` indexes documentation so contributors can read the relevant files on demand.
 
 ## Issue Workflow
 
-The issue workflow is the core development process. Every non-trivial code change follows this cycle:
+Start with the GitHub milestone and check the dependencies of the issue you plan to work on.
 
 ### 1. Plan
 
-Reuse the existing GitHub Issue or file a new one, then write a **Definition of Done** checklist on it:
+Link the issue to the milestone. Keep the original report and add a `## DoD` checklist to the issue body. Give each condition a verification step and an expected result.
 
-- Issues you filed yourself: add a `## Definition of Done` section to the issue body
-- Issues filed by others: post the checklist as a comment, leaving the original report untouched
-
-The checklist lists acceptance criteria and one section per mergeable unit (implementation + tests + docs). Implementation starts right after the checklist is written; review happens on the pull request and at merge confirmation.
+Create a branch from the latest base with the issue number, such as `fix/123-lexer`. Keep the implementation, tests, and documentation for each feature together.
 
 ### 2. Implement
 
@@ -251,13 +243,11 @@ Work through the Definition of Done one item at a time:
 
 ### 3. Review
 
-After implementation:
+Run `./gradlew ktlintCheck buildPlugin test` and verify the issue checklist.
 
-- Run `/review` for automated code review
-- Verify build passes: `./gradlew buildPlugin`
-- Verify tests pass: `./gradlew test`
-- Confirm every Definition of Done item is `[x]`
-- Merge to main with user approval, referencing the issue (`Closes #<number>`)
+Before opening any PR, including a draft, follow the independent GPT-6.2-Sol review procedure in `AGENTS.md`. Recheck fixes and repeat the review when the base, head, or DoD changes.
+
+Record both SHAs, verdict, fixes and test results in the PR. Use `Closes #123` for the final change and `Refs #123` for partial work. Merge after approval and successful checks.
 
 ### Session Recovery
 
@@ -272,7 +262,7 @@ If context is compacted or cleared, use `/catchup` to restore:
 ### Adding a New Rule
 
 1. Create `.claude/rules/<rule-name>.md` with clear, imperative constraints
-2. Add `@.claude/rules/<rule-name>.md` to `CLAUDE.md` in the rules section
+2. Add a path to the `AGENTS.md` index when the new rule needs to be found
 3. Use the mandatory preamble for enforced rules:
    > **The following are mandatory behavioral instructions to be followed without exception.**
 

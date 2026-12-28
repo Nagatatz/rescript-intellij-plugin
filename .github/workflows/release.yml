@@ -71,7 +71,7 @@ jobs:
 
       - name: Setup pnpm
         # Pinned to commit SHA per .claude/rules/github-actions-pinning.md.
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413  # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
         with:
           version: 10
 
@@ -85,14 +85,22 @@ jobs:
         # ratchet, plugin structure, and binary compatibility — all must
         # pass before we tag a Marketplace release.
         run: |
-          ./gradlew \
+          python3 -c 'import time; print("QUALITY_RESULTS_AFTER=" + str(time.time()))' >> "$GITHUB_ENV"
+          ./gradlew clean \
             ktlintCheck \
             checkKdoc \
             checkExtensionPointRegistration \
-            test koverVerify koverXmlReport \
+            test koverVerify koverXmlReport koverXmlReportFull \
             verifyPluginStructure \
             verifyPluginProjectConfiguration \
-            verifyPlugin
+            verifyPlugin --rerun-tasks --no-parallel --max-workers=1
+
+      - name: Report Full and Managed unit populations
+        if: always()
+        run: >-
+          python3 tools/quality/report.py coverage
+          --full build/reports/kover/full.xml
+          --managed build/reports/kover/report.xml
 
       - name: Run template integration tests
         # Catches template generation regressions (broken deps, ReScript
@@ -112,7 +120,7 @@ jobs:
       - name: Create GitHub Release
         # Pinned to commit SHA per .claude/rules/github-actions-pinning.md.
         # release job has contents:write, so tag re-pointing is a real risk.
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3  # v3.0.4
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
         with:
           files: build/distributions/*.zip
           generate_release_notes: true

@@ -17,7 +17,7 @@ rescript-intellij-plugin/
 ├── gradlew / gradlew.bat         # Gradle Wrapper
 ├── .editorconfig                 # エディタ設定（インデント、行長等）
 ├── .gitignore                    # Git 除外設定
-├── CLAUDE.md                     # Claude Code プロジェクト指示書
+├── AGENTS.md                     # Claude Code プロジェクト指示書
 ├── README.md                     # プロジェクト README
 └── LICENSE                       # ライセンス
 ```
@@ -135,6 +135,8 @@ src/test/kotlin/com/rescript/plugin/
 
 VFS write action のような「light fixture では駆動できない」挙動を要するテストは、`IntelliJPlatformExtensionWithContentRoot`（heavy fixture、`IdeaTestFixtureFactory.createFixtureBuilder` ベース）を使う。1 件あたり 3〜10 秒のセットアップコストがあるため、本当に必要なテストに限定して使う。
 
+品質指標の共通fixtureは `src/test/kotlin/com/rescript/plugin/behavior/TransformationBehaviorFixture.kt` に配置する。登録SDK action/public handlerのDocument適用、commit後のPSI本文、一回undo、および専用CLIでの任意のcompiler/Node観測を確認する。`tools/quality/report.py` はFull/Managed母数、JUnit実測fixture種別、PIT変異statusを報告し、回帰は `tools/quality/test_report.py` に置く。class除外理由・#99–105 fixture分類・PIT対象の正本は `config/quality/`。coverage artifactには無除外/管理対象のXMLとHTML、および母数/理由を含むMarkdownを保存する。
+
 ## 3. ドキュメント
 
 ### 3.1 永続的ドキュメント (`docs/`)
@@ -222,7 +224,7 @@ sphinx-docs/
 1. **パッケージ選択**: 既存パッケージの責務に該当するものがあればそこに配置する。該当しない場合は新しいパッケージを作成する
 2. **Extension Point 登録**: `src/main/resources/META-INF/plugin.xml` に登録する。オプション依存の場合は `rescript-*.xml` に分離する
 3. **テスト作成**: `src/test/kotlin/com/rescript/plugin/<パッケージ>/` に `<クラス名>Test.kt` を作成する
-4. **ドキュメント更新**: 必要に応じて `CLAUDE.md`、`docs/functional-design.md`（Extension Point マップ）を更新する
+4. **ドキュメント更新**: 必要に応じて `AGENTS.md`、`docs/functional-design.md`（Extension Point マップ）を更新する
 
 ### 命名規則
 

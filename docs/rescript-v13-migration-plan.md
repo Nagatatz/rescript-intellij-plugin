@@ -12,7 +12,7 @@ This document records the plan for adapting this plugin to ReScript v13. **No co
 | Trigger for execution | v13.0.0 stable published on `npm:rescript` |
 | Sunset of v12 support (tentative) | 2 plugin releases (~6 months) after v13 stable, aligned with a plugin MAJOR bump |
 
-When the trigger condition is met, open a new branch from `main`, file a GitHub Issue for v13 dual support, copy the `Section A`…`Section F` checklist below into its Definition of Done (see `.claude/rules/issue-workflow.md`), and execute section-by-section.
+When the trigger condition is met, choose the release milestone and link an issue for v13 dual support. Copy the Section A through F checklist into the issue body under `## DoD` with verification steps. Create a branch with the issue number from the latest `origin/main` and follow the review procedure in `AGENTS.md` for each PR.
 
 ## 2. Summary of v13 changes
 
