@@ -277,8 +277,6 @@ com.rescript.plugin.settings.PathKind	ide-ui	Swing/tool-window lifecycle; no dir
 com.rescript.plugin.settings.RescriptConfigurable	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
 com.rescript.plugin.settings.RescriptProjectSettings	ide-adapter	IDE-bound adapter not yet exercised by a direct operation fixture; full report retains its uncovered lines
 com.rescript.plugin.settings.RescriptSettingDescriptor	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
-com.rescript.plugin.settings.RescriptSettingsSchema	ide-adapter	IDE-bound adapter not yet exercised by a direct operation fixture; full report retains its uncovered lines
-com.rescript.plugin.settings.SchemaEntry	ide-adapter	IDE-bound adapter not yet exercised by a direct operation fixture; full report retains its uncovered lines
 com.rescript.plugin.settings.SettingComponent	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
 com.rescript.plugin.settings.StringListDescriptor	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
 com.rescript.plugin.spellcheck.RescriptBundledDictionaryProvider	legacy-unverified	Legacy exclusion retained pending behavioral coverage review; not a claim of untestable logic
