@@ -1,58 +1,70 @@
 name: Dependabot Discord Notify
 
-# Posts a message to Discord whenever Dependabot opens a PR.
-#
-# Uses pull_request_target so the DISCORD_WEBHOOK_URL Actions secret is
-# available: Dependabot-triggered `pull_request` runs get a read-only token
-# and CANNOT read Actions secrets. This job never checks out the PR head and
-# only reads event metadata, so pull_request_target is safe here.
-#
-# Setup (one-time, per repo or as a shared secret):
-#   gh secret set DISCORD_WEBHOOK_URL -R <owner>/<repo>
-#   (value = a Discord channel webhook URL)
-
+# Only the default-branch workflow receives the existing Actions webhook secret.
+# Never check out the PR or consume files from the triggering run.
 on:
-  pull_request_target:
-    types: [opened, reopened]
+  workflow_run:
+    workflows: [Dependabot PR event]
+    types: [completed]
 
 permissions:
-  contents: read
+  pull-requests: read
 
 jobs:
   notify:
-    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/dependabot-pr.yml' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.run_attempt == 1 && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Notify Discord
+      - name: Confirm the PR author and head with GitHub
+        id: confirm
         env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "${DISCORD_WEBHOOK_URL:-}" ]; then
-            echo "::warning::DISCORD_WEBHOOK_URL secret is not set; skipping notification."
+          # Do not guess if the triggering run has no unique associated PR.
+          number=$(jq -r '.workflow_run.pull_requests | select(length == 1) | .[0].number' "$GITHUB_EVENT_PATH")
+          if [[ ! $number =~ ^[1-9][0-9]*$ ]]; then
+            echo "::notice::No unique pull request associated with this run."
             exit 0
           fi
-          # jq builds the JSON so PR titles with quotes/backticks can't break it.
-          payload="$(jq -n \
-            --arg title "$PR_TITLE" \
-            --arg url "$PR_URL" \
-            --arg repo "$REPO" \
-            --arg num "$PR_NUMBER" \
-            '{
+          sha=$(jq -er '.workflow_run.head_sha' "$GITHUB_EVENT_PATH")
+          payload=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" | jq -c \
+            --arg repo "$GITHUB_REPOSITORY" --arg sha "$sha" --arg num "$number" '
+            select(.user.login == "dependabot[bot]" and .state == "open" and
+                   (.number | tostring) == $num and .base.repo.full_name == $repo and
+                   .head.repo.full_name == $repo and .head.sha == $sha) |
+            {
               username: "Dependabot",
+              allowed_mentions: {parse: []},
               embeds: [{
-                title: $title,
-                url: $url,
+                title: .title,
+                url: .html_url,
                 description: ("📦 Dependabot opened PR #" + $num + " in `" + $repo + "`"),
                 color: 222934
               }]
-            }')"
-          curl -fsS -X POST -H "Content-Type: application/json" \
-            -d "$payload" "$DISCORD_WEBHOOK_URL"
-          echo "Notified Discord for PR #$PR_NUMBER."
+            }')
+          if [[ -n $payload ]]; then
+            printf 'payload=%s\n' "$payload" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Notify Discord
+        if: steps.confirm.outputs.payload != ''
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PAYLOAD: ${{ steps.confirm.outputs.payload }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z $DISCORD_WEBHOOK_URL ]]; then
+            echo "::warning::Discord webhook is not configured."
+            exit 0
+          fi
+          curl -fs --max-time 30 -o /dev/null -H 'Content-Type: application/json' \
+            --data-binary "$PAYLOAD" "$DISCORD_WEBHOOK_URL"

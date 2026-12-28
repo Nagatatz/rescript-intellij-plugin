@@ -1,0 +1,26 @@
+name: Dependabot PR event
+
+# This workflow handles untrusted PRs. No checkout, caches, artifacts or secrets.
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions: {}
+
+jobs:
+  identify:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validate PR event
+        shell: bash
+        run: |
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            (.action == "opened" or .action == "reopened") and
+            .pull_request.user.login == "dependabot[bot]" and
+            .pull_request.head.repo.full_name == $repo and
+            .pull_request.base.repo.full_name == $repo
+          ' "$GITHUB_EVENT_PATH" >/dev/null

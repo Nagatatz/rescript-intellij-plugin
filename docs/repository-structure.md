@@ -22,6 +22,14 @@ rescript-intellij-plugin/
 └── LICENSE                       # ライセンス
 ```
 
+### Dependabot の PR 通知
+
+[起点](../.github/workflows/dependabot-pr.yml)は同一リポジトリ内で Dependabot が作成した PR を開いたときと再度開いたときだけ処理する。権限やシークレットを付与しない。[通知側](../.github/workflows/dependabot-discord-notify.yml)は既定ブランチで [workflow_run](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) の完了を受け、GitHub API から PR の作成者・状態・リポジトリ・対象 SHA を再確認する。どちらも PR のチェックアウトや成果物のダウンロードを行わない。
+
+通知先には既存の Actions シークレットを使用する。PR の紐付けが一意でない場合や対象が更新済みの場合は送信しない。送信の失敗はジョブの失敗として扱う。同じ run の再実行による重複送信は防止する。
+
+`uv run --script .github/scripts/__tests__/test_dependabot_notify.py` はワークフローのコマンドを読み込み、GitHub API と Discord の通信を模擬する。GitHub でのイベントの引き渡しと実際の配信は、次に対象 PR が開かれたときに両方の実行履歴で確認する。
+
 ## 2. ソースコード (`src/`)
 
 ### 2.1 プロダクションコード (`src/main/`)
