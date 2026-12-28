@@ -67,9 +67,21 @@ class RescriptPostfixTemplateProvider : PostfixTemplateProvider {
                 RescriptTokenTypes.JS_STRING_CLOSE,
             )
 
-        fun isRescriptApplicable(context: PsiElement): Boolean {
+        /** Only a completed string ending exactly at the postfix key can be its receiver. */
+        fun isRescriptApplicable(
+            context: PsiElement,
+            expressionEnd: Int? = null,
+        ): Boolean {
             if (context.containingFile?.language != RescriptLanguage) return false
             val tokenType = context.node?.elementType ?: return false
+            if (tokenType == RescriptTokenTypes.STRING_VALUE && expressionEnd != null) {
+                if (context.textRange.endOffset != expressionEnd) return false
+                val literal = context.text
+                if (literal.length < 2 || literal.first() != '"' || literal.last() != '"') return false
+                var index = literal.lastIndex - 1
+                while (index > 0 && literal[index] == '\\') index--
+                return (literal.lastIndex - 1 - index) % 2 == 0
+            }
             return tokenType !in NON_APPLICABLE_TOKENS
         }
     }
@@ -148,7 +160,9 @@ private class RescriptSimplePostfixTemplate(
         context: PsiElement,
         copyDocument: Document,
         newOffset: Int,
-    ): Boolean = RescriptPostfixTemplateProvider.isRescriptApplicable(context) && findExpressionRange(context) != null
+    ): Boolean =
+        RescriptPostfixTemplateProvider.isRescriptApplicable(context, newOffset) &&
+            findExpressionRange(context) != null
 
     override fun expand(
         context: PsiElement,

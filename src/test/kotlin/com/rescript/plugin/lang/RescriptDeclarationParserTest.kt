@@ -66,6 +66,21 @@ class RescriptDeclarationParserTest {
     }
 
     @Test
+    fun testEscapedMemberAccessPreservesNextDeclaration() {
+        val code =
+            """
+            let result = Infix.\"<<"(a, b)
+            let next = result
+            """.trimIndent()
+        val file = parsingHelper.parseCode(code)
+        val errors = parsingHelper.findErrors(file)
+        assertTrue(errors.isEmpty(), "Escaped member should parse without errors: $errors")
+        val lets = parsingHelper.findElements(file, RescriptElementTypes.LET_DECLARATION)
+        assertEquals(listOf("result", "next"), lets.map { RescriptPsiUtils.extractName(it.psi) })
+        assertTrue(lets.first().text.contains("""Infix.\"<<"(a, b)"""))
+    }
+
+    @Test
     fun testExternalAndTypeWithEscapedIdentifier() {
         val code =
             """

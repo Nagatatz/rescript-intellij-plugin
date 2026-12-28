@@ -96,6 +96,11 @@ class RescriptPostfixTemplateIntegrationTest {
     }
 
     @Test
+    fun `expands a completed string literal with an embedded dot`() {
+        expandByTab("let x = \"a.b\".log<caret>", "let x = Console.log(\"a.b\")<caret>")
+    }
+
+    @Test
     fun `expands chains starting with a string in and outside a call`() {
         for (expr in listOf("\"a.b\"->String.trim", "f(\"a.b\"->String.trim)")) {
             expandByTab("let x = $expr.log<caret>", "let x = Console.log($expr)<caret>")
@@ -151,6 +156,8 @@ class RescriptPostfixTemplateIntegrationTest {
                 "let x = foo([x)]",
                 "let x = .foo",
                 "let x = ->foo",
+                "let x = \"unterminated",
+                "let x = \"escaped\\\"",
                 "let x = foo(.bar)",
                 "let x = foo(bar->)",
                 "let x = foo(bar->())",
