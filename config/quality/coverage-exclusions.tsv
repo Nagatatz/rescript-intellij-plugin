@@ -271,7 +271,6 @@ com.rescript.plugin.scratch.RescriptScratchRootType	ide-adapter	IDE-bound adapte
 com.rescript.plugin.settings.BoolDescriptor	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
 com.rescript.plugin.settings.ComboDescriptor	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
 com.rescript.plugin.settings.IntSpinnerDescriptor	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
-com.rescript.plugin.settings.PackageRootIssue	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
 com.rescript.plugin.settings.PathDescriptor	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
 com.rescript.plugin.settings.PathKind	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
 com.rescript.plugin.settings.RescriptConfigurable	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
@@ -305,7 +304,6 @@ com.rescript.plugin.test.RescriptTestRunLineMarkerContributor	ide-adapter	IDE-bo
 com.rescript.plugin.test.RescriptTestSettingsEditor	ide-adapter	IDE-bound adapter not yet exercised by a direct operation fixture; full report retains its uncovered lines
 com.rescript.plugin.test.RescriptTestSourcesFilter	ide-adapter	IDE-bound adapter not yet exercised by a direct operation fixture; full report retains its uncovered lines
 com.rescript.plugin.test.TestCall	legacy-unverified	Legacy exclusion retained pending behavioral coverage review; not a claim of untestable logic
-com.rescript.plugin.test.TestFramework	ide-adapter	IDE-bound adapter not yet exercised by a direct operation fixture; full report retains its uncovered lines
 com.rescript.plugin.typeinfo.RescriptTypeInfoPanel	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
 com.rescript.plugin.typeinfo.RescriptTypeInfoToolWindowFactory	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
 com.rescript.plugin.ui.DualViewToolWindowPanel	ide-ui	Swing/tool-window lifecycle; no direct UI behavior fixture in the unit task
