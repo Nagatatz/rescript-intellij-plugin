@@ -69,6 +69,23 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>0.1.20</h3>
+        <h4>Bug Fixes</h4>
+        <ul>
+            <li><b>Live Templates and postfix completion</b> work again in ReScript files. All 21 bundled Live Templates are registered. Postfix expansion handles calls, indexing and chained expressions while preserving earlier declarations.</li>
+            <li>The editor now recognizes escaped names for operators and reserved words in declarations and member access.</li>
+            <li>VCS Code Vision loads when the IDE provides version control support, so author hints remain available after the platform module changes.</li>
+            <li>Vite React projects install compatible Vite+ and Vitest packages. The wizard generates Sury validators using the current API.</li>
+            <li>Hono GraphQL projects can generate Markdown from their schema with pnpm docs:graphql. The wizard also selects the React Native version expected by Expo and pins a patched domutils for Astro.</li>
+            <li>Extract Function and Inline Constant check bindings and scope before applying edits. Pipe conversions preserve grouped expressions.</li>
+            <li>Import cleanup and intentions for qualifiers, parentheses and mutable references leave ambiguous code unchanged.</li>
+            <li>Links from the editor open the correct sections of the ReScript manual.</li>
+        </ul>
+        <h4>Infrastructure</h4>
+        <ul>
+            <li>External tool invocations now have time limits to keep the IDE responsive.</li>
+            <li>CI reports coverage for the full codebase and the managed subset separately. Pull requests and releases share the monthly dependency audit for project templates.</li>
+        </ul>
         <h3>0.1.19</h3>
         <h4>Bug Fixes</h4>
         <ul>

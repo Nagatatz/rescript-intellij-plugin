@@ -13,10 +13,10 @@ This page provides IDE compatibility information and a per-version breakdown of 
 | Plugin Version | IntelliJ Platform | JDK | ReScript | Language Server |
 |----------------|-------------------|-----|----------|-----------------|
 | 0.1.2 -- 0.1.16.3 | 2025.3+ | 21+ | v11+ | `@rescript/language-server` 1.0.0+ (latest stable recommended) |
-| Next release (unreleased) | 2026.1.4+ | 25+ | v11+ | `@rescript/language-server` 1.0.0+ (latest stable recommended) |
+| 0.1.17 -- 0.1.20 | 2026.1.4+ | 25+ | v11+ | `@rescript/language-server` 1.0.0+ (latest stable recommended) |
 
 :::{warning}
-The next release raises the minimum IDE to 2026.1.4. It is compiled against IntelliJ Platform 2026.2, which emits Java 25 bytecode, and 2026.1 is the first release whose bundled runtime (JBR 25) can load it. IDEs on 2025.3 keep receiving 0.1.16.3 from the Marketplace.
+Plugin versions starting with 0.1.17 require IntelliJ IDEA 2026.1.4 or later and a Java 25 runtime. For IntelliJ IDEA 2025.3, use plugin version 0.1.16.3.
 :::
 
 :::{note}
@@ -27,6 +27,12 @@ LSP-powered features (completion, diagnostics, definition jump, etc.) require `@
 ## Features by Version
 
 ::::{tab-set}
+
+:::{tab-item} 0.1.20
+0.1.20 restores Live Templates, fixes postfix expansion and recognizes escaped identifiers. The wizard also fixes Vite React builds and GraphQL schema documentation.
+
+See [GitHub Releases](https://github.com/Nagatatz/rescript-intellij-plugin/releases) for the full history, including versions 0.1.17 through 0.1.19.
+:::
 
 :::{tab-item} 0.1.16
 **Released 2026-06-16**

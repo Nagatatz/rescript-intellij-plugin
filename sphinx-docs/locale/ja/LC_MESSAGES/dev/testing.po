@@ -552,8 +552,8 @@ msgid "Full and Managed populations"
 msgstr "全体と管理対象の母数"
 
 #: ../../dev/testing.md
-msgid "Kover produces two reports from the same unit `test` execution. `koverXmlReportFull` / `koverHtmlReportFull` have no explicit class or package exclusions and write `build/reports/kover/full.xml` / `full-html/`. `koverXmlReport` / `koverHtmlReport` retain the Managed report and its existing 87% ratchet. Neither percentage describes compiler semantics."
-msgstr "Kover は同じ単体 `test` 実行から2種類のレポートを生成します。`koverXmlReportFull` / `koverHtmlReportFull` は明示的な class/package 除外を使わず、`build/reports/kover/full.xml` / `full-html/` に出力します。`koverXmlReport` / `koverHtmlReport` は管理対象レポートと既存の87% ratchetを維持します。どちらの比率もコンパイラ上の意味保存を表すものではありません。"
+msgid "Kover produces two reports from the same unit `test` execution. `koverXmlReportFull` / `koverHtmlReportFull` have no explicit class or package exclusions and write `build/reports/kover/full.xml` / `full-html/`. `koverXmlReport` / `koverHtmlReport` retain the Managed report and its existing 91% ratchet. Neither percentage describes compiler semantics."
+msgstr "Kover は同じ単体 `test` 実行から2種類のレポートを生成します。`koverXmlReportFull` / `koverHtmlReportFull` は明示的な class/package 除外を使わず、`build/reports/kover/full.xml` / `full-html/` に出力します。`koverXmlReport` / `koverHtmlReport` は管理対象レポートと既存の91% ratchetを維持します。どちらの比率もコンパイラ上の意味保存を表すものではありません。"
 
 #: ../../dev/testing.md
 msgid "CI publishes covered/missed/total executable lines, JVM classes and represented source files for both populations, together with their excluded difference. Main Kotlin/Java source inventory is shown separately: generated/type-only code and Kover bytecode/source mapping make source-file counts different from executable-line denominators. Never label a Managed percentage as overall coverage."

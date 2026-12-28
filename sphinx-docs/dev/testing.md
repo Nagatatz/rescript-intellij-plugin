@@ -203,7 +203,7 @@ Coverage reports are generated at `build/reports/kover/html/`.
 
 ### Full and Managed populations
 
-Kover produces two reports from the same unit `test` execution. `koverXmlReportFull` / `koverHtmlReportFull` have no explicit class or package exclusions and write `build/reports/kover/full.xml` / `full-html/`. `koverXmlReport` / `koverHtmlReport` retain the Managed report and its existing 87% ratchet. Neither percentage describes compiler semantics.
+Kover produces two reports from the same unit `test` execution. `koverXmlReportFull` / `koverHtmlReportFull` have no explicit class or package exclusions and write `build/reports/kover/full.xml` / `full-html/`. `koverXmlReport` / `koverHtmlReport` retain the Managed report and its existing 91% ratchet. Neither percentage describes compiler semantics.
 
 CI publishes covered/missed/total executable lines, JVM classes and represented source files for both populations, together with their excluded difference. Main Kotlin/Java source inventory is shown separately: generated/type-only code and Kover bytecode/source mapping make source-file counts different from executable-line denominators. Never label a Managed percentage as overall coverage.
 
