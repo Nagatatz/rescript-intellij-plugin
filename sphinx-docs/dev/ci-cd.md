@@ -35,7 +35,7 @@ Validates GitHub Actions workflow syntax using [reviewdog](https://github.com/re
 The primary build and test job:
 
 ```
-Checkout → Validate Gradle Wrapper → Setup JDK 21 → Setup Gradle (with caching)
+Checkout → Validate Gradle Wrapper → Setup JDK 25 → Setup Gradle (with caching)
     → ktlint check → Build plugin → Run tests with coverage
     → Coverage report on PR → Verify plugin structure → Upload artifacts
 ```
@@ -59,7 +59,7 @@ Checkout → Validate Gradle Wrapper → Setup JDK 21 → Setup Gradle (with cac
 - Code coverage is reported as a PR comment via [kover-report](https://github.com/mi-kas/kover-report)
 - Gradle caching is read-only on PRs (writable only on `main` pushes)
 
-#### 3. verify (push only)
+#### 3. Binary verification in the build job
 
 Runs `./gradlew verifyPlugin` for binary compatibility verification using IntelliJ Plugin Verifier. This checks the plugin against recommended IDE versions to detect API incompatibilities.
 
@@ -79,19 +79,9 @@ Triggered when a git tag matching `v*.*.*` is pushed.
 
 ### Creating a release
 
-```bash
-# Tag a release
-git tag v1.0.0
-git push origin v1.0.0
+Follow `.claude/rules/release.md` for releases and prereleases. Merge the reviewed version and change notes through a PR. Confirm that the monthly template audit and the push CI for the merged SHA passed.
 
-# Tag a pre-release
-git tag v1.0.0-beta.1
-git push origin v1.0.0-beta.1
-```
-
-:::{note}
-JetBrains Marketplace publishing is not yet automated. See the TODO in `release.yml`.
-:::
+Create an annotated tag with the release notes. Verify that its commit, `main`, and `origin/main` match, and use the atomic push in the release procedure. The Release workflow publishes to JetBrains Marketplace after validation and the CI check. Confirm publication separately and update the GitHub release notes.
 
 ## Documentation Workflow (`docs.yml`)
 
@@ -137,7 +127,7 @@ You can run the same checks locally that CI performs:
 ./gradlew ktlintCheck          # Code style
 ./gradlew test                 # Unit & integration tests
 ./gradlew koverHtmlReport      # Coverage report (open build/reports/kover/html/index.html)
-./gradlew verifyPlugin         # Binary compatibility (slow, runs on push only)
+./gradlew verifyPlugin         # Binary compatibility (runs on PRs and pushes)
 
 # Documentation checks (from sphinx-docs/ directory)
 cd sphinx-docs
@@ -191,7 +181,7 @@ The following GitHub repository secrets are used:
 
 | Secret | Workflow | Purpose |
 |--------|----------|---------|
-| `JETBRAINS_MARKETPLACE_TOKEN` | Release (TODO) | Plugin publishing (not yet configured) |
+| `JETBRAINS_MARKETPLACE_TOKEN` | Release workflow | Publishing the plugin to JetBrains Marketplace |
 
 ## Dependabot
 
