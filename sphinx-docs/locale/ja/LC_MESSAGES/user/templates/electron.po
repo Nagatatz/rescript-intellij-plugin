@@ -797,5 +797,5 @@ msgstr ""
 "Electron を起動したり IPC を動かしたりはしない。レンダラーを拡張する際にドメインテストを追加すること。"
 
 #: ../../user/templates/electron.md:229
-msgid "**`vite` is an alias.** The template pins `vite-plus` to the `^1.1.x` range. Vite+ requires `vite` to resolve to its own core build, so the `vite` dependency is declared as an npm alias of `@voidzero-dev/vite-plus-core`; `@vitejs/plugin-react` resolves its `vite` peer through the same alias."
-msgstr "**`vite` はエイリアスである。** テンプレートは `vite-plus` を `^1.1.x` レンジに固定している。Vite+ は `vite` が自身のコアビルドに解決されることを要求するため、`vite` 依存は `@voidzero-dev/vite-plus-core` の npm エイリアスとして宣言されている。`@vitejs/plugin-react` の `vite` peer も同じエイリアス経由で解決される。"
+msgid "**`vite` is an alias.** The template pins `vite-plus` to `1.8.0` and its core to `8.3.8001`. Vite+ requires `vite` to resolve to its own core build, so the `vite` dependency is declared as an npm alias of `@voidzero-dev/vite-plus-core`; `@vitejs/plugin-react` resolves its `vite` peer through the same alias."
+msgstr "**`vite` はエイリアスである。** テンプレートは `vite-plus` を `1.8.0`、コアを `8.3.8001` に固定している。Vite+ は `vite` が自身のコアビルドに解決されることを要求するため、`vite` 依存は `@voidzero-dev/vite-plus-core` の npm エイリアスとして宣言されている。`@vitejs/plugin-react` の `vite` peer も同じエイリアス経由で解決される。"
