@@ -305,7 +305,7 @@ kover {
             verify {
                 // Keep the existing ratchet. An honest Full denominator is reported separately.
                 rule {
-                    minBound(87)
+                    minBound(91)
                 }
             }
         }

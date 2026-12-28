@@ -66,13 +66,12 @@ pluginVersion=X.Y.Z
 ### 4. Kover カバレッジラチェットの更新
 
 ```bash
-./gradlew test koverHtmlReport
-# build/reports/kover/html/index.html を開き INSTRUCTION の値を確認
+./gradlew test koverVerify koverXmlReport koverHtmlReport koverXmlReportFull koverHtmlReportFull
 ```
 
-続いて `build.gradle.kts` の `kover { reports { verify { rule { bound { minValue = <測定値 - 3> } } } } }` を更新する:
+`build/reports/kover/report.xml`（Managed）と `full.xml`（Full）の最上位の `LINE` と `INSTRUCTION` から対象数とカバレッジを別々に記録する。CI の表示と `minBound` が判定する指標は Managed の行カバレッジ。実測したパーセントの整数部分から 3 を引き、`build.gradle.kts` の `kover.reports.total.verify.rule` 内にある `minBound` と関連文書の下限を更新する。
 
-- ラチェット原則: `minValue` はリリースをまたいで**決して下げてはならない**
+- ラチェット原則に従い、`minBound` はリリースをまたいで**決して下げてはならない**
 - 測定値が既存の下限を下回った場合は、下限を下げずに**先にテストを追加**してからリリースする
 
 ### 5. ビルド検証
@@ -160,7 +159,7 @@ EOF
 - `plugin.xml` の `<change-notes>` が未更新 → Marketplace 版の Changelog が永久に空欄になる。タグを破棄して修正し再タグ
 - 軽量タグ (`git tag vX.Y.Z` を `-a` なしで作成) を作った → ローカル・リモート両方で削除し `-a` 付きで作り直す
 - タグの対象が `main` に未統合 → 公開を停止し、PR のマージ状況と対象 SHA の CI を確認する
-- Kover `minValue` を下げてしまった → revert してテストを追加し再リリース
+- Kover `minBound` を下げてしまった → revert してテストを追加し再リリース
 
 ## 参考
 

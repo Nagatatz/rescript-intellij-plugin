@@ -6,6 +6,15 @@ myst:
 
 # Changelog
 
+## 0.1.20
+
+- VCS Code Vision registers author hints only when the IDE includes version control support.
+- The editor now loads all 21 Live Templates. Postfix expansion preserves neighboring declarations, and escaped names work in declarations and member access.
+- The project wizard pairs Vite+ with a compatible Vitest release, updates Sury validation and restores `pnpm docs:graphql` for Hono GraphQL projects.
+- Extract Function and Inline Constant check scope before editing. Import cleanup and quick fixes preserve ambiguous references.
+
+See [GitHub Releases](https://github.com/Nagatatz/rescript-intellij-plugin/releases) for the full history, including versions 0.1.17 through 0.1.19.
+
 ## 0.1.16.3 (2026-06-19)
 
 ### Infrastructure

@@ -134,7 +134,7 @@ def coverage_summary(full_path, managed_path, exclusion_path, inventory, result_
             "No explicit class/package filters apply to Full; Kover's intrinsic executable-bytecode/source mapping still applies.",
             "", "| Population | Covered / executable lines | Line coverage | JVM classes in XML | Sources in XML |",
             "|---|---:|---:|---:|---:|"]
-    for name, data in (("Full (no exclusions)", full), ("Managed (reasoned class exclusions; 87% ratchet)", managed)):
+    for name, data in (("Full (no exclusions)", full), ("Managed (reasoned class exclusions; 91% ratchet)", managed)):
         text.append(f"| {name} | {data['covered']} / {data['total']} | {percentage(data['covered'], data['total'])} | "
                     f"{len(data['classes'])} | {len(data['sources'])} |")
     text += ["", f"Source inventory: {source_count} main Kotlin/Java files (includes the generated lexer when present). "

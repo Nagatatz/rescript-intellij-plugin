@@ -20,6 +20,30 @@ msgstr ""
 "Generated-By: Babel 2.18.0\n"
 
 #: ../../user/changelog.md
+msgid "0.1.20"
+msgstr "0.1.20"
+
+#: ../../user/changelog.md
+msgid "VCS Code Vision registers author hints only when the IDE includes version control support."
+msgstr "VCS Code Vision は、バージョン管理に対応する IDE でのみ作成者の表示を登録します。"
+
+#: ../../user/changelog.md
+msgid "The editor now loads all 21 Live Templates. Postfix expansion preserves neighboring declarations, and escaped names work in declarations and member access."
+msgstr "エディタが21件の Live Templates をすべて読み込むようになりました。後置補完では前後の宣言を保持し、宣言とメンバーアクセスでエスケープされた名前を認識します。"
+
+#: ../../user/changelog.md
+msgid "The project wizard pairs Vite+ with a compatible Vitest release, updates Sury validation and restores `pnpm docs:graphql` for Hono GraphQL projects."
+msgstr "プロジェクトウィザードで Vite+ と互換性のある Vitest を組み合わせ、Sury の検証処理を更新しました。Hono GraphQL プロジェクトで `pnpm docs:graphql` を再び実行できます。"
+
+#: ../../user/changelog.md
+msgid "Extract Function and Inline Constant check scope before editing. Import cleanup and quick fixes preserve ambiguous references."
+msgstr "関数の抽出と定数のインライン化では、編集前にスコープを確認します。インポートの整理とクイックフィックスでは、参照先が曖昧なコードを保持します。"
+
+#: ../../user/changelog.md
+msgid "See [GitHub Releases](https://github.com/Nagatatz/rescript-intellij-plugin/releases) for the full history, including versions 0.1.17 through 0.1.19."
+msgstr "0.1.17 から 0.1.19 を含む全リリースの履歴は [GitHub Releases](https://github.com/Nagatatz/rescript-intellij-plugin/releases) で確認できます。"
+
+#: ../../user/changelog.md
 msgid "changelog, release notes, version history"
 msgstr "変更履歴, リリースノート, バージョン履歴"
 
