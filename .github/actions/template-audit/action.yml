@@ -9,7 +9,7 @@ runs:
     - name: Test audit policy and generate the synthetic manifest
       shell: bash
       run: |
-        node --test .github/scripts/__tests__/check-npm-audit.test.mjs
+        node --test .github/scripts/__tests__/*audit*.test.mjs
         node .github/scripts/audit-template-versions.mjs .github/scripts/template-audit
     - name: Resolve and audit the combined tree
       shell: bash
