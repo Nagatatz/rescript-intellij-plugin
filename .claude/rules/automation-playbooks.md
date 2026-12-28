@@ -24,8 +24,8 @@
 4. 未カバーのブランチに対するテストケースを `<クラス名>Test.kt` に追加する
 5. `./gradlew test` を実行し、最大 5 回までテスト側だけを修正してグリーンにする
 6. グリーンになったら `✅ Add tests for <クラス>` でコミット
-7. 進捗を `.claude/coverage-progress.json` に保存（処理済みファイル一覧、現在のカバレッジ %）
-8. 目標未達なら次のファイルへ。10 コミットごとに PR を起こしてユーザーに確認を仰ぐ
+7. 進捗を Issue 本文に反映し、再開用の一時データを `.claude/coverage-progress.json` に保存（処理済みファイル一覧、現在のカバレッジ %）
+8. 目標未達なら次のファイルへ。10 コミットごとに最新の base と head の SHA を固定し、DoD と全差分で独立した GPT-6.2-Sol のレビューに合格してから PR を作成する
 
 ### ガードレール
 
@@ -33,7 +33,7 @@
 
 - **本体コードを変更してテストを通してはならない。** テスト側でしか修正しない
 - `testing.md` の免除対象（Swing UI、LSP 結合、IDE ライフサイクル等）を選ばない
-- `main` への直接 push は禁止。10 コミットごとに PR を起こす
+- `main` への直接 push は禁止。10 コミットごとに独立レビューの後で PR を作成する
 - 進捗ファイル `.claude/coverage-progress.json` をコミットに含めない（`.gitignore` 対象）
 - セッションが usage limit で停止しても、進捗ファイルから次回再開できる構造を維持する
 
@@ -47,7 +47,7 @@ Type Coverage 自動上昇ループを起動する。
   - 免除: testing.md の免除対象すべて
   - 進捗ファイル: .claude/coverage-progress.json
 ベースラインを取り、上位 20 ファイルを提示してから 1 件ずつ着手する。
-10 コミットごとに stop し、PR を起こすこと。
+10 コミットごとに止め、AGENTS.md の独立レビュー合格後に PR を作ること。
 ```
 
 ---
@@ -56,7 +56,7 @@ Type Coverage 自動上昇ループを起動する。
 
 ### 目的
 
-Wizard の 21 テンプレート（および将来の追加分）に対して、**N 個の独立した worktree でサブエージェントを並列に走らせ**、最後にコーディネーターが整合をとってIssue ごとに PR を起こす運用を定義する。
+Wizard の 21 テンプレート（および将来の追加分）に対して、**N 個の独立した worktree でサブエージェントを並列に走らせ**、最後にコーディネーターが整合をとって Issue ごとに PR を起こす運用を定義する。
 
 ### 適用条件
 
@@ -68,12 +68,12 @@ Wizard の 21 テンプレート（および将来の追加分）に対して、
 
 1. ユーザーから N 件の作業項目リストと共通設計制約を受け取る
 2. メインリポジトリで `git fetch origin && git pull --ff-only origin main` を実行
-3. N 件分の Issue を起票し、各 Issue に DoD を記載する（Issue 番号は GitHub が採番するため衝突しない）
+3. Milestone に N 件分の Issue を紐付け、各 Issue の本文に検証可能な DoD を記載する（Issue 番号は GitHub が採番するため衝突しない）
 4. 各項目について次を実行:
-   - `EnterWorktree` で `.claude/worktrees/template-<key>/` を作成
+   - 最新の `origin/main` から専用 worktree と `feature/<Issue 番号>-template-<key>` を作成する。自動生成ブランチに番号がなければ、自分の新規ブランチを実装開始前に改名し、起点の SHA と番号を照合する
    - サブエージェントに「実装 → テスト → EN/JA docs → コミット → DoD 更新」を一気通貫で依頼
    - 各サブエージェントは自身に割り当てられた Issue のみを扱う
-5. 全エージェント終了後、コーディネーターが各ブランチで `./gradlew clean buildPlugin test` を実行し、緑のものから順に PR を作成
+5. 全エージェント終了後、コーディネーターが各ブランチで `./gradlew clean buildPlugin test` を実行し、成功したものから最新の base と head の SHA を固定する。各 Issue 本文の DoD、全差分と検証結果で独立した GPT-6.2-Sol のレビューを受け、指摘の修正と再検査を終えてから PR を作成する
 6. 失敗ブランチはダッシュボード（テキスト出力）で報告し、ユーザーに対応方針を確認
 
 ### ガードレール
@@ -84,7 +84,7 @@ Wizard の 21 テンプレート（および将来の追加分）に対して、
 - Issue と DoD を用意してから着手する。Issue なしの並列着手を禁止する
 - 各 worktree は `git fetch origin` 実施後の最新 `origin/main` から作る（`issue-workflow.md` の「worktree 作成前の必須前処理」を必ず遵守）
 - 失敗ブランチのコードを **強制マージしない**。コーディネーターは緑のブランチのみ PR 化する
-- 全 PR を一括 squash merge する場合でも、コミット粒度は機能単位を保つ（`git-conventions.md` 参照）
+- 各 PR の承認と検査を個別に確認し、コミット粒度は機能単位を保つ（`git-conventions.md` 参照）
 
 ### キックオフプロンプト例
 
@@ -98,8 +98,8 @@ Wizard の 21 テンプレート（および将来の追加分）に対して、
   - validation library 選択は既存 17 テンプレートの既定に揃える
   - EN/JA docs 同時更新（sphinx-po-ja-sync 参照）
   - 共有ファイル編集はコーディネーター集約
-N 件分の Issue を起票し、DoD を記載してから着手する。
-全 worktree 完了後、緑のブランチについて PR を作成し、ダッシュボードで集計報告する。
+各 Issue を Milestone に紐付け、本文の DoD を記載し、最新 base と Issue 番号付きブランチを専用 worktree で照合してから着手する。
+各ブランチでテスト成功後、最新 base と head の SHA を固定し、AGENTS.md に従って独立した GPT-6.2-Sol のレビューに合格してから PR を作成する。
 ```
 
 ---

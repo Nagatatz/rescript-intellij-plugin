@@ -78,7 +78,7 @@ Format: `<emoji> <imperative verb> <subject>` — keep it under ~70 characters.
 - Use a dedicated worktree and branch from the latest upstream `main` with the issue number, for example `fix/123-lexer`. See `.claude/rules/git-conventions.md` for the prefixes.
 - Before opening a PR, including a draft, follow the independent GPT-6.2-Sol review in `AGENTS.md`. Record the reviewed base and head SHAs, verdict, any fixes and rechecks, and verification results. Link the issue with `Closes #123` or use `Refs #123` for a partial change.
 - CI must be green (`ci.yml`: build + tests + ktlint + coverage). Coverage is enforced via Kover's `koverVerify` ratchet; if your change drops coverage below the minimum, add tests rather than lower the ratchet.
-- Plugin Verifier (`./gradlew verifyPlugin`) runs monthly and on bumps to `platformVersion`. If you introduce a deprecated API usage, the verifier will flag it — fix it or document the suppression.
+- Plugin Verifier (`./gradlew verifyPlugin`) runs on PRs, pushes to `main`, and monthly. If you introduce a deprecated API usage, the verifier will flag it — fix it or document the suppression.
 
 ## What gets reviewed
 
