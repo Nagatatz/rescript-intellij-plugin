@@ -30,11 +30,29 @@ class RescriptVcsCodeVisionContextTest {
 
     @Test
     fun `platform VCS extension accepts ReScript declarations and rejects unrelated elements`() {
-        val file = myFixture.configureByText("Example.res", "let value = 1")
+        val source =
+            """
+            let value = 1
+            type count = int
+            module Data = {}
+            external log: string => unit = "log"
+            exception NoData
+            """.trimIndent()
+        val file = myFixture.configureByText("Example.res", source)
         val registered = VcsCodeVisionLanguageContext.providersExtensionPoint.forLanguage(file.language)
         val context = assertInstanceOf(RescriptVcsCodeVisionContext::class.java, registered)
-        val declaration = file.children.first { it.node.elementType == RescriptElementTypes.LET_DECLARATION }
-        assertTrue(context.isAccepted(declaration))
+        val declarations =
+            listOf(
+                RescriptElementTypes.LET_DECLARATION,
+                RescriptElementTypes.TYPE_DECLARATION,
+                RescriptElementTypes.MODULE_DECLARATION,
+                RescriptElementTypes.EXTERNAL_DECLARATION,
+                RescriptElementTypes.EXCEPTION_DECLARATION,
+            )
+        for (type in declarations) {
+            val element = file.children.single { it.node.elementType == type }
+            assertTrue(context.isAccepted(element), type.toString())
+        }
         assertFalse(context.isAccepted(file))
     }
 }
