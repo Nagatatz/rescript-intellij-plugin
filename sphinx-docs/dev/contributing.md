@@ -25,9 +25,11 @@ Thank you for your interest in contributing to the ReScript IntelliJ Plugin!
    git clone https://github.com/<your-username>/rescript-intellij-plugin.git
    ```
 3. Set up your [development environment](setup.md)
-4. Create a feature branch:
+4. Choose a milestone and link your issue. Record verifiable conditions under `## DoD` in the issue body, then branch from the latest upstream base with the issue number.
    ```bash
-   git checkout -b feature/123-my-feature
+   git remote add upstream https://github.com/Nagatatz/rescript-intellij-plugin.git
+   git fetch upstream
+   git checkout -b feature/123-my-feature upstream/main
    ```
 
 ## Development Workflow
@@ -159,14 +161,14 @@ The project enforces several automated quality gates via CI and custom Gradle ta
    open build/reports/kover/html/index.html
    ```
 
-4. Push your branch and create a Pull Request
+4. Before opening a PR or draft, follow the independent GPT-6.2-Sol review procedure in `AGENTS.md`. Verify fixes and repeat the review if either SHA or the DoD changes.
 
 ### PR Guidelines
 
 - Keep PRs focused on a single feature or fix
 - Write a clear description of what changed and why
 - Include screenshots for UI changes
-- Reference related issues if applicable
+- Include the reviewed base and head SHAs, verdict, fixes and verification results. Use `Closes #123` for completed work and `Refs #123` for a partial change.
 
 ## Questions?
 
