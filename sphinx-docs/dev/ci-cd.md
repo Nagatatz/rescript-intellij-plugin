@@ -181,7 +181,7 @@ The following GitHub repository secrets are used:
 
 | Secret | Workflow | Purpose |
 |--------|----------|---------|
-| `JETBRAINS_MARKETPLACE_TOKEN` | Release (TODO) | Plugin publishing (not yet configured) |
+| `JETBRAINS_MARKETPLACE_TOKEN` | Release workflow | Publishing the plugin to JetBrains Marketplace |
 
 ## Dependabot
 

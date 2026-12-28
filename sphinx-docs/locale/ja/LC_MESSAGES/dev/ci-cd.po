@@ -577,12 +577,12 @@ msgid "`JETBRAINS_MARKETPLACE_TOKEN`"
 msgstr "`JETBRAINS_MARKETPLACE_TOKEN`"
 
 #: ../../dev/ci-cd.md:92
-msgid "Release (TODO)"
-msgstr "Release (TODO)"
+msgid "Release workflow"
+msgstr "Release workflow"
 
 #: ../../dev/ci-cd.md:92
-msgid "Plugin publishing (not yet configured)"
-msgstr "プラグインの公開（未設定）"
+msgid "Publishing the plugin to JetBrains Marketplace"
+msgstr "JetBrains Marketplace へのプラグイン公開"
 
 #: ../../dev/ci-cd.md:196
 msgid "Dependabot"
