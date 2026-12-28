@@ -36,15 +36,8 @@ msgstr ""
 "introduction.html) を用いて KDoc コメントから生成されます。"
 
 #: ../../dev/api-reference.md:12
-msgid ""
-"The API reference lives at [`/api/`](../../api/) alongside this "
-"documentation. The link above points to the deployed site; when running "
-"docs locally, generate the API docs first with `./gradlew dokkaGenerate` "
-"from the project root."
-msgstr ""
-"API リファレンスは、本ドキュメントと並んで [`/api/`](../../api/) に配置されます。"
-"上記リンクはデプロイ済みサイトを指しています。ローカルでドキュメントを実行する場合は、"
-"まずプロジェクトルートで `./gradlew dokkaGenerate` を実行して API ドキュメントを生成してください。"
+msgid "Open the [published Kotlin API reference](https://nagatatz.github.io/rescript-intellij-plugin/api/). For a local copy, run `./gradlew dokkaGenerate` from the project root."
+msgstr "[公開中の Kotlin API リファレンス](https://nagatatz.github.io/rescript-intellij-plugin/api/)を開けます。ローカルで生成するには、プロジェクトルートで `./gradlew dokkaGenerate` を実行してください。"
 
 #: ../../dev/api-reference.md:15
 msgid "Generating the API reference locally"
