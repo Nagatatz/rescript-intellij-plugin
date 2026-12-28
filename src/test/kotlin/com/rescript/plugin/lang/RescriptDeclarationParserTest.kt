@@ -3,6 +3,7 @@ package com.rescript.plugin.lang
 import com.rescript.plugin.ParsingTestHelper
 import com.rescript.plugin.RescriptParsingTestExtension
 import com.rescript.plugin.lang.psi.RescriptElementTypes
+import com.rescript.plugin.lang.psi.RescriptPsiUtils
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -44,6 +45,45 @@ class RescriptDeclarationParserTest {
             RescriptElementTypes.EXTERNAL_DECLARATION,
             1,
         )
+    }
+
+    @Test
+    fun testLetWithEscapedIdentifier() {
+        val code =
+            """
+            module Infix = {
+              let \"<<" = compose
+              let \">>" = flipCompose
+            }
+            """.trimIndent()
+        val file = parsingHelper.parseCode(code)
+        val errors = parsingHelper.findErrors(file)
+        assertTrue(errors.isEmpty(), "Escaped identifiers in let declarations should parse without errors: $errors")
+        val lets = parsingHelper.findElements(file, RescriptElementTypes.LET_DECLARATION)
+        assertEquals(2, lets.size)
+        assertEquals("""\"<<"""", RescriptPsiUtils.extractName(lets[0].psi))
+        assertEquals("""\">>"""", RescriptPsiUtils.extractName(lets[1].psi))
+    }
+
+    @Test
+    fun testExternalAndTypeWithEscapedIdentifier() {
+        val code =
+            """
+            @module("drizzle-orm") @variadic external \"and": array<'expr> => 'expr = "and"
+            type \"type" = int
+            """.trimIndent()
+        val file = parsingHelper.parseCode(code)
+        val errors = parsingHelper.findErrors(file)
+        assertTrue(errors.isEmpty(), "Escaped identifiers in external/type should parse without errors: $errors")
+        assertEquals(1, parsingHelper.findElements(file, RescriptElementTypes.EXTERNAL_DECLARATION).size)
+        assertEquals(1, parsingHelper.findElements(file, RescriptElementTypes.TYPE_DECLARATION).size)
+    }
+
+    @Test
+    fun testLetWithEmptyEscapedIdentifierReportsError() {
+        val file = parsingHelper.parseCode("""let \"" = 1""")
+        val errors = parsingHelper.findErrors(file)
+        assertTrue(errors.isNotEmpty(), "Empty escaped identifier should report a syntax error")
     }
 
     @Test
