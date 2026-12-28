@@ -161,6 +161,12 @@ class RescriptPostfixTemplateIntegrationTest {
     }
 
     @Test
+    fun `keeps indented multiline chains intact`() {
+        val expr = "foo\n  ->bar\n  ->baz"
+        expandByTab("let x = $expr.log<caret>", "let x = Console.log($expr)<caret>")
+    }
+
+    @Test
     fun `accepts a zero argument call before a member key`() {
         expandByTab("let x = f(g().bar).log<caret>", "let x = Console.log(f(g().bar))<caret>")
     }
@@ -175,6 +181,10 @@ class RescriptPostfixTemplateIntegrationTest {
                 "let x = ->foo",
                 "let x = \"unterminated",
                 "let x = \"escaped\\\"",
+                "let a = foo\n.bar",
+                "let a = foo\n->bar",
+                "let a = foo\n|>bar",
+                "let a = foo\n\n  ->bar",
                 "let x = foo(.bar)",
                 "let x = foo(bar->)",
                 "let x = foo(bar->())",

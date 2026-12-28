@@ -279,9 +279,38 @@ private fun precedingCallable(open: PsiElement): PsiElement? {
     return prev?.takeIf { it.node?.elementType in CALLABLE_BEFORE_DELIM }
 }
 
+/**
+ * At a line break require a visibly indented continuation. Keep a chain whose
+ * later operators align with its first one. Never consume a blank line.
+ */
+private fun continuesReceiver(
+    left: PsiElement,
+    operator: PsiElement,
+): Boolean {
+    val text = operator.containingFile.viewProvider.contents
+    val end = left.textRange.endOffset
+    val start = operator.textRange.startOffset
+    var newline = -1
+    for (i in end until start) {
+        if (text[i] == '\n') {
+            if (newline >= 0) return false
+            newline = i
+        }
+    }
+    if (newline < 0) return true
+    val previousLine = text.lastIndexOf('\n', end - 1) + 1
+    var first = previousLine
+    while (first < end && text[first].isWhitespace()) first++
+    val indent = start - newline - 1
+    val previousIndent = first - previousLine
+    if (indent > previousIndent) return true
+    return indent == previousIndent && (text[first] == '.' || text.startsWith("->", first) || text.startsWith("|>", first))
+}
+
 /** Distinguishes an empty call such as f() from a missing receiver before a member key. */
 private fun chainReceiver(operator: PsiElement): PsiElement? {
     val left = prevNonWhitespaceLeaf(operator) ?: return null
+    if (!continuesReceiver(left, operator)) return null
     val type = left.node?.elementType ?: return null
     if (type !in ATOM_TOKENS && type !in CLOSING_TO_OPENING) return null
     if (type == RescriptTokenTypes.RPAREN) {
