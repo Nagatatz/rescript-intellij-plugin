@@ -250,8 +250,8 @@ msgid "Gradle caching is read-only on PRs (writable only on `main` pushes)"
 msgstr "Gradle キャッシュは PR では読み取り専用です（`main` へのプッシュ時のみ書き込み可能）"
 
 #: ../../dev/ci-cd.md:62
-msgid "3. verify (push only)"
-msgstr "3. verify（プッシュ時のみ）"
+msgid "3. Binary verification in the build job"
+msgstr "3. ビルドジョブでのバイナリ検証"
 
 #: ../../dev/ci-cd.md:64
 msgid ""
@@ -310,11 +310,13 @@ msgstr "プレリリースの検出: `-` を含むタグ（例: `v1.0.0-beta.1`�
 msgid "Creating a release"
 msgstr "リリースの作成"
 
-#: ../../dev/ci-cd.md:93
-msgid ""
-"JetBrains Marketplace publishing is not yet automated. See the TODO in "
-"`release.yml`."
-msgstr "JetBrains Marketplace への公開はまだ自動化されていません。`release.yml` 内の TODO を参照してください。"
+#: ../../dev/ci-cd.md
+msgid "Follow `.claude/rules/release.md` for releases and prereleases. Merge the reviewed version and change notes through a PR. Confirm that the monthly template audit and the push CI for the merged SHA passed."
+msgstr "通常版とプレリリースのどちらも `.claude/rules/release.md` に従います。レビュー済みのバージョンと変更履歴を PR で統合し、テンプレートの月次監査とマージ済み SHA の push CI の成功を確認します。"
+
+#: ../../dev/ci-cd.md
+msgid "Create an annotated tag with the release notes. Verify that its commit, `main`, and `origin/main` match, and use the atomic push in the release procedure. The Release workflow publishes to JetBrains Marketplace after validation and the CI check. Confirm publication separately and update the GitHub release notes."
+msgstr "リリースノートを添えた注釈付きタグを作成します。対象コミットが `main` と `origin/main` に一致することを確認し、リリース手順のアトミックなプッシュを使用します。Release ワークフローは検証と CI 確認後に JetBrains Marketplace に送信します。公開状況を別途確認し、GitHub のリリースノートを更新します。"
 
 #: ../../dev/ci-cd.md:96
 msgid "Documentation Workflow (`docs.yml`)"
