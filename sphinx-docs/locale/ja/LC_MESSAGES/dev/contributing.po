@@ -116,8 +116,8 @@ msgid "Set up your [development environment](setup.md)"
 msgstr "[開発環境](setup.md)をセットアップします"
 
 #: ../../dev/contributing.md:28
-msgid "Create a feature branch:"
-msgstr "フィーチャーブランチを作成します:"
+msgid "Choose a milestone and link your issue. Record verifiable conditions under `## DoD` in the issue body, then create a dedicated worktree and an issue-numbered branch from the latest upstream base."
+msgstr "マイルストーンを選び、Issue を紐付けます。Issue 本文の `## DoD` に検証可能な条件を記載し、最新の取り込み先から専用の worktree と Issue 番号付きブランチを作成します。"
 
 #: ../../dev/contributing.md:33
 msgid "Development Workflow"
@@ -509,8 +509,8 @@ msgid "Check code coverage for new code:"
 msgstr "新しいコードのカバレッジを確認します:"
 
 #: ../../dev/contributing.md:162
-msgid "Push your branch and create a Pull Request"
-msgstr "ブランチをプッシュして Pull Request を作成します"
+msgid "Before opening a PR or draft, follow the independent GPT-6.2-Sol review procedure in `AGENTS.md`. Verify fixes and repeat the review if either SHA or the DoD changes."
+msgstr "draft を含む PR 作成前に `AGENTS.md` に従い、独立した GPT-6.2-Sol のレビューを受けます。修正を検証し、いずれかの SHA または DoD が変わった場合は再レビューを受けます。"
 
 #: ../../dev/contributing.md:164
 msgid "PR Guidelines"
@@ -529,8 +529,8 @@ msgid "Include screenshots for UI changes"
 msgstr "UI の変更にはスクリーンショットを含めてください"
 
 #: ../../dev/contributing.md:169
-msgid "Reference related issues if applicable"
-msgstr "該当する場合は関連する Issue を参照してください"
+msgid "Include the reviewed base and head SHAs, verdict, fixes and verification results. Use `Closes #123` for completed work and `Refs #123` for a partial change."
+msgstr "レビューした base と head の SHA、判定、修正と検証結果を記載します。完了時は `Closes #123`、一部の作業には `Refs #123` を使います。"
 
 #: ../../dev/contributing.md:171
 msgid "Questions?"

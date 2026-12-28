@@ -35,7 +35,7 @@
 **原則:**
 - 1つのコミットには1つの論理的な変更のみを含める
 - 機能の実装コード + 対応するテスト + plugin.xml 登録は同一コミットに含めてよい
-- ドキュメント更新（CLAUDE.md, README.md, docs/ 等）は、該当機能のコミットに含めるか、全機能実装後に1つのドキュメント更新コミットとしてまとめる
+- ドキュメント更新（AGENTS.md, README.md, docs/ 等）は、該当機能のコミットに含めるか、全機能実装後に1つのドキュメント更新コミットとしてまとめる
 - Issue の DoD チェックボックスはコミットごとに更新すること
 - 独立した機能はそれぞれ個別のコミットにすること（例: 13個の新機能なら13個のコミット）
 
@@ -55,38 +55,15 @@
 
 ## ブランチ運用ルール
 
-**以下は強制的な行動指示であり、例外なく従うこと。**
-
-コードの変更を伴う作業は **`main` から新しいブランチを作成して行うこと**。
-
-**手順:**
-1. `main` ブランチから作業用ブランチを作成する（ブランチ命名規則に従う）
-2. 作業用ブランチで実装・コミットを行う
-3. 完了後、Issue の DoD 項目（マージ確認項目を除く）がすべて `[x]` になっていることを確認する
-4. ユーザーに `main` へのマージ可否を確認する
-5. 承認後、`main` にマージしてブランチを削除する
-
-**重要:** マージ承認後、Issue の DoD の「マージ確認済み」を `[x]` に更新してからマージすること。
-
-```bash
-# ブランチ作成
-git checkout main
-git checkout -b feature/<機能名>
-```
-
-実装・コミット後のマージ手順（worktree フロー・通常の feature ブランチフロー共通）は → `.claude/rules/issue-workflow.md` の「worktree マージ・クリーンアップ手順」を参照。
-
-**例外:** `main` への直接コミットを許可するケースは → `.claude/rules/definition-of-done.md` の「例外（フェーズ横断の免除マトリクス）」の「main 直接コミット可」列を参照すること。
+Milestone と Issue 本文の DoD を確認してから、最新の取り込み先を起点に Issue 番号付きブランチを作る。既定ブランチへの直接コミットは禁止。PR 作成前の独立レビューは `AGENTS.md`、マージと後片付けは `.claude/rules/issue-workflow.md` に従う。
 
 ## ブランチ命名規則
 
 | プレフィックス | 用途 | 例 |
 |--------------|------|-----|
-| `feature/` | 新機能追加 | `feature/jsx-highlighting` |
-| `fix/` | バグ修正 | `fix/lexer-state-reset` |
-| `refactor/` | リファクタリング | `refactor/token-types` |
-| `docs/` | ドキュメント更新 | `docs/update-architecture` |
-| `test/` | テスト追加・修正 | `test/lexer-edge-cases` |
-| `chore/` | 設定・依存関係等 | `chore/update-dependencies` |
-
-> 注: `EnterWorktree` ツールが自動生成する `worktree-<機能名>` ブランチは、上記命名プレフィックス規則の例外として扱う。
+| `feature/` | 新機能追加 | `feature/123-jsx-highlighting` |
+| `fix/` | バグ修正 | `fix/123-lexer-state-reset` |
+| `refactor/` | リファクタリング | `refactor/123-token-types` |
+| `docs/` | ドキュメント更新 | `docs/123-update-architecture` |
+| `test/` | テスト追加・修正 | `test/123-lexer-edge-cases` |
+| `chore/` | 設定・依存関係等 | `chore/123-update-dependencies` |

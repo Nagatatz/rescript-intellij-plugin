@@ -531,8 +531,8 @@ msgid "`./gradlew test koverXmlReport koverHtmlReport`"
 msgstr "`./gradlew test koverXmlReport koverHtmlReport`"
 
 #: ../../dev/testing.md:272
-msgid "Coverage is reported on PRs via the Kover report action"
-msgstr "Kover レポートアクションを通じて PR でカバレッジが報告されます"
+msgid "The job summary and artifacts include coverage for fork PRs. Same-repository PRs also receive a Managed coverage comment."
+msgstr "フォークからの PR でもジョブサマリーと成果物でカバレッジを確認できます。同一リポジトリの PR には Managed カバレッジのコメントも投稿されます。"
 
 #: ../../dev/testing.md:273
 msgid "Test results are uploaded as artifacts"

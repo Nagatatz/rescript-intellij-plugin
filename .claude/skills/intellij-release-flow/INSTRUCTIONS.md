@@ -18,6 +18,8 @@
 
 ## ワークフロー
 
+Milestone と Issue 本文の DoD を確認し、最新の `origin/main` からリリース用の番号付きブランチを作成する。
+
 ### 1. チェンジログ入力の収集
 
 ```bash
@@ -90,6 +92,8 @@ git commit -m "⬆ Bump version to X.Y.Z"
 
 コミット絵文字は `⬆`（memory のユーザー設定に従う）であり、`🔧` ではない。
 
+`AGENTS.md` に従って独立レビューと PR を経てマージし、最新の `main` に同期する。対象 SHA の CI 成功とリリース内容を確認する。
+
 ### 7. アノテーション付きタグの作成
 
 タグメッセージがリリースの解説本体となる。Step 1 で分類したチェンジログを含めること。**軽量タグではなく必ずアノテーション付き**。
@@ -107,13 +111,19 @@ EOF
 )"
 ```
 
-### 8. コミットとタグを同時プッシュ
+### 8. main とタグの一括プッシュ
 
 ```bash
-git push origin main vX.Y.Z
+set -e
+git fetch origin main
+test "$(git rev-parse main)" = "$(git rev-parse origin/main)"
+test "$(git rev-parse 'vX.Y.Z^{commit}')" = "$(git rev-parse main)"
+git push --atomic origin main vX.Y.Z
 ```
 
-アトミックなプッシュが必須。コミットなしでタグだけプッシュしてはならない（Marketplace publish が失敗する）。逆にタグなしでコミットだけプッシュしてもならない（release ワークフローがスキップされる）。
+`vX.Y.Z` は実際のバージョンに置き換える。PR 統合済みのため通常は `main` が同期済みでタグだけが新設される。Release は同じ SHA に対する `main` の push CI を確認する。同期に失敗した場合や SHA が異なる場合は公開を止める。
+
+リモートの `main` が進んでいたら停止し、差分と CI を再確認する。
 
 ### 9. GitHub Release のノートを書き換える
 
@@ -149,7 +159,7 @@ EOF
 
 - `plugin.xml` の `<change-notes>` が未更新 → Marketplace 版の Changelog が永久に空欄になる。タグを破棄して修正し再タグ
 - 軽量タグ (`git tag vX.Y.Z` を `-a` なしで作成) を作った → ローカル・リモート両方で削除し `-a` 付きで作り直す
-- タグだけプッシュしコミットが未プッシュ → 直ちに `git push origin main` を実行。再試行で Marketplace publish が成功する
+- タグの対象が `main` に未統合 → 公開を停止し、PR のマージ状況と対象 SHA の CI を確認する
 - Kover `minValue` を下げてしまった → revert してテストを追加し再リリース
 
 ## 参考
