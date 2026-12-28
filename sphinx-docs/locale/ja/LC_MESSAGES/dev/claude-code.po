@@ -207,40 +207,8 @@ msgid "Run code review on uncommitted changes"
 msgstr "未コミットの変更に対してコードレビューを実行する"
 
 #: ../../dev/claude-code.md
-msgid "Git Workflow"
-msgstr "Git Workflow"
-
-#: ../../dev/claude-code.md
-msgid "`/git-workflow branch`"
-msgstr "`/git-workflow branch`"
-
-#: ../../dev/claude-code.md
-msgid "Create branch following naming conventions"
-msgstr "命名規則に従ってブランチを作成する"
-
-#: ../../dev/claude-code.md
-msgid "`/git-workflow commit`"
-msgstr "`/git-workflow commit`"
-
-#: ../../dev/claude-code.md
-msgid "Auto-detect emoji prefix and generate commit message"
-msgstr "絵文字プレフィックスを自動検出しコミットメッセージを生成する"
-
-#: ../../dev/claude-code.md
-msgid "`/git-workflow pr`"
-msgstr "`/git-workflow pr`"
-
-#: ../../dev/claude-code.md
-msgid "Create PR with title, summary, and test plan"
-msgstr "タイトル、概要、テスト計画付きの PR を作成する"
-
-#: ../../dev/claude-code.md
-msgid "`/git-workflow status`"
-msgstr "`/git-workflow status`"
-
-#: ../../dev/claude-code.md
-msgid "Show branch state and convention reminder"
-msgstr "ブランチの状態と規約のリマインダーを表示する"
+msgid "For branch naming and PR review, follow `AGENTS.md` and `.claude/rules/git-conventions.md`."
+msgstr "ブランチ名と PR レビューは `AGENTS.md` と `.claude/rules/git-conventions.md` に従います。"
 
 #: ../../dev/claude-code.md:87
 msgid "Code Quality Skills"
@@ -273,18 +241,6 @@ msgid ""
 "Validate code on 5 criteria (spec compliance, code quality, test "
 "coverage, security, performance)"
 msgstr "5つの基準（仕様準拠、コード品質、テストカバレッジ、セキュリティ、パフォーマンス）でコードを検証する"
-
-#: ../../dev/claude-code.md
-msgid "Development Guidelines"
-msgstr "Development Guidelines"
-
-#: ../../dev/claude-code.md
-msgid "`/development-guidelines`"
-msgstr "`/development-guidelines`"
-
-#: ../../dev/claude-code.md
-msgid "Check or create coding guidelines"
-msgstr "コーディングガイドラインの確認または作成"
 
 #: ../../dev/claude-code.md:95
 msgid "Project Setup Skills"

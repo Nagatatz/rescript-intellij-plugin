@@ -34,10 +34,8 @@ All configuration lives in the `.claude/` directory at the project root.
 │   ├── catchup/          # /catchup — restore session state
 │   ├── review/           # /review — code review
 │   ├── review-docs/      # /review-docs — document quality review
-│   ├── git-workflow/     # /git-workflow — branch/commit/PR automation
 │   ├── add-feature/      # /add-feature — full feature implementation
 │   ├── add-rule/         # /add-rule — add new rules
-│   ├── development-guidelines/  # /development-guidelines
 │   ├── implementation-validator/  # /implementation-validator
 │   └── prd-writing/      # /prd-writing — PRD creation
 ├── commands/             # Multi-step command workflows
@@ -79,10 +77,8 @@ Skills are slash-command workflows invoked with `/<skill-name>`. Each skill has 
 |-------|---------|-------------|
 | Catchup | `/catchup` | Restore session state after `/clear` or context compaction |
 | Review | `/review` | Run code review on uncommitted changes |
-| Git Workflow | `/git-workflow branch` | Create branch following naming conventions |
-| | `/git-workflow commit` | Auto-detect emoji prefix and generate commit message |
-| | `/git-workflow pr` | Create PR with title, summary, and test plan |
-| | `/git-workflow status` | Show branch state and convention reminder |
+
+For branch naming and PR review, follow `AGENTS.md` and `.claude/rules/git-conventions.md`.
 
 ### Code Quality Skills
 
@@ -90,7 +86,6 @@ Skills are slash-command workflows invoked with `/<skill-name>`. Each skill has 
 |-------|---------|-------------|
 | Review Docs | `/review-docs` | Evaluate documents on 5 criteria (completeness, clarity, consistency, implementability, measurability) |
 | Implementation Validator | `/implementation-validator` | Validate code on 5 criteria (spec compliance, code quality, test coverage, security, performance) |
-| Development Guidelines | `/development-guidelines` | Check or create coding guidelines |
 
 ### Project Setup Skills
 
