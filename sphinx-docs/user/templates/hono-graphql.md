@@ -37,6 +37,7 @@ my-project/
 ├── README.md                    # Try It / Schema / Database / Project Layout
 ├── LICENSE                      # MIT, holder = project name
 ├── .env.example                 # documents DATABASE_URL
+├── .graphqlrc.yml               # schema path, SDL loader and Markdown output
 ├── .nvmrc                       # Node 24
 ├── .gitignore                   # node_modules, data/, docs/schema/, drizzle/, .env
 ├── .editorconfig                # 2-space indent, LF line endings
@@ -68,6 +69,7 @@ my-project/
 | `drizzle-orm` | Type-safe SQL builder | `TemplateVersions.DRIZZLE_ORM` |
 | `zod` *or* `sury` | Mutation input validation (chosen in the wizard) | `TemplateVersions.ZOD` / `SURY` |
 | `drizzle-kit` *(dev)* | Migration generator/runner | `TemplateVersions.DRIZZLE_KIT` |
+| `@graphql-tools/graphql-file-loader` *(dev)* | Reads `src/schema.graphql` using `.graphqlrc.yml` | `TemplateVersions.GRAPHQL_FILE_LOADER` |
 | `@graphql-markdown/cli` *(dev)* | Renders SDL to Markdown for `pnpm docs:graphql` | `TemplateVersions.GRAPHQL_MARKDOWN` |
 | `vitest` *(dev)* | Smoke test runner | `TemplateVersions.VITEST` |
 | `@vitest/coverage-v8` *(dev)* | Coverage provider for `test:coverage` | `TemplateVersions.VITEST_COVERAGE_V8` |

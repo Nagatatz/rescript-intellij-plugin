@@ -680,3 +680,15 @@ msgid ""
 "**Generated artifacts are gitignored:** `data/`, `drizzle/` (migration "
 "SQL), `docs/schema/`, and `.env`."
 msgstr "**生成物は gitignore 済み:** `data/`、`drizzle/` (マイグレーション SQL)、`docs/schema/`、`.env`。"
+
+#: ../../user/templates/hono-graphql.md:72
+msgid "`@graphql-tools/graphql-file-loader` *(dev)*"
+msgstr "`@graphql-tools/graphql-file-loader` *(開発用)*"
+
+#: ../../user/templates/hono-graphql.md:72
+msgid "Reads `src/schema.graphql` using `.graphqlrc.yml`"
+msgstr "`.graphqlrc.yml` の設定に従って `src/schema.graphql` を読み込む"
+
+#: ../../user/templates/hono-graphql.md:72
+msgid "`TemplateVersions.GRAPHQL_FILE_LOADER`"
+msgstr "`TemplateVersions.GRAPHQL_FILE_LOADER`"
