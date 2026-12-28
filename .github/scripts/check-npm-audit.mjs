@@ -34,6 +34,45 @@ export function advisoryId(via) {
   return via.source !== undefined ? `npm-${via.source}` : `unknown-${via.name}`;
 }
 
+// npm can report a vulnerability via another package, including cycles.
+// Each package must ultimately lead to a real advisory of sufficient severity.
+function validateReport({ vulnerabilities, metadata }, exitCode) {
+  const invalid = () => { throw new Error("npm audit returned an invalid report"); };
+  const counts = Object.fromEntries(SEVERITY_ORDER.map((s) => [s, 0]));
+  for (const [name, vuln] of Object.entries(vulnerabilities)) {
+    if (!name.trim() || vuln?.name !== name || !SEVERITY_ORDER.includes(vuln.severity) ||
+        !Array.isArray(vuln.via) || !vuln.via.length) invalid();
+    counts[vuln.severity]++;
+    for (const via of vuln.via) {
+      if (typeof via === "string") {
+        if (!Object.hasOwn(vulnerabilities, via)) invalid();
+      } else if (!via || typeof via.name !== "string" || !via.name.trim() ||
+          !SEVERITY_ORDER.includes(via.severity) ||
+          (via.url !== undefined && typeof via.url !== "string") ||
+          (!Number.isInteger(via.source) && !advisoryId(via).startsWith("GHSA-"))) invalid();
+    }
+  }
+  if (exitCode !== undefined || metadata !== undefined) {
+    const totals = metadata?.vulnerabilities;
+    if (totals?.total !== Object.keys(vulnerabilities).length ||
+        SEVERITY_ORDER.some((s) => totals[s] !== counts[s]) ||
+        (exitCode === 1 && totals.total === 0)) invalid();
+  }
+  for (const [name, vuln] of Object.entries(vulnerabilities)) {
+    const paths = new Set([name]);
+    const rank = SEVERITY_ORDER.indexOf(vuln.severity);
+    let explained = false;
+    for (const current of paths) {
+      for (const via of vulnerabilities[current].via) {
+        if (typeof via === "string") paths.add(via);
+        else if (SEVERITY_ORDER.indexOf(via.severity) >= rank) explained = true;
+      }
+      if (explained) break;
+    }
+    if (!explained) invalid();
+  }
+}
+
 /**
  * Pure decision function — no I/O, so the fixtures in __tests__ can drive it.
  *
@@ -41,26 +80,35 @@ export function advisoryId(via) {
  * @param allowlist parsed allowlist file ({ allow: [...] })
  * @param options.severityThreshold lowest severity that blocks
  * @param options.today ISO date used to evaluate `expires`
+ * @param options.exitCode npm process status, requires complete metadata when provided
  * @returns blocking / allowed / expired / stale advisory lists
  */
-export function evaluate(auditJson, allowlist, { severityThreshold = "high", today } = {}) {
+export function evaluate(auditJson, allowlist, { severityThreshold = "high", today, exitCode } = {}) {
   // npm can return a JSON error object on registry or authentication errors.
   // An absent vulnerability report must never authorize a release.
   if (auditJson?.error || !auditJson?.vulnerabilities ||
       typeof auditJson.vulnerabilities !== "object" || Array.isArray(auditJson.vulnerabilities)) {
     throw new Error("npm audit returned an invalid report");
   }
+  validateReport(auditJson, exitCode);
   const minRank = SEVERITY_ORDER.indexOf(severityThreshold);
   if (minRank < 0) throw new Error(`unknown severity: ${severityThreshold}`);
 
   const allowById = new Map();
-  for (const entry of allowlist?.allow ?? []) allowById.set(entry.id, entry);
+  for (const entry of allowlist?.allow ?? []) {
+    for (const field of ["id", "package", "owner", "reason", "url", "reviewed", "expires"]) {
+      if (typeof entry?.[field] !== "string" || !entry[field].trim()) {
+        throw new Error(`invalid allowlist entry: missing ${field}`);
+      }
+    }
+    allowById.set(entry.id, entry);
+  }
 
   // One advisory can surface under many packages; collapse to a unique set so
   // the report counts problems, not dependency paths.
   const found = new Map();
   for (const vuln of Object.values(auditJson.vulnerabilities)) {
-    for (const via of vuln.via ?? []) {
+    for (const via of vuln.via) {
       if (typeof via !== "object") continue; // string entries just name a parent package
       if (SEVERITY_ORDER.indexOf(via.severity) < minRank) continue;
       const id = advisoryId(via);
@@ -74,7 +122,7 @@ export function evaluate(auditJson, allowlist, { severityThreshold = "high", tod
   const allowed = [];
   for (const advisory of found.values()) {
     const entry = allowById.get(advisory.id);
-    if (entry) allowed.push({ ...advisory, entry });
+    if (entry && entry.package === advisory.name) allowed.push({ ...advisory, entry });
     else blocking.push(advisory);
   }
 
@@ -111,7 +159,7 @@ function report(result, severity) {
     push(`### Allowed advisories (${result.allowed.length})`);
     for (const a of result.allowed) {
       push(`- \`${a.id}\` **${a.name}** (${a.severity}) — ${a.entry.reason}`);
-      push(`  - reviewed ${a.entry.reviewed}, expires ${a.entry.expires}`);
+      push(`  - owner ${a.entry.owner}, reviewed ${a.entry.reviewed}, expires ${a.entry.expires}`);
     }
   }
   for (const e of result.expired) {
@@ -152,6 +200,7 @@ function main() {
   // surface. CI runs on Linux and takes the plain execFile path.
   const isWindows = process.platform === "win32";
   let raw;
+  let exitCode = 0;
   try {
     raw = execFileSync(isWindows ? "npm.cmd" : "npm", ["audit", "--json"], {
       encoding: "utf8",
@@ -160,6 +209,7 @@ function main() {
     });
   } catch (e) {
     if (e.status !== 1) throw new Error("npm audit did not complete successfully");
+    exitCode = e.status;
     raw = e.stdout;
     if (!raw) {
       console.error(`npm audit produced no output: ${e.message}`);
@@ -169,6 +219,7 @@ function main() {
 
   const result = evaluate(JSON.parse(raw), allowlist, {
     severityThreshold: args.severity,
+    exitCode,
     today: new Date().toISOString().slice(0, 10),
   });
 

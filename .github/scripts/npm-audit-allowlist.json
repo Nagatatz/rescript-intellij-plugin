@@ -1,4 +1,4 @@
 {
-  "note": "Advisories that check-npm-audit.mjs must not fail on. Only add an entry when NO published version resolves the advisory — if a newer pin fixes it, raise the pin in TemplateVersions.kt instead. Entries are keyed by GHSA id, never by package name, so a future unrelated vulnerability in the same package still fails the gate. Every entry needs a reason, a url, a reviewed date, and an expires date; expiry is reported as a warning, not a failure.",
+  "note": "Advisories that check-npm-audit.mjs must not fail on. Only add an entry when NO published version resolves the advisory — if a newer pin fixes it, raise the pin in TemplateVersions.kt instead. Entries are keyed by GHSA id, never by package name, so a future unrelated vulnerability in the same package still fails the gate. Every entry needs an owner, a reason, a url, a reviewed date, and an expires date; expiry is reported as a warning, not a failure.",
   "allow": []
 }

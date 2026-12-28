@@ -51,6 +51,8 @@ class TemplateIntegrationTest {
                     "--json",
                     "@graphql-tools/utils",
                     "domutils",
+                    "node-forge",
+                    "braces",
                     "ws",
                     "zod",
                     "react-native",

@@ -16,8 +16,17 @@ test("the audit includes distinct Expo and bare React Native trees and the Astro
   for (const version of Object.values(dependencies)) {
     if (version.startsWith("npm:react-native@")) reactNative.add(version.slice("npm:react-native@".length));
   }
-  assert.deepEqual(reactNative, new Set(["^0.85.3", "0.88.2"]));
-  assert.equal(overrides.domutils, "4.1.2");
+  const source = new URL(
+    "../../../src/main/kotlin/com/rescript/plugin/wizard/templates/TemplateVersions.kt",
+    import.meta.url,
+  );
+  const pins = Object.fromEntries(Array.from(
+    readFileSync(source, "utf8").matchAll(/val (\w+) = "([^"]+)"/g),
+    ([, name, value]) => [name, value],
+  ));
+  assert.ok(pins.REACT_NATIVE && pins.EXPO_REACT_NATIVE && pins.ASTRO_DOMUTILS);
+  assert.deepEqual(reactNative, new Set([pins.REACT_NATIVE, pins.EXPO_REACT_NATIVE]));
+  assert.equal(overrides.domutils, pins.ASTRO_DOMUTILS);
   assert.equal(dependencies.domutils, undefined);
   assert.ok(dependencies["@graphql-tools/graphql-file-loader"]);
 });

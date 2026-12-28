@@ -35,7 +35,8 @@ const allow = (id, extra = {}) => ({
   allow: [
     {
       id,
-      package: "pkg",
+      package: "image-size",
+      owner: "maintainer",
       reason: "documented",
       url: `https://github.com/advisories/${id}`,
       reviewed: "2026-01-01",
@@ -110,10 +111,38 @@ test("the same advisory reached through several packages is counted once", () =>
   assert.equal(result.blocking.length, 1);
 });
 
-test("string entries in `via` name a parent package and are ignored", () => {
-  const json = { vulnerabilities: { metro: { name: "metro", severity: "high", via: ["image-size"] } } };
-  const result = evaluate(json, { allow: [] }, { today: TODAY });
-  assert.equal(result.blocking.length, 0);
+test("indirect vulnerabilities must resolve to a real advisory, even in a cycle", () => {
+  const json = auditJson([{ name: "image-size", severity: "high" }]);
+  json.vulnerabilities.metro = { name: "metro", severity: "high", via: ["image-size"] };
+  json.vulnerabilities["image-size"].via.push("metro");
+  assert.equal(evaluate(json, { allow: [] }).blocking.length, 1);
+  json.vulnerabilities.metro.severity = "critical";
+  assert.throws(() => evaluate(json, {}), /invalid report/);
+  json.vulnerabilities["image-size"].via.shift();
+  assert.throws(() => evaluate(json, {}), /invalid report/);
+});
+
+test("malformed or incomplete vulnerability records cannot pass the gate", () => {
+  const row = { name: "foo", severity: "high" };
+  for (const via of [undefined, null, [], "foo", ["missing"], [null], [{}], [row],
+    [{ ...row, source: 1, severity: "unknown" }], [{ source: 1, severity: "high" }]]) {
+    assert.throws(() => evaluate({ vulnerabilities: { foo: { ...row, via } } }, {}), /invalid report/);
+  }
+  const clean = auditJson([]);
+  const totals = { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 };
+  assert.throws(() => evaluate(clean, {}, { exitCode: 0 }), /invalid report/);
+  clean.metadata = { vulnerabilities: totals };
+  assert.throws(() => evaluate(clean, {}, { exitCode: 1 }), /invalid report/);
+  assert.deepEqual(evaluate(clean, {}, { exitCode: 0 }).blocking, []);
+  totals.high = 1;
+  assert.throws(() => evaluate(clean, {}, { exitCode: 0 }), /invalid report/);
+});
+
+test("an exception needs an owner and cannot mask another package", () => {
+  const id = "GHSA-aaaa-bbbb-cccc";
+  const json = auditJson([{ name: "sharp", severity: "high", url: `https://github.com/advisories/${id}` }]);
+  assert.throws(() => evaluate(json, allow(id, { owner: " " })), /missing owner/);
+  assert.equal(evaluate(json, allow(id)).blocking.length, 1);
 });
 
 test("advisoryId falls back to the numeric source when the url has no GHSA id", () => {
