@@ -4,12 +4,14 @@ import com.intellij.codeInsight.template.impl.LiveTemplateCompletionContributor
 import com.intellij.openapi.project.Project
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.rescript.plugin.IntelliJPlatformExtension
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 
+/** Exercises actual Tab expansion and completion in a ReScript editor. */
 @ExtendWith(IntelliJPlatformExtension::class)
 class RescriptPostfixTemplateIntegrationTest {
     @Suppress("unused")
@@ -109,6 +111,25 @@ class RescriptPostfixTemplateIntegrationTest {
             "let x = items->Array.map(f).log<caret>",
             "let x = Console.log(items->Array.map(f))<caret>",
         )
+    }
+
+    @Test
+    fun `expands nested calls and indices without changing adjacent declarations`() {
+        expandByTab(
+            "let a = Obj.field\nlet x = foo(arr[bar(0)]).log<caret>\nlet b = 2",
+            "let a = Obj.field\nlet x = Console.log(foo(arr[bar(0)]))<caret>\nlet b = 2",
+        )
+    }
+
+    @Test
+    fun `leaves malformed chains and unbalanced expressions intact`() {
+        for (source in listOf("let a = (foo\nlet b = bar)", "let x = foo([x)]", "let x = .foo", "let x = ->foo")) {
+            val before = "$source.log"
+            myFixture.configureByText("Demo.res", "$before<caret>")
+            myFixture.type("\t")
+            // The ordinary Tab handler may add trailing whitespace.
+            assertEquals(before, myFixture.editor.document.text.trimEnd(), source)
+        }
     }
 
     @Test

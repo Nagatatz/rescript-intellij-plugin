@@ -214,13 +214,14 @@ internal fun findExpressionRange(context: PsiElement): TextRange? {
         val prev = prevNonWhitespaceLeaf(startLeaf) ?: break
         val prevType = prev.node?.elementType ?: break
         if (prevType !in CHAIN_TOKENS) break
-        val beforeChain = prevNonWhitespaceLeaf(prev) ?: break
-        startLeaf = consumeSegment(beforeChain) ?: break
+        val beforeChain = prevNonWhitespaceLeaf(prev) ?: return null
+        startLeaf = consumeSegment(beforeChain) ?: return null
     }
 
     return TextRange(startLeaf.textRange.startOffset, endOffset)
 }
 
+/** Includes the receiver when a suffix is a call or an indexed access. */
 private fun consumeSegment(endLeaf: PsiElement): PsiElement? {
     var current = endLeaf
     while (true) {
@@ -229,7 +230,7 @@ private fun consumeSegment(endLeaf: PsiElement): PsiElement? {
             return current
         }
         val openType = CLOSING_TO_OPENING[type] ?: return null
-        val openLeaf = findMatchingOpen(current, type, openType) ?: return null
+        val openLeaf = findMatchingOpen(current, openType) ?: return null
         if (type == RescriptTokenTypes.RPAREN || type == RescriptTokenTypes.RBRACKET) {
             val prev = prevNonWhitespaceLeaf(openLeaf)
             if (prev != null && prev.node?.elementType in CALLABLE_BEFORE_DELIM) {
@@ -241,20 +242,30 @@ private fun consumeSegment(endLeaf: PsiElement): PsiElement? {
     }
 }
 
+/**
+ * Tracks nested delimiter types while scanning backward. Refuse ambiguous ranges
+ * in incomplete code so an expansion cannot swallow another declaration.
+ *
+ * @param closeLeaf last leaf of a call, index or delimited expression
+ * @param openType opening token expected for [closeLeaf]
+ * @return the matching opening leaf or null on malformed input
+ */
 private fun findMatchingOpen(
     closeLeaf: PsiElement,
-    closeType: IElementType,
     openType: IElementType,
 ): PsiElement? {
-    var depth = 1
+    val expected = ArrayDeque<IElementType>()
+    expected.addLast(openType)
     var leaf = PsiTreeUtil.prevLeaf(closeLeaf, true)
     while (leaf != null) {
-        val leafType = leaf.node?.elementType
-        if (leafType == closeType) {
-            depth++
-        } else if (leafType == openType) {
-            depth--
-            if (depth == 0) return leaf
+        val type = leaf.node?.elementType ?: return null
+        if (RescriptTokenTypes.TOP_LEVEL_KEYWORDS.contains(type)) return null
+        val opening = CLOSING_TO_OPENING[type]
+        if (opening != null) {
+            expected.addLast(opening)
+        } else if (type in CLOSING_TO_OPENING.values) {
+            if (type != expected.removeLast()) return null
+            if (expected.isEmpty()) return leaf
         }
         leaf = PsiTreeUtil.prevLeaf(leaf, true)
     }
