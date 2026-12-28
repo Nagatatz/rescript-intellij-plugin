@@ -105,6 +105,7 @@ jobs:
         run: |
           mkdir -p _build/site/api
           cp -r ../build/dokka/html/* _build/site/api/
+          test -s _build/site/api/index.html
 
       - name: Upload Pages artifact
         if: github.event_name == 'push'

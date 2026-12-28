@@ -397,10 +397,8 @@ msgid ""
 msgstr "`make build-all` を実行し、両言語バージョンをビルドして Pagefind 検索を統合したサイトを構成します"
 
 #: ../../dev/ci-cd.md:118
-msgid ""
-"On PRs: runs link checking (`make linkcheck`) and reports results to the "
-"Job Summary"
-msgstr "PR 時: リンクチェック (`make linkcheck`) を実行し、結果を Job Summary に報告します"
+msgid "Runs `make linkcheck` on every documentation build, including manual runs, and reports the results in the job summary"
+msgstr "手動実行を含むすべての文書ビルドで `make linkcheck` を実行し、結果をジョブサマリーに出力します"
 
 #: ../../dev/ci-cd.md:119
 msgid "On push: uploads the built site as a GitHub Pages artifact"
@@ -534,9 +532,9 @@ msgstr "**Sphinx ビルドの失敗**"
 #: ../../dev/ci-cd.md:183
 msgid ""
 "Run `uv sync` in `sphinx-docs/` to install dependencies. Ensure Python "
-"3.12+ is available."
+"3.13+ is available."
 msgstr ""
-"`sphinx-docs/` ディレクトリで `uv sync` を実行して依存関係をインストールしてください。Python 3.12 "
+"`sphinx-docs/` ディレクトリで `uv sync` を実行して依存関係をインストールしてください。Python 3.13 "
 "以上が利用可能であることを確認してください。"
 
 #: ../../dev/ci-cd.md:185
@@ -544,12 +542,8 @@ msgid "**Link check failures on PR**"
 msgstr "**PR でのリンクチェック失敗**"
 
 #: ../../dev/ci-cd.md:186
-msgid ""
-"Link checking is non-blocking (`continue-on-error: true`). Review the Job"
-" Summary for broken links and fix them if they point to project pages."
-msgstr ""
-"リンクチェックは非ブロッキングです（`continue-on-error: true`）。Job Summary "
-"で壊れたリンクを確認し、プロジェクトページへのリンクであれば修正してください。"
+msgid "Broken links fail the documentation build. Open the job summary, fix the affected URLs and run `make linkcheck` again."
+msgstr "リンク切れがあると文書ビルドが失敗します。ジョブサマリーで対象の URL を確認し、修正後に `make linkcheck` を再実行してください。"
 
 #: ../../dev/ci-cd.md:188
 msgid "Secrets"
