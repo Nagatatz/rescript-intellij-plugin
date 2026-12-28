@@ -195,7 +195,6 @@ com.rescript.plugin.lsp.RescriptDumpLspStateAction	ide-service	Live LSP/session 
 com.rescript.plugin.lsp.RescriptExpressionTypeProvider	ide-service	Live LSP/session adapter; helper logic remains separately managed
 com.rescript.plugin.lsp.RescriptLanguageServer	ide-service	Live LSP/session adapter; helper logic remains separately managed
 com.rescript.plugin.lsp.RescriptLsp4jClient	ide-service	Live LSP/session adapter; helper logic remains separately managed
-com.rescript.plugin.lsp.RescriptLspDetector	ide-service	Live LSP/session adapter; helper logic remains separately managed
 com.rescript.plugin.lsp.RescriptLspInstaller	ide-service	Live LSP/session adapter; helper logic remains separately managed
 com.rescript.plugin.lsp.RescriptLspServerDescriptor	ide-service	Live LSP/session adapter; helper logic remains separately managed
 com.rescript.plugin.lsp.RescriptLspServerSupportProvider	ide-service	Live LSP/session adapter; helper logic remains separately managed
