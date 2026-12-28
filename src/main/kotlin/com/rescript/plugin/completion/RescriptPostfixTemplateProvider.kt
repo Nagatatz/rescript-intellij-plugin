@@ -304,7 +304,8 @@ private fun continuesReceiver(
     val indent = start - newline - 1
     val previousIndent = first - previousLine
     if (indent > previousIndent) return true
-    return indent == previousIndent && (text[first] == '.' || text.startsWith("->", first) || text.startsWith("|>", first))
+    val previousOperator = text[first] == '.' || text.startsWith("->", first) || text.startsWith("|>", first)
+    return indent == previousIndent && previousOperator
 }
 
 /** Distinguishes an empty call such as f() from a missing receiver before a member key. */

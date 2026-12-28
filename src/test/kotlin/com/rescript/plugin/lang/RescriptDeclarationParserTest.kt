@@ -81,6 +81,20 @@ class RescriptDeclarationParserTest {
     }
 
     @Test
+    fun testMultilineEscapedNameDoesNotHideFollowingDeclaration() {
+        val code =
+            """
+            let \"a
+            b" = 1
+            let next = 2
+            """.trimIndent()
+        val file = parsingHelper.parseCode(code)
+        assertTrue(parsingHelper.findErrors(file).isNotEmpty())
+        val lets = parsingHelper.findElements(file, RescriptElementTypes.LET_DECLARATION)
+        assertEquals("next", RescriptPsiUtils.extractName(lets.last().psi))
+    }
+
+    @Test
     fun testExternalAndTypeWithEscapedIdentifier() {
         val code =
             """
