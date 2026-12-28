@@ -300,7 +300,7 @@ src/uiTest/kotlin/com/rescript/plugin/uitest/
 The CI pipeline runs tests automatically on every push and PR:
 
 1. `./gradlew test koverXmlReport koverHtmlReport`
-2. Coverage is reported on PRs via the Kover report action
+2. The job summary and artifacts include coverage for fork PRs. Same-repository PRs also receive a Managed coverage comment.
 3. Test results are uploaded as artifacts
 
 ## IDE-backed CLI regression tests

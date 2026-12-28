@@ -238,12 +238,8 @@ msgid "**PR-specific features:**"
 msgstr "**PR 固有の機能:**"
 
 #: ../../dev/ci-cd.md:59
-msgid ""
-"Code coverage is reported as a PR comment via [kover-"
-"report](https://github.com/mi-kas/kover-report)"
-msgstr ""
-"コードカバレッジが [kover-report](https://github.com/mi-kas/kover-report) を通じて PR "
-"コメントとして報告されます"
+msgid "On same-repository PRs, [kover-report](https://github.com/mi-kas/kover-report) posts Managed coverage as a comment. Fork PRs use the job summary and coverage-report artifact."
+msgstr "同一リポジトリの PR では [kover-report](https://github.com/mi-kas/kover-report) が Managed カバレッジをコメントします。フォークからの PR ではジョブサマリーと coverage-report 成果物を参照してください。"
 
 #: ../../dev/ci-cd.md:60
 msgid "Gradle caching is read-only on PRs (writable only on `main` pushes)"
@@ -524,13 +520,8 @@ msgid "**Coverage not appearing on PR**"
 msgstr "**PR にカバレッジが表示されない**"
 
 #: ../../dev/ci-cd.md:178
-msgid ""
-"The `kover-report` action requires the XML report at "
-"`build/reports/kover/report.xml`. Verify this file exists after running "
-"tests."
-msgstr ""
-"`kover-report` アクションは `build/reports/kover/report.xml` の XML "
-"レポートを必要とします。テスト実行後にこのファイルが存在することを確認してください。"
+msgid "For fork PRs, see the job summary and coverage-report artifact. For same-repository PRs, verify that tests produced `build/reports/kover/report.xml` for `kover-report`."
+msgstr "フォークからの PR ではジョブサマリーと coverage-report 成果物を確認してください。同一リポジトリの PR では、テスト後に `kover-report` 用の `build/reports/kover/report.xml` が作成されたことを確認してください。"
 
 #: ../../dev/ci-cd.md:180
 msgid "Documentation"
