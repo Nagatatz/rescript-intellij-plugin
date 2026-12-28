@@ -116,8 +116,8 @@ msgid "Set up your [development environment](setup.md)"
 msgstr "[開発環境](setup.md)をセットアップします"
 
 #: ../../dev/contributing.md:28
-msgid "Choose a milestone and link your issue. Record verifiable conditions under `## DoD` in the issue body, then branch from the latest upstream base with the issue number."
-msgstr "マイルストーンを選び、Issue を紐付けます。Issue 本文の `## DoD` に検証可能な条件を記載し、最新の取り込み先から Issue 番号付きブランチを作成します。"
+msgid "Choose a milestone and link your issue. Record verifiable conditions under `## DoD` in the issue body, then create a dedicated worktree and an issue-numbered branch from the latest upstream base."
+msgstr "マイルストーンを選び、Issue を紐付けます。Issue 本文の `## DoD` に検証可能な条件を記載し、最新の取り込み先から専用の worktree と Issue 番号付きブランチを作成します。"
 
 #: ../../dev/contributing.md:33
 msgid "Development Workflow"

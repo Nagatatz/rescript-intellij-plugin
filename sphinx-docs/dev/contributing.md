@@ -23,13 +23,15 @@ Thank you for your interest in contributing to the ReScript IntelliJ Plugin!
 2. Clone your fork:
    ```bash
    git clone https://github.com/<your-username>/rescript-intellij-plugin.git
+   cd rescript-intellij-plugin
    ```
 3. Set up your [development environment](setup.md)
-4. Choose a milestone and link your issue. Record verifiable conditions under `## DoD` in the issue body, then branch from the latest upstream base with the issue number.
+4. Choose a milestone and link your issue. Record verifiable conditions under `## DoD` in the issue body, then create a dedicated worktree and an issue-numbered branch from the latest upstream base.
    ```bash
    git remote add upstream https://github.com/Nagatatz/rescript-intellij-plugin.git
    git fetch upstream
-   git checkout -b feature/123-my-feature upstream/main
+   git worktree add -b feature/123-my-feature ../rescript-123 upstream/main
+   cd ../rescript-123
    ```
 
 ## Development Workflow
