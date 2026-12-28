@@ -1,0 +1,7 @@
+schema: src/schema.graphql
+extensions:
+  graphql-markdown:
+    rootPath: ./docs
+    baseURL: schema
+    loaders:
+      GraphQLFileLoader: "@graphql-tools/graphql-file-loader"

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import java.nio.file.Files
 import java.nio.file.Path
 import java.util.stream.Stream
 
@@ -88,6 +89,21 @@ class TemplateIntegrationTest {
                     rescript.succeeded,
                     "rescript build failed for ${template.displayName} (${validation.name.lowercase()})\n" +
                         "stdout=${rescript.stdout}\nstderr=${rescript.stderr}",
+                )
+            }
+        }
+
+        if (template == ProjectTemplate.HONO_GRAPHQL) {
+            val docs = IntegrationTestSupport.exec(tempDir, listOf(pnpm, "docs:graphql"))
+            assertTrue(docs.succeeded, "GraphQL documentation failed: ${docs.stdout}\n${docs.stderr}")
+            val output = tempDir.resolve("docs/schema")
+            assertTrue(Files.isDirectory(output), "Missing GraphQL documentation directory")
+            Files.walk(output).use { paths ->
+                assertTrue(
+                    paths.anyMatch { path ->
+                        path.fileName.toString().endsWith(".md") && Files.readString(path).contains("User")
+                    },
+                    "Expected Markdown documenting the User type",
                 )
             }
         }
