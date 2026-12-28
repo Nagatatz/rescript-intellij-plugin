@@ -170,7 +170,7 @@ make serve                     # Serve locally at http://localhost:8000
 ### Documentation
 
 **Sphinx build fails**
-: Run `uv sync` in `sphinx-docs/` to install dependencies. Ensure Python 3.12+ is available.
+: Run `uv sync` in `sphinx-docs/` to install dependencies. Ensure Python 3.13+ is available.
 
 **Link check failures on PR**
 : Link checking is non-blocking (`continue-on-error: true`). Review the Job Summary for broken links and fix them if they point to project pages.

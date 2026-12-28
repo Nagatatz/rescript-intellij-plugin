@@ -534,9 +534,9 @@ msgstr "**Sphinx ビルドの失敗**"
 #: ../../dev/ci-cd.md:183
 msgid ""
 "Run `uv sync` in `sphinx-docs/` to install dependencies. Ensure Python "
-"3.12+ is available."
+"3.13+ is available."
 msgstr ""
-"`sphinx-docs/` ディレクトリで `uv sync` を実行して依存関係をインストールしてください。Python 3.12 "
+"`sphinx-docs/` ディレクトリで `uv sync` を実行して依存関係をインストールしてください。Python 3.13 "
 "以上が利用可能であることを確認してください。"
 
 #: ../../dev/ci-cd.md:185
