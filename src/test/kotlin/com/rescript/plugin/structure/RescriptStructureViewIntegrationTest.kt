@@ -1,6 +1,9 @@
 package com.rescript.plugin.structure
 
 import com.intellij.ide.structureView.StructureViewTreeElement
+import com.intellij.ide.structureView.TreeBasedStructureViewBuilder
+import com.intellij.lang.LanguageStructureViewBuilder
+import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.rescript.plugin.IntelliJPlatformExtension
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -20,11 +23,21 @@ class RescriptStructureViewIntegrationTest {
 
     private val testDataPath: String = "src/test/testData/structure"
 
+    private fun checkStructure(check: (StructureViewTreeElement) -> Unit) {
+        val builder = LanguageStructureViewBuilder.getInstance().getStructureViewBuilder(myFixture.file)
+        require(builder is TreeBasedStructureViewBuilder) { "Expected a registered ReScript tree builder" }
+        val model = builder.createStructureViewModel(myFixture.editor)
+        try {
+            check(model.root)
+        } finally {
+            Disposer.dispose(model)
+        }
+    }
+
     @Test
     fun testStructureViewContainsTopLevelDeclarations() {
         myFixture.configureByFile("ModuleStructure.res")
-        myFixture.testStructureView { view ->
-            val root = view.treeModel.root
+        checkStructure { root ->
             val children = root.children
             // Top-level declarations: let, type, module, external, exception
             assertTrue(children.size >= 5, "Expected at least 5 top-level declarations, got ${children.size}")
@@ -34,8 +47,7 @@ class RescriptStructureViewIntegrationTest {
     @Test
     fun testStructureViewShowsModuleChildren() {
         myFixture.configureByFile("ModuleStructure.res")
-        myFixture.testStructureView { view ->
-            val root = view.treeModel.root
+        checkStructure { root ->
             val moduleElement =
                 root.children.find { child ->
                     (child as? StructureViewTreeElement)?.presentation?.presentableText == "Utils"
@@ -63,8 +75,7 @@ class RescriptStructureViewIntegrationTest {
             type t = int
             """.trimIndent(),
         )
-        myFixture.testStructureView { view ->
-            val root = view.treeModel.root
+        checkStructure { root ->
             val names =
                 root.children.mapNotNull { child ->
                     (child as? StructureViewTreeElement)?.presentation?.presentableText
