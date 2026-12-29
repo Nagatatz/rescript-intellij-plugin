@@ -1,0 +1,5 @@
+{
+  "name": "editor-ui",
+  "sources": ["src"],
+  "jsx": {"version": 4}
+}
