@@ -14,7 +14,10 @@ class RescriptSettingsSearchContributor : SearchableOptionContributor() {
                         tab = entry.title
                         entry.title
                     }
-                    is SchemaEntry.Field<*> -> entry.searchLabel ?: continue
+
+                    is SchemaEntry.Field<*> -> {
+                        entry.searchLabel ?: continue
+                    }
                 }
             val tooltip = (entry as? SchemaEntry.Field<*>)?.tooltip
             processor.addOptions(
