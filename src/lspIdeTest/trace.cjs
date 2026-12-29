@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Mirror the actual stdio session. Only record facts about the two fixture files.
 const { spawn } = require("node:child_process");
-const { appendFileSync } = require("node:fs");
+const { appendFileSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { StreamMessageReader } = require("vscode-jsonrpc/node");
@@ -9,6 +9,16 @@ const { StreamMessageReader } = require("vscode-jsonrpc/node");
 const record = event => appendFileSync(join(__dirname, "../lsp.log"), event + "\n");
 const uri = name => pathToFileURL(join(__dirname, "src", name + ".res")).href;
 const main = uri("Main");
+// 1.72.0 uses full document sync and can omit versions on publishDiagnostics.
+// Track the exact source snapshot without keeping document text in the report.
+const original = readFileSync(join(__dirname, "src/Main.res"), "utf8");
+const end = original.trimEnd().length;
+const edits = new Map([
+  [original.trimEnd() + ")\n", "broken"],
+  [original, "restored"],
+  [original.replace("answerFromLibrary", "answerFrom"), "prefix"]
+]);
+let snapshot;
 const requests = new Map();
 record("started");
 const server = spawn(process.execPath, [
@@ -24,13 +34,14 @@ new StreamMessageReader(process.stdin).listen(({ id, method, params }) => {
     return;
   }
   if (params?.textDocument?.uri !== main) return;
-  if (method === "textDocument/didOpen") record("opened");
+  if (method === "textDocument/didOpen" && params.textDocument.text === original) record("opened");
   if (["textDocument/completion", "textDocument/definition", "textDocument/codeAction"].includes(method)) {
     record("request " + method);
   }
   if (method === "textDocument/didChange") {
-    record("changed");
-    if (params.contentChanges.at(-1).text.endsWith("Library.answerFrom\n")) record("prefix");
+    const change = params.contentChanges.at(-1);
+    snapshot = change && !change.range ? edits.get(change.text) : undefined;
+    record(snapshot ?? "unexpected edit");
   }
   if (id !== undefined) requests.set(id, method);
 });
@@ -39,11 +50,12 @@ new StreamMessageReader(server.stdout).listen(({ method, params, id, result }) =
     for (const {severity, range} of params.diagnostics) {
       record(`diagnostic severity=${severity} line=${range.start.line} chars=${range.start.character}..${range.end.character}`);
     }
-    if (params.diagnostics.some(d => d.severity === 1 && d.range.start.line === 0 &&
-        d.range.start.character === 43 && d.range.end.character === 44 && d.message.includes(")"))) {
+    if (snapshot === "broken" && params.diagnostics.some(d => d.severity === 1 &&
+        d.range.start.line === 0 && d.range.end.line === 0 && d.range.start.character === end &&
+        d.range.end.character === end + 1 && d.message.includes(")"))) {
       record("syntax error");
     }
-    if (params.diagnostics.length === 0) record("cleared");
+    if (snapshot === "restored" && params.diagnostics.length === 0) record("cleared");
   }
   if (method || !requests.has(id)) return;
   const request = requests.get(id);

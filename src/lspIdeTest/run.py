@@ -106,9 +106,11 @@ def launch(ide, root, project):
 
 def verify_trace(lines):
     """Reject missing interactions, including diagnostics cleared only before the edit."""
+    if "unexpected edit" in lines:
+        raise RuntimeError("Unexpected Main.res document change")
     events = iter(lines)
     for expected in (
-        "opened", "changed", "syntax error", "changed", "cleared", "prefix",
+        "opened", "broken", "syntax error", "restored", "cleared", "prefix",
         "completion", "definition", "library opened", "annotation",
     ):
         if expected not in events:

@@ -38,6 +38,11 @@ Robot server, Marketplace token or screenshot setup is required.
    and code action evidence alongside the IDE assertions. Both saved source
    files must match the expected text. The project must rebuild and return 42.
 
+The server can omit the document version on diagnostics. The proxy matches each
+full Main.res change against the expected text and accepts a clear only while
+the restored document is current. This checks event order and the visible editor
+state. It cannot prove which version the server used for a versionless response.
+
 The driver runs inside IDEA and uses editor commands and the platform action
 system. This covers a Linux virtual display and the version selected by
 `platformVersion`. The diagnostic is a syntax error. Incremental type checking,

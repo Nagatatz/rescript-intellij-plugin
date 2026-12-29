@@ -9,7 +9,7 @@ from run import collect, verify_trace
 
 class EvidenceTest(unittest.TestCase):
     events = [
-        "opened", "changed", "syntax error", "changed", "cleared", "prefix",
+        "opened", "broken", "syntax error", "restored", "cleared", "prefix",
         "completion", "definition", "library opened", "annotation",
     ]
 
@@ -21,7 +21,13 @@ class EvidenceTest(unittest.TestCase):
 
     def test_initial_clear_does_not_count_as_recovery(self):
         with self.assertRaises(RuntimeError):
-            verify_trace(["opened", "cleared", "changed", "syntax error", "changed", *self.events[5:]])
+            verify_trace(["opened", "cleared", "broken", "syntax error", "restored", *self.events[5:]])
+
+    def test_unrelated_edit_and_late_clear_cannot_stand_in_for_restoring_main(self):
+        with self.assertRaises(RuntimeError):
+            verify_trace([*self.events[:3], "unexpected edit", "cleared", *self.events[5:]])
+        with self.assertRaises(RuntimeError):
+            verify_trace([*self.events[:4], "unexpected edit", *self.events[4:]])
 
     def test_collect_limits_and_redacts_idea_diagnostics(self):
         with tempfile.TemporaryDirectory() as directory:
