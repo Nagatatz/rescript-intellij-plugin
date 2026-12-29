@@ -175,6 +175,56 @@ class RescriptCreateInterfaceActionTest {
         return file
     }
 
+    private fun testClient(
+        server: RescriptLanguageServer,
+        beforeSend: (Int) -> Unit = {},
+    ): LspClient {
+        var requests = 0
+        return Mockito.mock(LspClient::class.java) { call ->
+            when (call.method.name) {
+                "getDocumentIdentifier" -> {
+                    val file = call.getArgument<VirtualFile>(0)
+                    TextDocumentIdentifier(file.toNioPath().toUri().toASCIIString())
+                }
+
+                "sendRequest" -> {
+                    beforeSend(++requests)
+                    val send = call.getArgument<(LanguageServer) -> CompletableFuture<*>>(0)
+                    send(server).getNow(null)
+                }
+
+                else -> {
+                    Mockito.RETURNS_DEFAULTS.answer(call)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `null and exceptional symbol probes never send createInterface`(
+        @TempDir root: Path,
+    ) {
+        val path = Files.writeString(root.resolve("Foo.resi"), "let manual: int")
+        val source = localSource(root)
+        val id = TextDocumentIdentifier(source.toNioPath().toUri().toASCIIString())
+        val symbols = Mockito.mock(TextDocumentService::class.java)
+        val server = Mockito.mock(RescriptLanguageServer::class.java)
+        Mockito.`when`(server.textDocumentService).thenReturn(symbols)
+        Mockito
+            .`when`(symbols.documentSymbol(DocumentSymbolParams(id)))
+            .thenReturn(CompletableFuture.completedFuture(null))
+            .thenThrow(IllegalStateException("Analyzer unavailable"))
+        TestDialogManager.setTestDialog(TestDialog.YES, myFixture.testRootDisposable)
+        val client = testClient(server)
+        repeat(2) {
+            val job = RescriptCreateInterfaceAction.createInterface(project, source) { client }
+            awaitCompletion(checkNotNull(job))
+        }
+        Mockito.verify(symbols, Mockito.times(2)).documentSymbol(DocumentSymbolParams(id))
+        Mockito.verify(server, Mockito.never()).createInterface(id)
+        assertEquals("let manual: int", Files.readString(path))
+    }
+
     @Test
     fun `renaming the source after the final check cannot redirect generation`(
         @TempDir root: Path,
@@ -197,28 +247,11 @@ class RescriptCreateInterfaceActionTest {
             CompletableFuture.completedFuture(TextDocumentIdentifier(renamed.uri + "i"))
         }
 
-        var requests = 0
-        // Exercise the real probe and generation closures. Rename just before the second RPC.
         val client =
-            Mockito.mock(LspClient::class.java) { call ->
-                when (call.method.name) {
-                    "getDocumentIdentifier" -> {
-                        val file = call.getArgument<VirtualFile>(0)
-                        TextDocumentIdentifier(file.toNioPath().toUri().toASCIIString())
-                    }
-
-                    "sendRequest" -> {
-                        if (++requests == 2) {
-                            runInEdtAndWait {
-                                WriteCommandAction.runWriteCommandAction(project) { source.rename(this, "Bar.res") }
-                            }
-                        }
-                        val send = call.getArgument<(LanguageServer) -> CompletableFuture<*>>(0)
-                        send(server).getNow(null)
-                    }
-
-                    else -> {
-                        Mockito.RETURNS_DEFAULTS.answer(call)
+            testClient(server) { request ->
+                if (request == 2) {
+                    runInEdtAndWait {
+                        WriteCommandAction.runWriteCommandAction(project) { source.rename(this, "Bar.res") }
                     }
                 }
             }

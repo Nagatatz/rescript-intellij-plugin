@@ -162,6 +162,31 @@ class RescriptSignatureSyncInspectionTest {
     }
 
     @Test
+    fun `a signature constraint does not require a top-level implementation`() {
+        val contract = "module type S = {type t}\n"
+        listOf(" ", " /* constraint */\n").forEachIndexed { index, separator ->
+            val source = myFixture.addFileToProject("Foo$index.res", contract + "module M = {type t = int}")
+            myFixture.addFileToProject("Foo$index.resi", contract + "module M: S with${separator}type t = int")
+            assertTrue(problems(source).isEmpty())
+        }
+    }
+
+    @Test
+    fun `an implementation constraint cannot satisfy a required top-level type`() {
+        val contract = "module type S = {type t}\n"
+        val impl = contract + "module M: S with type t = int = {type t = int}"
+        val signature = contract + "module M: S with type t = int\ntype t"
+        val source = myFixture.addFileToProject("Foo.res", impl)
+        myFixture.addFileToProject("Foo.resi", signature)
+        val missing = problems(source).single()
+        assertEquals("Missing implementation for interface declarations: t", missing.descriptionTemplate)
+
+        val complete = myFixture.addFileToProject("Bar.res", "$impl\ntype t = int")
+        myFixture.addFileToProject("Bar.resi", signature)
+        assertTrue(problems(complete).isEmpty())
+    }
+
+    @Test
     fun `ambiguous implementations do not trigger regeneration`() {
         listOf(
             "include Base",

@@ -9,6 +9,7 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
+import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.util.PsiTreeUtil
 import com.rescript.plugin.lang.RescriptTokenTypes
 import com.rescript.plugin.lang.psi.RescriptDeclarationPsiElement
@@ -77,6 +78,7 @@ class RescriptSignatureSyncInspection : LocalInspectionTool() {
             if (child !is RescriptDeclarationPsiElement) continue
             // The parser models a recursive group as one declaration.
             if (child.node.findChildByType(RescriptTokenTypes.AND) != null) return null
+            if (isModuleConstraint(child)) continue
             val name = child.getDeclarationName()
             if (name.startsWith('(')) return null
             // The parser gives modules and module types the same declaration kind.
@@ -107,6 +109,26 @@ class RescriptSignatureSyncInspection : LocalInspectionTool() {
             names.add(namespace to name.removeSurrounding("\\\"", "\""))
         }
         return names
+    }
+
+    /**
+     * The parser can split "with type t" into a module ending in "with" and a
+     * top-level type node. Only the latter node belongs to the constraint.
+     */
+    private fun isModuleConstraint(declaration: RescriptDeclarationPsiElement): Boolean {
+        val kind = declaration.node.elementType
+        if (kind != RescriptElementTypes.TYPE_DECLARATION && kind != RescriptElementTypes.MODULE_DECLARATION) {
+            return false
+        }
+        var leaf = PsiTreeUtil.prevLeaf(declaration, true)
+        while (leaf != null) {
+            val type = leaf.node.elementType
+            if (leaf !is PsiWhiteSpace && type != RescriptTokenTypes.EOL && type !in RescriptTokenTypes.COMMENTS) {
+                return type == RescriptTokenTypes.WITH
+            }
+            leaf = PsiTreeUtil.prevLeaf(leaf, true)
+        }
+        return false
     }
 
     /** A [LocalQuickFix] that delegates to the same confirmed operation as Create Interface File. */
