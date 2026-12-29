@@ -147,7 +147,20 @@ val integrationTestRuntimeOnly: Configuration by configurations.getting {
     extendsFrom(configurations["testRuntimeOnly"])
 }
 
+// The template runner needs the generator and JUnit, without the IDE's JUnit session listener.
+val templateTestRuntime by configurations.creating {
+    isCanBeConsumed = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+    }
+}
+
 dependencies {
+    templateTestRuntime(kotlin("stdlib"))
+    templateTestRuntime(libs.junit.jupiter)
+    templateTestRuntime(libs.junit.platform.launcher)
+    templateTestRuntime("com.google.code.gson:gson:2.13.2")
+
     uiTestImplementation(kotlin("stdlib"))
     uiTestImplementation("com.intellij.remoterobot:remote-robot:0.11.23")
     uiTestImplementation("com.intellij.remoterobot:remote-fixtures:0.11.23")
@@ -373,7 +386,7 @@ tasks.register<Test>("integrationTest") {
     group = "verification"
     useJUnitPlatform()
     testClassesDirs = sourceSets["integrationTest"].output.classesDirs
-    classpath = sourceSets["integrationTest"].runtimeClasspath
+    classpath = sourceSets["integrationTest"].output + sourceSets["main"].output + templateTestRuntime
     shouldRunAfter(tasks.test)
     filter { includeTestsMatching("com.rescript.plugin.wizard.*") }
     // Run sequentially so concurrent pnpm processes do not contend over the store
