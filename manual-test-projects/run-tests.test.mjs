@@ -38,7 +38,7 @@ function fixture(t) {
       env: childEnv,
     });
   }
-  return { run, compiler, lsp };
+  return { run, samples, compiler, lsp };
 }
 
 test("both suites run and every nonzero exit fails the combined command", t => {
@@ -81,12 +81,30 @@ test("missing compiler or LSP inputs cannot produce a passing job", t => {
 
 test("empty and partially skipped runs fail even when Node exits successfully", t => {
   const { run, compiler } = fixture(t);
-  for (const program of ["", 'import { test } from "node:test"; test("ok", () => {}); test.skip("missing");']) {
-    writeFileSync(join(compiler, "run.mjs"), program);
-    const result = run(["compiler"]);
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /expected completed tests/);
-  }
+  const file = join(compiler, "run.mjs");
+  const valid = readFileSync(file, "utf8");
+  writeFileSync(file, "");
+  const empty = run(["compiler"]);
+  assert.equal(empty.status, 1);
+  assert.match(empty.stderr, /expected completed tests/);
+  writeFileSync(file, valid + 'test.skip("missing");');
+  const result = run(["compiler"]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /1 passed, 1 incomplete/);
+});
+
+test("CI rejects a skipped runner test even when all other tests pass", t => {
+  const { run, samples } = fixture(t);
+  const file = join(samples, "run-tests.test.mjs");
+  const valid = 'import { test } from "node:test"; test("ok", () => {});';
+  writeFileSync(file, valid);
+  assert.equal(run(["runner"]).status, 0);
+  writeFileSync(file, valid + 'test.skip("missing");');
+  const result = run(["runner"]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /1 passed, 1 incomplete/);
+  writeFileSync(file, "");
+  assert.equal(run(["runner"]).status, 1);
 });
 
 test("a unit test summary cannot replace a missing project or real LSP run", t => {
@@ -145,6 +163,7 @@ test("daily and manual runs select both jobs, but a broken PR comparison fails",
 test("PR paths select only relevant jobs and mixed changes take the union", () => {
   const workflow = ".github/workflows/integration-tests.yml";
   const yaml = readFileSync(join(import.meta.dirname, "..", workflow), "utf8");
+  assert.ok(yaml.includes("run: node manual-test-projects/run-tests.mjs runner"));
   const samples = ["main/src/File.res", "monorepo/packages/ui/src/Hello.res",
     "automation/run.mjs", "lsp-code-actions/package.json", "run-tests.mjs"];
   const templates = ["src/main/kotlin/com/rescript/plugin/wizard/**", "src/main/resources/templates/**",

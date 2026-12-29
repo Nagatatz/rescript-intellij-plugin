@@ -6,14 +6,22 @@ import { stripVTControlCharacters } from "node:util";
 
 const root = resolve(import.meta.dirname, "..");
 const suites = new Map([
-  ["compiler", [process.execPath, "manual-test-projects/automation/run.mjs"]],
+  ["compiler", {
+    argv: [process.execPath, "manual-test-projects/automation/run.mjs"],
+    required: ["main", "monorepo"],
+  }],
   // A developer's npm config may otherwise treat a missing test script as success.
-  ["lsp", ["npm", "--prefix", "manual-test-projects/lsp-code-actions", "--no-if-present", "test"]],
+  ["lsp", {
+    argv: ["npm", "--prefix", "manual-test-projects/lsp-code-actions", "--no-if-present", "test"],
+    required: ["Originals", "Controls"],
+  }],
+  // Run the test file directly so an empty file cannot count as a passing test.
+  ["runner", { argv: [process.execPath, "manual-test-projects/run-tests.test.mjs"], required: [] }],
 ]);
 
 const args = process.argv.slice(2);
 if (args.length > 1 || (args.length === 1 && !suites.has(args[0]))) {
-  console.error("Usage: node manual-test-projects/run-tests.mjs [compiler|lsp]");
+  console.error("Usage: node manual-test-projects/run-tests.mjs [compiler|lsp|runner]");
   process.exit(2);
 }
 
@@ -33,7 +41,7 @@ function hasCases(group, payload) {
 }
 
 async function runSuite(name) {
-  const [command, ...params] = suites.get(name);
+  const { argv: [command, ...params], required } = suites.get(name);
   const child = spawn(command, params, { cwd: root, stdio: ["ignore", "pipe", "inherit"] });
   // Node's test runner can exit successfully with zero tests or skipped cases.
   // Stream the logs while checking its spec and TAP summaries.
@@ -42,7 +50,7 @@ async function runSuite(name) {
   let invalid;
   // The LSP npm command runs unit tests first. Their summary alone cannot
   // establish that the server ran. Also require both compiler projects.
-  const missing = new Set(name === "compiler" ? ["main", "monorepo"] : ["Originals", "Controls"]);
+  const missing = new Set(required);
   createInterface({ input: child.stdout }).on("line", line => {
     console.log(line);
     const text = stripVTControlCharacters(line);
@@ -72,7 +80,7 @@ async function runSuite(name) {
 }
 
 // Keep both results visible when running locally, even if the first suite fails.
-for (const name of args.length ? args : suites.keys()) {
+for (const name of args.length ? args : ["compiler", "lsp"]) {
   console.log(`[${name}] Running sample tests`);
   try {
     await runSuite(name);

@@ -12,9 +12,10 @@ You can leave your IDE project and its dependencies in place. On a shared
 host managed by `heavy`, prefix the commands below with `heavy`.
 
 ```bash
-node manual-test-projects/run-tests.mjs           # both suites, in order
+node manual-test-projects/run-tests.mjs           # compiler followed by LSP
 node manual-test-projects/run-tests.mjs compiler  # main and monorepo
 node manual-test-projects/run-tests.mjs lsp       # standalone language server
+node manual-test-projects/run-tests.mjs runner    # runner and CI selection tests only
 ```
 
 | Suite | What it checks | Direct command from the repository root |
@@ -26,9 +27,8 @@ The combined command runs the second suite even if the first fails.
 Missing suites, failed commands, empty test runs and skipped tests give a
 nonzero exit status. Keep Node's standard spec or TAP reporter enabled so
 the runner can check the summary. To keep a local log, append
-`> samples.log 2>&1` to the command. Run
-`node --test manual-test-projects/run-tests.test.mjs` to test the runner
-and CI selection rules in isolation.
+`> samples.log 2>&1` to the command. The CI selection job uses `runner`
+to enforce the same checks on its own tests before scheduling the suites.
 
 The runner also checks for compiler version lines for both projects and
 the LSP suite's `Originals` and `Controls` results. Read the original
