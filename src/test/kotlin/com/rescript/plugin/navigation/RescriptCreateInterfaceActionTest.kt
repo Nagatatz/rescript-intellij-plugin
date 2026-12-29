@@ -252,6 +252,55 @@ class RescriptCreateInterfaceActionTest {
     }
 
     @Test
+    fun `a replacement before confirmation cannot overwrite content hidden by a stale editor`(
+        @TempDir root: Path,
+    ) {
+        val path = Files.writeString(root.resolve("Foo.resi"), "let before: int")
+        val source = localSource(root)
+        val target = checkNotNull(source.parent.findChild("Foo.resi"))
+        val manager = FileDocumentManager.getInstance()
+        val displayed = checkNotNull(manager.getDocument(target))
+        assertEquals("let before: int", displayed.text)
+        assertFalse(manager.isDocumentUnsaved(displayed))
+        val timestamp = Files.getLastModifiedTime(path)
+        val other = Files.writeString(root.resolve("other"), "let manual: int")
+        Files.setLastModifiedTime(other, timestamp)
+        Files.move(other, path, StandardCopyOption.REPLACE_EXISTING)
+        assertEquals("let before: int", displayed.text)
+        TestDialogManager.setTestDialog(TestDialog.YES, myFixture.testRootDisposable)
+        val invoked = CompletableFuture<Unit>()
+        val job =
+            RescriptCreateInterfaceAction.generate(project, source, { true }) {
+                invoked.complete(Unit)
+                Files.writeString(path, "let overwritten: int")
+                null
+            }
+        awaitCompletion(checkNotNull(job))
+        assertFalse(invoked.isDone)
+        assertEquals("let manual: int", Files.readString(path))
+    }
+
+    @Test
+    fun `a saved editor with Windows line endings still matches the local file`(
+        @TempDir root: Path,
+    ) {
+        Files.writeString(root.resolve("Foo.resi"), "let x: int\r\n")
+        val source = localSource(root)
+        val target = checkNotNull(source.parent.findChild("Foo.resi"))
+        val displayed = checkNotNull(FileDocumentManager.getInstance().getDocument(target))
+        assertEquals("let x: int\n", displayed.text)
+        TestDialogManager.setTestDialog(TestDialog.YES, myFixture.testRootDisposable)
+        val invoked = CompletableFuture<Unit>()
+        val job =
+            RescriptCreateInterfaceAction.generate(project, source, { true }) {
+                invoked.complete(Unit)
+                target.toNioPath().toUri().toASCIIString()
+            }
+        awaitCompletion(checkNotNull(job))
+        assertTrue(invoked.isDone)
+    }
+
+    @Test
     fun `external creation replacement and in-place changes during analysis block generation`(
         @TempDir root: Path,
     ) {

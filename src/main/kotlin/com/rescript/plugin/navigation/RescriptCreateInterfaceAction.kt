@@ -143,7 +143,7 @@ class RescriptCreateInterfaceAction : AnAction() {
                         try {
                             // The VFS can lag external writes. Never infer absence from findChild alone.
                             val before = diskSnapshot(path)
-                            if (path != null && (before == null) != (target == null)) {
+                            if (path != null && !matchesSavedTarget(target, before)) {
                                 warn(project, "The interface changed on disk. Refresh the project and try again.")
                                 return@withBackgroundProgress
                             }
@@ -218,6 +218,30 @@ class RescriptCreateInterfaceAction : AnAction() {
             val modified: FileTime,
             val content: List<Byte>,
         )
+
+        /**
+         * Compares the approved content with both VFS bytes and any open, saved document.
+         * A file replaced before the first snapshot can still appear unchanged in the editor.
+         */
+        private suspend fun matchesSavedTarget(
+            target: VirtualFile?,
+            before: DiskSnapshot?,
+        ): Boolean {
+            if (target == null || before == null) return target == null && before == null
+            val displayed =
+                readAction { FileDocumentManager.getInstance().getCachedDocument(target)?.immutableCharSequence }
+            return runInterruptible(Dispatchers.IO) {
+                if (target.timeStamp != before.modified.toMillis()) return@runInterruptible false
+                val bytes = target.contentsToByteArray()
+                val digest = MessageDigest.getInstance("SHA-256").digest(bytes).toList()
+                if (digest != before.content) return@runInterruptible false
+                if (displayed == null) return@runInterruptible true
+                // Documents omit the byte order mark and normalize line separators.
+                val saved = String(bytes, target.charset).removePrefix("\uFEFF")
+                val text = saved.replace("\r\n", "\n").replace('\r', '\n')
+                text.contentEquals(displayed)
+            }
+        }
 
         /**
          * Reads a local sibling independently of VFS caches, without refreshing over unsaved changes.

@@ -134,6 +134,34 @@ class RescriptSignatureSyncInspectionTest {
     }
 
     @Test
+    fun `a private module type cannot implement the public module of the same name`() {
+        val source = myFixture.addFileToProject("Foo.res", "module type M = {let x: int}")
+        myFixture.addFileToProject("Foo.resi", "module M: {let x: int}")
+        assertTrue(problems(source).single().descriptionTemplate.endsWith(": M"))
+
+        val complete = myFixture.addFileToProject("Bar.res", "module type M = {let x: int}\nmodule M = {let x = 1}")
+        myFixture.addFileToProject("Bar.resi", "module M: {let x: int}")
+        assertTrue(problems(complete).isEmpty())
+
+        val reverse = myFixture.addFileToProject("Other.res", "module M = {type t = int}")
+        myFixture.addFileToProject("Other.resi", "module type M = {type t}")
+        assertTrue(problems(reverse).single().descriptionTemplate.endsWith(": M"))
+    }
+
+    @Test
+    fun `escaping a public name on either side never suggests regeneration`() {
+        val escaped = "\\\"greet\""
+        for ((index, names) in listOf(escaped to "greet", "greet" to escaped).withIndex()) {
+            val source = myFixture.addFileToProject("Foo$index.res", "let ${names.first} = 1")
+            myFixture.addFileToProject("Foo$index.resi", "let ${names.second}: int")
+            assertTrue(problems(source).isEmpty(), names.toString())
+        }
+        val other = myFixture.addFileToProject("Bar.res", "let $escaped = 1")
+        myFixture.addFileToProject("Bar.resi", "let missing: int")
+        assertTrue(problems(other).single().descriptionTemplate.endsWith(": missing"))
+    }
+
+    @Test
     fun `ambiguous implementations do not trigger regeneration`() {
         listOf(
             "include Base",

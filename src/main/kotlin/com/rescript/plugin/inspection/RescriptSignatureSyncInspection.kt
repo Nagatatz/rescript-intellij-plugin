@@ -9,7 +9,6 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
-import com.intellij.psi.tree.IElementType
 import com.intellij.psi.util.PsiTreeUtil
 import com.rescript.plugin.lang.RescriptTokenTypes
 import com.rescript.plugin.lang.psi.RescriptDeclarationPsiElement
@@ -49,11 +48,20 @@ class RescriptSignatureSyncInspection : LocalInspectionTool() {
             }
         }
 
+    /** Names in one namespace cannot implement a signature entry in another. */
+    private enum class Namespace {
+        VALUE,
+        TYPE,
+        MODULE,
+        MODULE_TYPE,
+        EXCEPTION,
+    }
+
     /**
      * Collects direct declarations from committed PSI, including unsaved editor changes.
      * Returns null if the lightweight parser cannot enumerate the exports reliably.
      */
-    private fun declarations(file: RescriptFile): Set<Pair<IElementType, String>>? {
+    private fun declarations(file: RescriptFile): Set<Pair<Namespace, String>>? {
         val manager = PsiDocumentManager.getInstance(file.project)
         val document = manager.getCachedDocument(file)
         if (document != null && !manager.isCommitted(document)) return null
@@ -61,7 +69,7 @@ class RescriptSignatureSyncInspection : LocalInspectionTool() {
         // A closing brace can end a declaration before its "and" continuation.
         if (file.node.findChildByType(RescriptTokenTypes.AND) != null) return null
 
-        val names = linkedSetOf<Pair<IElementType, String>>()
+        val names = linkedSetOf<Pair<Namespace, String>>()
         for (child in file.children) {
             val kind = child.node.elementType
             // Includes and PPX annotations can introduce names absent from the PSI.
@@ -71,10 +79,32 @@ class RescriptSignatureSyncInspection : LocalInspectionTool() {
             if (child.node.findChildByType(RescriptTokenTypes.AND) != null) return null
             val name = child.getDeclarationName()
             if (name.startsWith('(')) return null
-            // An external can implement a public let. Types occupy a separate namespace.
+            // The parser gives modules and module types the same declaration kind.
             val namespace =
-                if (kind == RescriptElementTypes.EXTERNAL_DECLARATION) RescriptElementTypes.LET_DECLARATION else kind
-            names.add(namespace to name)
+                when (kind) {
+                    RescriptElementTypes.LET_DECLARATION, RescriptElementTypes.EXTERNAL_DECLARATION -> {
+                        Namespace.VALUE
+                    }
+
+                    RescriptElementTypes.TYPE_DECLARATION -> {
+                        Namespace.TYPE
+                    }
+
+                    RescriptElementTypes.EXCEPTION_DECLARATION -> {
+                        Namespace.EXCEPTION
+                    }
+
+                    RescriptElementTypes.MODULE_DECLARATION -> {
+                        val isType = child.node.findChildByType(RescriptTokenTypes.TYPE) != null
+                        if (isType) Namespace.MODULE_TYPE else Namespace.MODULE
+                    }
+
+                    else -> {
+                        continue
+                    }
+                }
+            // The lexer keeps both delimiters in an escaped identifier.
+            names.add(namespace to name.removeSurrounding("\\\"", "\""))
         }
         return names
     }
