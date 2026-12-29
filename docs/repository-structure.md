@@ -146,6 +146,8 @@ VFS write action のような「light fixture では駆動できない」挙動�
 
 品質指標の共通fixtureは `src/test/kotlin/com/rescript/plugin/behavior/TransformationBehaviorFixture.kt` に配置する。登録SDK action/public handlerのDocument適用、commit後のPSI本文、一回undo、および専用CLIでの任意のcompiler/Node観測を確認する。`tools/quality/report.py` はFull/Managed母数、JUnit実測fixture種別、PIT変異statusを報告し、回帰は `tools/quality/test_report.py` に置く。class除外理由・#99–105 fixture分類・PIT対象の正本は `config/quality/`。coverage artifactには無除外/管理対象のXMLとHTML、および母数/理由を含むMarkdownを保存する。
 
+The [IDE LSP test](lsp-ide-test.md) uses a separate `src/lspIdeTest/` source set and an isolated installation of the distribution ZIP.
+
 ## 3. ドキュメント
 
 ### 3.1 永続的ドキュメント (`docs/`)
@@ -215,6 +217,7 @@ sphinx-docs/
 │   ├── docs.yml              # Sphinx ドキュメントビルド・デプロイ
 │   ├── codeql.yml            # CodeQL 静的解析（Push/PR + 週次）
 │   ├── integration-tests.yml # テンプレート結合テスト（wizard 変更時 + 夜次）
+│   ├── lsp-ide.yml           # Installed ZIP and ReScript LSP in IDEA (daily and manual)
 │   ├── os-matrix.yml         # Linux/macOS/Windows ビルド・検証（週次）
 │   ├── java-setup-smoke.yml  # Read-only JDK 25/tool-cache/Gradle launcher smoke on three OSes
 │   └── monthly-verify.yml    # 月次 verifyPlugin + テンプレート npm audit

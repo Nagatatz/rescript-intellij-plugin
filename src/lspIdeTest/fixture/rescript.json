@@ -1,0 +1,6 @@
+{
+  "name": "rescript-ide-smoke",
+  "sources": ["src"],
+  "package-specs": { "module": "esmodule", "in-source": true },
+  "suffix": ".res.js"
+}
