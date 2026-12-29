@@ -8,7 +8,7 @@ import com.rescript.plugin.util.RescriptRegexPatterns
  * Validates identifiers and keywords for the ReScript language.
  *
  * ReScript has two kinds of identifiers:
- * - lident: starts with lowercase letter or underscore (variables, functions, fields)
+ * - lident: starts with a lowercase letter, underscore or dollar sign (variables, functions, fields)
  * - uident: starts with uppercase letter (modules, variants, exceptions)
  */
 class RescriptNamesValidator : NamesValidator {

@@ -39,7 +39,13 @@ object RescriptConstructorOccurrenceFinder {
     data class Result(
         val occurrences: List<RescriptConstructorOccurrence>,
         val truncated: Boolean,
-    )
+        val snapshots: Map<VirtualFile, String>,
+        val name: String,
+    ) {
+        // Compute once in the background, outside the write command and its confirmation dialog.
+        val declarationCount: Int =
+            snapshots.values.sumOf { RescriptConstructorOccurrenceClassifier.declarationCount(it, name) }
+    }
 
     /**
      * Searches [project] for occurrences of [name] (treated as a UIDENT)
@@ -53,6 +59,7 @@ object RescriptConstructorOccurrenceFinder {
         name: String,
     ): Result {
         val collected = mutableListOf<RescriptConstructorOccurrence>()
+        val snapshots = mutableMapOf<VirtualFile, String>()
         var truncated = false
         val helper = PsiSearchHelper.getInstance(project)
         val scope = GlobalSearchScope.projectScope(project)
@@ -61,10 +68,6 @@ object RescriptConstructorOccurrenceFinder {
         app.runReadAction {
             helper.processElementsWithWord(
                 { element, offsetInElement ->
-                    if (collected.size >= HARD_CAP) {
-                        truncated = true
-                        return@processElementsWithWord false
-                    }
                     val virtualFile =
                         element.containingFile?.virtualFile
                             ?: return@processElementsWithWord true
@@ -76,7 +79,16 @@ object RescriptConstructorOccurrenceFinder {
                     val source = element.containingFile.text
                     val absoluteOffset = element.textRange.startOffset + offsetInElement
                     val occurrence = classifyHit(virtualFile, source, absoluteOffset, name)
-                    if (occurrence != null) collected.add(occurrence)
+                    if (occurrence == null) return@processElementsWithWord true
+                    // The index may process files concurrently. Keep the hit and its snapshot together.
+                    synchronized(collected) {
+                        if (collected.size >= HARD_CAP) {
+                            truncated = true
+                            return@processElementsWithWord false
+                        }
+                        snapshots.putIfAbsent(virtualFile, source)
+                        collected.add(occurrence)
+                    }
                     true
                 },
                 scope,
@@ -85,7 +97,7 @@ object RescriptConstructorOccurrenceFinder {
                 true,
             )
         }
-        return Result(occurrences = collected, truncated = truncated)
+        return Result(occurrences = collected, truncated = truncated, snapshots = snapshots, name = name)
     }
 
     /**
@@ -101,18 +113,13 @@ object RescriptConstructorOccurrenceFinder {
         text: String,
         name: String,
     ): List<RescriptConstructorOccurrence> {
+        if (name.isEmpty()) return emptyList()
         val results = mutableListOf<RescriptConstructorOccurrence>()
         var index = 0
         while (true) {
             val hit = text.indexOf(name, index)
             if (hit < 0) break
             index = hit + name.length
-            // Word-boundary check: the surrounding characters must not be
-            // valid identifier characters, otherwise we'd rename `FooBar`
-            // when the user asked for `Foo`.
-            val before = if (hit == 0) ' ' else text[hit - 1]
-            val after = if (index >= text.length) ' ' else text[index]
-            if (isIdentifierChar(before) || isIdentifierChar(after)) continue
             val occurrence = classifyHit(file, text, hit, name) ?: continue
             results.add(occurrence)
         }
@@ -130,6 +137,14 @@ object RescriptConstructorOccurrenceFinder {
         offset: Int,
         name: String,
     ): RescriptConstructorOccurrence? {
+        // Apply the same identifier boundaries to indexed hits and plain-text hits.
+        val end = offset + name.length
+        if (!source.startsWith(name, offset)) return null
+        if (source.getOrNull(offset - 1)?.let(::isIdentifierChar) == true ||
+            source.getOrNull(end)?.let(::isIdentifierChar) == true
+        ) {
+            return null
+        }
         val kind = RescriptConstructorOccurrenceClassifier.classifyAt(source, offset)
         if (kind == ConstructorOccurrenceKind.OTHER) return null
         val range = TextRange(offset, offset + name.length)

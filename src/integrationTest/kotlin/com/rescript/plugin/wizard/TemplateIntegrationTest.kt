@@ -137,16 +137,9 @@ class TemplateIntegrationTest {
         if (template == ProjectTemplate.HONO_GRAPHQL) {
             val docs = IntegrationTestSupport.exec(tempDir, listOf(pnpm, "docs:graphql"))
             assertTrue(docs.succeeded, "GraphQL documentation failed: ${docs.stdout}\n${docs.stderr}")
-            val output = tempDir.resolve("docs/schema")
-            assertTrue(Files.isDirectory(output), "Missing GraphQL documentation directory")
-            Files.walk(output).use { paths ->
-                assertTrue(
-                    paths.anyMatch { path ->
-                        path.fileName.toString().endsWith(".md") && Files.readString(path).contains("User")
-                    },
-                    "Expected Markdown documenting the User type",
-                )
-            }
+            val output = tempDir.resolve("docs/schema.md")
+            assertTrue(Files.isRegularFile(output), "Missing GraphQL documentation")
+            assertTrue(Files.readString(output).contains("type User"), "Expected Markdown documenting the User type")
         }
 
         if (template !in templatesSkipTest) {

@@ -294,4 +294,31 @@ class RescriptRegexPatternsTest {
     fun `LABELED_PARAM_NAME does not match without tilde`() {
         assertNull(RescriptRegexPatterns.LABELED_PARAM_NAME.find("name: string"))
     }
+
+    @Test
+    fun `dollar names are preserved when extracting declarations and parameters`() {
+        assertEquals("let \$x", RescriptRegexPatterns.LET_LINE_START.find("let \$x = 1")?.value)
+        assertTrue(RescriptRegexPatterns.LET_BINDING_LINE.containsMatchIn("let count$ = 1"))
+        assertEquals(
+            "arg$",
+            RescriptRegexPatterns.LABELED_PARAM_NAME
+                .find("~arg$: int")
+                ?.groupValues
+                ?.get(1),
+        )
+        assertEquals(
+            "M\$A",
+            RescriptRegexPatterns.OPEN_MODULE_STRICT
+                .find("open M\$A")
+                ?.groupValues
+                ?.get(1),
+        )
+        assertEquals(
+            "M\$A",
+            RescriptRegexPatterns.INCLUDE_MODULE_CAPTURE
+                .find("include M\$A")
+                ?.groupValues
+                ?.get(1),
+        )
+    }
 }

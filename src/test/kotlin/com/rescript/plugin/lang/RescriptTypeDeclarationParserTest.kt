@@ -224,4 +224,14 @@ class RescriptTypeDeclarationParserTest {
     fun `extractTypeName with type keyword at start`() {
         assertEquals("t", RescriptTypeDeclarationParser.extractTypeName("type t = int"))
     }
+
+    @Test
+    fun `type fields and constructors preserve dollar signs`() {
+        val text = "type item$ = {\$value: int}"
+        assertEquals("item$", RescriptTypeDeclarationParser.extractTypeName(text))
+        val record = RescriptTypeDeclarationParser.parse(text) as TypeShape.Record
+        assertEquals("\$value", record.fields.single().name)
+        val variant = RescriptTypeDeclarationParser.parse("type t = A\$B(int)") as TypeShape.Variant
+        assertEquals("A\$B", variant.constructors.single().name)
+    }
 }

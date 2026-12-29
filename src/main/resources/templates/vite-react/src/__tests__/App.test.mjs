@@ -8,19 +8,14 @@ describe("App", () => {
   });
 });
 
-describe("selected validation library", () => {
-  it("trims a valid name", () => {
-    expect(parseGreetForm("  Ada  ")).toEqual({ TAG: "Ok", _0: { name: "Ada" } });
+describe("greet form validation", () => {
+  it.each(["Ada", "a".repeat(80)])("trims %j before checking the length", (name) => {
+    expect(parseGreetForm(`  ${name}  `)).toEqual({ TAG: "Ok", _0: { name } });
   });
 
-  it("rejects whitespace-only input with a useful error", () => {
-    const result = parseGreetForm(" \t ");
+  it.each(["", " \t ", "a".repeat(81)])("rejects invalid input %j", (input) => {
+    const result = parseGreetForm(input);
     expect(result.TAG).toBe("Error");
     expect(result._0).toMatch(/\S/);
-  });
-
-  it("accepts 80 characters and rejects 81", () => {
-    expect(parseGreetForm("a".repeat(80)).TAG).toBe("Ok");
-    expect(parseGreetForm("a".repeat(81)).TAG).toBe("Error");
   });
 });

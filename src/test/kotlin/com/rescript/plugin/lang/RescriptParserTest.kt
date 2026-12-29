@@ -622,4 +622,26 @@ class RescriptParserTest {
         assertEquals(1, parsingHelper.findElements(file, RescriptElementTypes.JSX_FRAGMENT).size)
         assertEquals(2, parsingHelper.findElements(file, RescriptElementTypes.JSX_SELF_CLOSING_ELEMENT).size)
     }
+
+    @Test
+    fun testTryClausesStayInsideBinding() {
+        val code =
+            """
+            let result$ = try { read() }
+            catch { | _ => 0 }
+            // Always release the resource
+            finally {
+              let local = 1
+              release(local)
+            }
+            let next = try read() finally { release(0) }
+            """.trimIndent()
+        val file = parsingHelper.parseCode(code)
+        val declarations = parsingHelper.findElements(file, RescriptElementTypes.LET_DECLARATION)
+        assertTrue(parsingHelper.findErrors(file).isEmpty())
+        assertEquals(2, declarations.size)
+        assertTrue(declarations.first().text.contains("release(local)"))
+        assertTrue(declarations.last().text.contains("finally { release(0) }"))
+        assertEquals("result$", parsingHelper.findElements(file, RescriptTokenTypes.LIDENT).first().text)
+    }
 }

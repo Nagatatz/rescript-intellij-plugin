@@ -4,26 +4,32 @@ import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.ProblemsHolder
-import com.intellij.openapi.diagnostic.logger
+import com.intellij.openapi.actionSystem.ActionManager
+import com.intellij.openapi.actionSystem.ActionPlaces
+import com.intellij.openapi.actionSystem.ActionUiKind
+import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.actionSystem.ex.ActionUtil
+import com.intellij.openapi.actionSystem.impl.SimpleDataContext
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
+import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiManager
+import com.intellij.psi.tree.IElementType
+import com.intellij.psi.tree.TokenSet
+import com.intellij.psi.util.PsiTreeUtil
+import com.rescript.plugin.lang.RescriptTokenTypes
 import com.rescript.plugin.lang.psi.RescriptElementTypes
 import com.rescript.plugin.lang.psi.RescriptFile
+import com.rescript.plugin.lang.psi.RescriptPsiUtils
 import com.rescript.plugin.util.RescriptFileUtil
-import org.eclipse.lsp4j.TextDocumentIdentifier
 
 /**
- * Local inspection that detects when `.res` and `.resi` file declarations are out of sync.
- *
- * Compares top-level declaration names in the implementation file (`.res`) against
- * those in the corresponding interface file (`.resi`). Reports declarations that
- * exist in `.res` but are missing in `.resi`, or vice versa.
- *
- * Provides a quick fix to regenerate the interface file using LSP `createInterface`.
- *
- * @see com.rescript.plugin.navigation.RescriptCreateInterfaceAction
+ * Reports explicit top-level exports in a `.resi` file with no matching implementation.
+ * Implementation-only declarations are private. The compiler and language server check types.
  */
 class RescriptSignatureSyncInspection : LocalInspectionTool() {
     override fun buildVisitor(
@@ -33,122 +39,107 @@ class RescriptSignatureSyncInspection : LocalInspectionTool() {
         object : PsiElementVisitor() {
             override fun visitFile(file: PsiFile) {
                 if (file !is RescriptFile) return
-                val virtualFile = file.virtualFile ?: return
+                val signature = file.virtualFile ?: return
+                if (!RescriptFileUtil.isResiFile(signature)) return
+                val source = RescriptFileUtil.findCounterpartFile(signature) ?: return
+                val implementation = PsiManager.getInstance(file.project).findFile(source) as? RescriptFile ?: return
 
-                // Only inspect .res files that have a corresponding .resi
-                if (!RescriptFileUtil.isResFile(virtualFile)) return
-                val resiFile = RescriptFileUtil.findInterfaceFile(virtualFile) ?: return
+                // Both PSI trees must describe the current editor buffers, including unsaved edits.
+                val documents = PsiDocumentManager.getInstance(file.project)
+                for (psi in listOf(file, implementation)) {
+                    val document = documents.getCachedDocument(psi)
+                    if (document != null && !documents.isCommitted(document)) return
+                    if (PsiTreeUtil.hasErrorElements(psi)) return
+                }
 
-                val resDeclarations = collectDeclarationNames(file)
-                val resiText =
-                    try {
-                        String(resiFile.contentsToByteArray())
-                    } catch (e: Exception) {
-                        LOG.debug("Failed to read interface file: ${resiFile.name}", e)
-                        return
+                val implemented = declarations(implementation) ?: return
+                val exported = declarations(file) ?: return
+                val files = FileDocumentManager.getInstance()
+                val canRegenerate = isOnTheFly && !files.isFileModified(signature) && !files.isFileModified(source)
+                for ((key, identifier) in exported) {
+                    if (key in implemented) continue
+                    val message = "No matching implementation of '${identifier.text}' in ${source.name}"
+                    if (canRegenerate) {
+                        holder.registerProblem(
+                            identifier,
+                            message,
+                            RegenerateInterfaceQuickFix(signature.modificationStamp, source.modificationStamp),
+                        )
+                    } else {
+                        holder.registerProblem(identifier, message)
                     }
-                val resiDeclarations = parseDeclarationNames(resiText)
-
-                // Find declarations in .res that are missing in .resi
-                val missingInResi = resDeclarations - resiDeclarations
-                if (missingInResi.isEmpty()) return
-
-                // Report on the first element of the file
-                val firstChild = file.firstChild ?: return
-                val missingList = missingInResi.joinToString(", ")
-                holder.registerProblem(
-                    firstChild,
-                    "Interface file is out of sync: missing declarations: $missingList",
-                    RegenerateInterfaceQuickFix(),
-                )
+                }
             }
         }
 
-    /** Quick fix that regenerates the .resi file via LSP createInterface. */
-    private class RegenerateInterfaceQuickFix : LocalQuickFix {
+    /**
+     * Keep separate namespaces for types, modules and values. A `let` and an `external`
+     * can implement the same value. Includes and recursive groups can introduce names
+     * that the lightweight parser does not expose, so leave those files to the compiler.
+     */
+    private fun declarations(file: PsiFile): Map<Pair<IElementType, String>, PsiElement>? {
+        val result = mutableMapOf<Pair<IElementType, String>, PsiElement>()
+        for (child in file.children) {
+            val node = child.node ?: continue
+            val type = node.elementType
+            if (type == RescriptElementTypes.INCLUDE_STATEMENT) return null
+            if (type !in RescriptPsiUtils.NAVIGABLE_TYPES) continue
+            if (node.findChildByType(RescriptTokenTypes.AND) != null) return null
+            val moduleType =
+                type == RescriptElementTypes.MODULE_DECLARATION &&
+                    node.findChildByType(RescriptTokenTypes.TYPE) != null
+            val kind =
+                when {
+                    type in RescriptPsiUtils.BINDING_TYPES -> RescriptElementTypes.LET_DECLARATION
+                    moduleType -> RescriptTokenTypes.TYPE
+                    else -> type
+                }
+            val identifier = node.findChildByType(IDENTIFIERS)?.psi ?: continue
+            if (identifier.text == "_") continue
+            val name = identifier.text.removeSurrounding("\\\"", "\"")
+            result[kind to name] = identifier
+        }
+        return result
+    }
+
+    companion object {
+        private val IDENTIFIERS =
+            TokenSet.create(RescriptTokenTypes.LIDENT, RescriptTokenTypes.UIDENT, RescriptTokenTypes.UNDERSCORE)
+    }
+
+    /**
+     * Delegate to the registered Create Interface action for overwrite confirmation and
+     * cancellable background execution. Decline stale fixes and protect unsaved buffers.
+     */
+    private class RegenerateInterfaceQuickFix(
+        private val signatureStamp: Long,
+        private val sourceStamp: Long,
+    ) : LocalQuickFix {
         override fun getFamilyName(): String = "Regenerate interface file"
+
+        override fun startInWriteAction(): Boolean = false
 
         override fun applyFix(
             project: Project,
             descriptor: ProblemDescriptor,
         ) {
-            val file = descriptor.psiElement?.containingFile?.virtualFile ?: return
+            if (project.isDisposed) return
+            val signature = descriptor.psiElement?.containingFile?.virtualFile ?: return
+            if (!signature.isValid || !RescriptFileUtil.isResiFile(signature)) return
+            val source = RescriptFileUtil.findCounterpartFile(signature) ?: return
+            if (signature.modificationStamp != signatureStamp || source.modificationStamp != sourceStamp) return
+            val files = FileDocumentManager.getInstance()
+            if (files.isFileModified(signature) || files.isFileModified(source)) return
 
-            // Delegate to the existing CreateInterface action via LSP
-            try {
-                val server =
-                    com.rescript.plugin.lsp.RescriptLspUtils
-                        .getServer(project) ?: return
-                val uri =
-                    com.rescript.plugin.lsp.RescriptLspUtils
-                        .toLspUri(file)
-
-                // Explicit 10s timeout (the platform default), so the call binds to the
-                // abstract LspClient.sendRequestSync rather than the synthetic $default bridge.
-                server.sendRequestSync(10_000) { languageServer ->
-                    @Suppress("UNCHECKED_CAST")
-                    (languageServer as com.rescript.plugin.lsp.RescriptLanguageServer)
-                        .createInterface(TextDocumentIdentifier(uri))
-                }
-            } catch (e: Exception) {
-                LOG.debug("Failed to regenerate interface via LSP", e)
-            }
-        }
-    }
-
-    companion object {
-        private val LOG = logger<RescriptSignatureSyncInspection>()
-
-        /**
-         * Collects top-level declaration names from a PSI file.
-         *
-         * @param file the ReScript PSI file
-         * @return set of declaration names
-         */
-        internal fun collectDeclarationNames(file: PsiFile): Set<String> {
-            val names = mutableSetOf<String>()
-            for (child in file.children) {
-                val elementType = child.node?.elementType ?: continue
-                when (elementType) {
-                    RescriptElementTypes.LET_DECLARATION -> extractName(child, "let")?.let { names.add(it) }
-                    RescriptElementTypes.TYPE_DECLARATION -> extractName(child, "type")?.let { names.add(it) }
-                    RescriptElementTypes.MODULE_DECLARATION -> extractName(child, "module")?.let { names.add(it) }
-                    RescriptElementTypes.EXTERNAL_DECLARATION -> extractName(child, "external")?.let { names.add(it) }
-                }
-            }
-            return names
-        }
-
-        /** Pattern matching top-level declaration keywords followed by an identifier. */
-        private val DECLARATION_PATTERN = Regex("""(?m)^(?:let|type|module|external)\s+(\w+)""")
-
-        /**
-         * Parses declaration names from raw text.
-         *
-         * @param text the file content
-         * @return set of declaration names
-         */
-        internal fun parseDeclarationNames(text: String): Set<String> {
-            val names = mutableSetOf<String>()
-            for (match in DECLARATION_PATTERN.findAll(text)) {
-                names.add(match.groupValues[1])
-            }
-            return names
-        }
-
-        private fun extractName(
-            element: PsiElement,
-            keyword: String,
-        ): String? {
-            val text = element.text.trim()
-            if (!text.startsWith(keyword)) return null
-            val afterKeyword = text.substring(keyword.length)
-            if (afterKeyword.isEmpty() || !afterKeyword[0].isWhitespace()) return null
-            val trimmed = afterKeyword.trimStart()
-            if (trimmed.isEmpty()) return null
-            // Extract identifier: word characters (letters, digits, underscore)
-            val name = trimmed.takeWhile { it.isLetterOrDigit() || it == '_' }
-            return name.ifEmpty { null }
+            val action = ActionManager.getInstance().getAction("ReScript.CreateInterface") ?: return
+            val context =
+                SimpleDataContext
+                    .builder()
+                    .add(CommonDataKeys.PROJECT, project)
+                    .add(CommonDataKeys.VIRTUAL_FILE, source)
+                    .build()
+            val event = AnActionEvent.createEvent(action, context, null, ActionPlaces.UNKNOWN, ActionUiKind.NONE, null)
+            ActionUtil.performAction(action, event)
         }
     }
 }

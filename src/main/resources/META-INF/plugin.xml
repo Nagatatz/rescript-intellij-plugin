@@ -24,7 +24,7 @@
             <li>Go to Definition, Find Usages, Find References</li>
             <li>Hover documentation, Signature Help, Parameter Info</li>
             <li>Inlay hints and Code Lens (inferred type annotations)</li>
-            <li>Rename, Extract Variable/Function, Inline, Change Signature</li>
+            <li>Rename, Extract Variable/Function, Inline, Introduce Constant</li>
             <li>Search Everywhere with stub-indexed symbols (Shift+Shift)</li>
             <li>Type signature search (reverse function lookup)</li>
         </ul>
@@ -1260,6 +1260,13 @@
                          enabledByDefault="true"
                          level="WEAK WARNING"
                          implementationClass="com.rescript.plugin.inspection.RescriptStyleLintInspection"/>
+        <localInspection language="ReScript"
+                         groupName="ReScript"
+                         shortName="RescriptV13Migration"
+                         displayName="ReScript 13 migration"
+                         enabledByDefault="true"
+                         level="WARNING"
+                         implementationClass="com.rescript.plugin.inspection.RescriptV13MigrationInspection"/>
 
         <!-- PPX annotation visualization (#109) -->
         <codeInsight.inlayHintsProvider language="ReScript"
@@ -1480,20 +1487,17 @@
                 text="Switch .res/.resi"
                 description="Switch between .res and .resi files">
             <keyboard-shortcut first-keystroke="alt O" keymap="$default"/>
-            <add-to-group group-id="GoToMenu" anchor="last"/>
         </action>
         <action id="ReScript.CreateInterface"
                 class="com.rescript.plugin.navigation.RescriptCreateInterfaceAction"
                 text="Create Interface File"
                 description="Generate .resi from current .res file">
-            <add-to-group group-id="GoToMenu" anchor="last"/>
         </action>
         <action id="ReScript.GotoImplementation"
                 class="com.rescript.plugin.navigation.RescriptGotoImplementationAction"
                 text="Go to Implementation"
                 description="Navigate from .resi interface to .res implementation">
             <keyboard-shortcut first-keystroke="control alt B" keymap="$default"/>
-            <add-to-group group-id="GoToMenu" anchor="last"/>
         </action>
         <action id="ReScript.NewFile"
                 class="com.rescript.plugin.template.RescriptCreateFileAction"
@@ -1505,7 +1509,6 @@
                 class="com.rescript.plugin.navigation.RescriptOpenCompiledJsAction"
                 text="Open Compiled JavaScript"
                 description="Open compiled JS for this ReScript file">
-            <add-to-group group-id="GoToMenu" anchor="last"/>
             <keyboard-shortcut first-keystroke="alt shift J" keymap="$default"/>
         </action>
         <action id="ReScript.PasteAsJsonT"
@@ -1518,7 +1521,6 @@
                 class="com.rescript.plugin.debug.RescriptDebugCompiledJsAction"
                 text="Debug Compiled JavaScript"
                 description="Debug compiled JS for this ReScript file with Node.js">
-            <add-to-group group-id="GoToMenu" anchor="last"/>
             <keyboard-shortcut first-keystroke="alt shift D" keymap="$default"/>
         </action>
         <!-- Code Generation (Cmd+N / Alt+Insert) -->
@@ -1536,14 +1538,6 @@
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
         </action>
         <!-- Generate Module Implementation from module type (#88) -->
-        <!-- Change Signature refactoring (#64) -->
-        <action id="ReScript.ChangeSignature"
-                class="com.rescript.plugin.refactor.RescriptChangeSignatureAction"
-                text="Change Signature"
-                description="Change function signature (parameters)">
-            <add-to-group group-id="RefactoringMenu" anchor="last"/>
-            <keyboard-shortcut first-keystroke="control F6" keymap="$default"/>
-        </action>
         <action id="ReScript.GenerateModuleImpl"
                 class="com.rescript.plugin.generate.RescriptGenerateModuleImplAction"
                 text="Module Implementation"
@@ -1554,37 +1548,56 @@
                 class="com.rescript.plugin.lsp.RescriptRestartLspAction"
                 text="Restart ReScript Language Server"
                 description="Restart the ReScript LSP server">
-            <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
         <action id="ReScript.DumpLspState"
                 class="com.rescript.plugin.lsp.RescriptDumpLspStateAction"
                 text="Dump ReScript LSP State"
                 description="Show diagnostic information about the ReScript LSP server">
-            <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
         <action id="ReScript.ShowModuleDiagram"
                 class="com.rescript.plugin.diagram.RescriptDependencyDiagramAction"
                 text="Show ReScript Module Diagram"
                 description="Open the ReScript module dependency diagram tool window">
-            <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
         <action id="ReScript.ShowSwitchFlow"
                 class="com.rescript.plugin.flow.RescriptVariantFlowAction"
                 text="Show Switch Flow Diagram"
                 description="Open the ReScript variant flow diagram tool window">
-            <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
         <action id="ReScript.ShowTypeImpact"
                 class="com.rescript.plugin.impact.RescriptTypeImpactAction"
                 text="Show Type Impact"
                 description="Open the ReScript type impact preview tool window">
-            <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
         <action id="ReScript.ShowInteropRiskMap"
                 class="com.rescript.plugin.interop.RescriptInteropRiskAction"
                 text="Show JS Interop Risk Map"
                 description="Open the ReScript JS interop risk map tool window">
-            <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
+        <action id="ReScript.OpenSettings"
+                class="com.rescript.plugin.settings.RescriptOpenSettingsAction"
+                text="ReScript Settings…"
+                description="Configure the ReScript editor, code quality checks and compiler paths"/>
+        <group id="ReScript.NavigateGroup" text="ReScript" popup="true">
+            <add-to-group group-id="GoToMenu" anchor="last"/>
+            <reference ref="ReScript.SwitchFile"/>
+            <reference ref="ReScript.CreateInterface"/>
+            <reference ref="ReScript.GotoImplementation"/>
+            <separator/>
+            <reference ref="ReScript.OpenCompiledJs"/>
+            <reference ref="ReScript.DebugCompiledJs"/>
+        </group>
+        <group id="ReScript.ToolsGroup" text="ReScript" popup="true">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <reference ref="ReScript.ShowModuleDiagram"/>
+            <reference ref="ReScript.ShowSwitchFlow"/>
+            <reference ref="ReScript.ShowTypeImpact"/>
+            <reference ref="ReScript.ShowInteropRiskMap"/>
+            <separator/>
+            <reference ref="ReScript.RestartLsp"/>
+            <reference ref="ReScript.DumpLspState"/>
+            <separator/>
+            <reference ref="ReScript.OpenSettings"/>
+        </group>
     </actions>
 </idea-plugin>

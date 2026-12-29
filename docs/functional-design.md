@@ -427,7 +427,7 @@ flowchart TD
 | `com.intellij.renameHandler` | `RescriptRenameHandler` | リネームリファクタリング | 実装済み |
 | `com.intellij.lang.refactoringSupport` | `RescriptRefactoringSupportProvider` / `RescriptExtractFunctionHandler` | Function extraction with validated lexical bindings, local insertion and atomic undo | Implemented |
 | `com.intellij.lang.namesValidator` | `RescriptNamesValidator` | 名前バリデーション | 実装済み |
-| `com.intellij.projectConfigurable` | `RescriptConfigurable` | プロジェクト設定 UI | 実装済み |
+| `com.intellij.projectConfigurable` | `RescriptConfigurable` | Named settings sections and checkbox dependencies from `RescriptSettingsSchema`. Disabling a dependent control preserves its value. | Implemented |
 | `com.intellij.projectService` | `RescriptProjectSettings` | プロジェクト設定永続化 | 実装済み |
 | `com.intellij.platform.lsp.integrationProvider` | `RescriptLspServerSupportProvider` | LSP サーバー登録 | 実装済み |
 | `com.intellij.todoIndexer` | `RescriptTodoIndexer` | TODO インデクシング | 実装済み |
@@ -484,7 +484,7 @@ flowchart TD
 | `com.intellij.toolWindow` | `RescriptCompiledJsPreviewToolWindowFactory` | コンパイル済み JS プレビュー | 実装済み |
 | `com.intellij.globalInspection` | `RescriptUnusedCodeInspection` | 未使用コード検出（reanalyze） | 実装済み |
 | `com.intellij.hierarchyProvider` | `RescriptModuleHierarchyProvider` | モジュール階層ビュー | 実装済み |
-| `com.intellij.moduleBuilder` | `RescriptModuleBuilder` | Project Wizard（22 テンプレート選択 UI） | 実装済み |
+| `com.intellij.moduleBuilder` | `RescriptModuleBuilder` | Project Wizard with 22 templates and a shared validation result type for Zod and Sury | 実装済み |
 | `<group>` | `RescriptGenerateGroup` | Code Generation（Generate メニュー） | 実装済み |
 | `com.intellij.editorFactoryListener` | `RescriptErrorLensEditorListener` | Error Lens（行末インライン診断表示） | 実装済み |
 | `com.intellij.configurationType` | `RescriptDebugConfigurationType` | デバッグ実行構成 | 実装済み |
@@ -682,6 +682,16 @@ rescript-vscode（公式 VS Code 拡張）と本プラグインの機能カバ�
 | 機能 | rescript-vscode での実装 | 優先度 | 備考 |
 |---|---|---|---|
 (全 rescript-vscode ギャップ機能が実装済み)
+
+## Refactoring checks
+
+Change Signature has no plugin action or shortcut. Its parameter parsing helpers cannot update references or provide a working refactoring dialog.
+
+Extract Module to File matches the outer braces on lexer tokens. Braces in strings, template literals, characters and comments do not close the module. An incomplete body or unexpected trailing code prevents extraction. A single undo command creates and writes a new sibling before deleting the declaration. Existing siblings are never overwritten.
+
+Introduce Constant replaces the selection at its original offsets, then inserts the binding after leading `open` directives in the same undo command. Later declarations and nested opens cannot move the insertion point.
+
+Offline constructor rename distinguishes module paths and aliases from constructor positions. The search records the source of each matching file. After confirmation, the write command checks every target for valid, writable, unchanged content before editing any document. The classifier requires exactly one matching declaration and warns that token matching cannot prove the type of every reference.
 
 ## Safe function extraction
 

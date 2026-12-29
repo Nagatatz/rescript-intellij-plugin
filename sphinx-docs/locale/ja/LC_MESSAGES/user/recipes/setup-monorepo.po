@@ -188,7 +188,7 @@ msgstr "ヒント"
 #: ../../user/recipes/setup-monorepo.md:84
 msgid ""
 "If diagnostics appear stale after switching between packages, use **Tools"
-" > ReScript > Restart LSP Server** to refresh"
+" > ReScript > Restart ReScript Language Server** to refresh"
 msgstr ""
 "パッケージ間の切り替え後に診断が古くなっている場合は、**Tools > ReScript > Restart "
 "LSP Server** で更新してください"

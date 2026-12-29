@@ -6,7 +6,7 @@ import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.logger
-import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
@@ -119,7 +119,7 @@ class DtsGenerateBindingAction : AnAction() {
                                 .refreshAndFindFileByUrl(
                                     outputPath.toUri().toString(),
                                 )?.let { vf ->
-                                    FileEditorManager.getInstance(project).openFile(vf, true)
+                                    OpenFileDescriptor(project, vf).navigate(true)
                                 }
                         }
 

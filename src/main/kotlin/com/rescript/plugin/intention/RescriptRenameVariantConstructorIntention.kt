@@ -58,6 +58,7 @@ class RescriptRenameVariantConstructorIntention : RescriptBaseIntention() {
         val source = editor.document.text
         val offset = editor.caretModel.offset
         val oldName = extractWord(source, offset) ?: return
+        if (!isAvailableInRescript(project, editor, element)) return
 
         val newName =
             Messages.showInputDialog(
@@ -75,7 +76,9 @@ class RescriptRenameVariantConstructorIntention : RescriptBaseIntention() {
                 override fun run(indicator: com.intellij.openapi.progress.ProgressIndicator) {
                     val result = RescriptConstructorOccurrenceFinder.findAll(project, oldName)
                     ApplicationManager.getApplication().invokeLater {
-                        applyRename(project, result, oldName, newName)
+                        if (!project.isDisposed && !editor.isDisposed && editor.document.text == source) {
+                            applyRename(project, result, oldName, newName)
+                        }
                     }
                 }
             },
@@ -106,12 +109,22 @@ class RescriptRenameVariantConstructorIntention : RescriptBaseIntention() {
             )
             return
         }
+        if (result.declarationCount != 1) {
+            Messages.showErrorDialog(
+                project,
+                "The search found ${result.declarationCount} declarations of `$oldName`. " +
+                    "Use Shift+F6 for a type-aware rename.",
+                "Rename Variant Constructor",
+            )
+            return
+        }
         val fileCount = result.occurrences.distinctBy { it.file }.size
         val confirm =
             Messages.showOkCancelDialog(
                 project,
                 "Found ${result.occurrences.size} occurrence(s) across $fileCount file(s).\n" +
-                    "Rename `$oldName` to `$newName`?",
+                    "This offline search cannot verify the type of each reference.\n" +
+                    "Rename all matches of `$oldName` to `$newName`?",
                 "Rename Variant Constructor",
                 "Rename",
                 "Cancel",
@@ -119,23 +132,20 @@ class RescriptRenameVariantConstructorIntention : RescriptBaseIntention() {
             )
         if (confirm != Messages.OK) return
 
+        var applied = false
         WriteCommandAction.runWriteCommandAction(
             project,
             "Rename variant constructor",
             null,
-            {
-                val docManager = FileDocumentManager.getInstance()
-                val byFile = result.occurrences.groupBy { it.file }
-                for ((file, list) in byFile) {
-                    val doc = docManager.getDocument(file) ?: continue
-                    // Replace from end to start so earlier offsets stay valid as
-                    // the document length changes.
-                    for (occ in list.sortedByDescending { it.range.startOffset }) {
-                        doc.replaceString(occ.range.startOffset, occ.range.endOffset, newName)
-                    }
-                }
-            },
+            { applied = replaceIfCurrent(result, oldName, newName) },
         )
+        if (!applied) {
+            Messages.showErrorDialog(
+                project,
+                "A target file changed or is unavailable. Nothing was renamed. Run the search again.",
+                "Rename Variant Constructor",
+            )
+        }
     }
 
     /**
@@ -155,7 +165,49 @@ class RescriptRenameVariantConstructorIntention : RescriptBaseIntention() {
         override fun canClose(inputString: String?): Boolean = checkInput(inputString)
     }
 
+    /** Source lookup and checked application of a confirmed rename. */
     companion object {
+        /**
+         * Validate the entire search snapshot under the write lock before changing any document.
+         * Even if a name still matches, surrounding edits can turn it into a module reference.
+         *
+         * @param result indexed occurrences and their exact source texts
+         * @param oldName constructor found by the search
+         * @param newName replacement chosen in the dialog
+         * @return false without editing if any target is stale, unavailable or read-only
+         */
+        internal fun replaceIfCurrent(
+            result: RescriptConstructorOccurrenceFinder.Result,
+            oldName: String,
+            newName: String,
+        ): Boolean {
+            if (result.truncated || result.occurrences.isEmpty()) return false
+            if (result.name != oldName || result.declarationCount != 1) return false
+            val manager = FileDocumentManager.getInstance()
+            val byFile = result.occurrences.groupBy { it.file }
+            val documents =
+                byFile.mapValues { (file, hits) ->
+                    if (!file.isValid || !file.isWritable) return false
+                    val doc = manager.getDocument(file) ?: return false
+                    val snapshot = result.snapshots[file] ?: return false
+                    if (!doc.isWritable || doc.text != snapshot) return false
+                    for ((_, range) in hits) {
+                        if (range.length != oldName.length || !snapshot.startsWith(oldName, range.startOffset)) {
+                            return false
+                        }
+                    }
+                    doc
+                }
+            for ((file, hits) in byFile) {
+                val document = documents.getValue(file)
+                // Descending offsets remain valid even if the replacement changes length.
+                for (range in hits.map { it.range }.distinct().sortedByDescending { it.startOffset }) {
+                    document.replaceString(range.startOffset, range.endOffset, newName)
+                }
+            }
+            return true
+        }
+
         /** Extract the identifier word surrounding [offset] in [source]. */
         internal fun extractWord(
             source: String,

@@ -188,7 +188,8 @@ class RescriptRenameHandlerTest {
     @Test
     fun `collectEdits falls back to the documentChanges form`() {
         val uri = "file:///b.res"
-        val documentEdit = TextDocumentEdit(VersionedTextDocumentIdentifier(uri, 1), listOf(edit()))
+        val documentEdit =
+            TextDocumentEdit(VersionedTextDocumentIdentifier(uri, 1), listOf(Either.forLeft(edit())))
         val workspaceEdit =
             WorkspaceEdit().apply {
                 documentChanges = listOf(Either.forLeft(documentEdit))
@@ -201,7 +202,24 @@ class RescriptRenameHandlerTest {
     }
 
     @Test
+    fun `rename accepts legacy edits but rejects a snippet instead of partially applying it`() {
+        val handler = RescriptRenameHandler()
+        val text = edit()
+        assertEquals(text, handler.plainTextEdit(text))
+        assertEquals(text, handler.plainTextEdit(Either.forLeft<TextEdit, Any>(text)))
+        assertNull(handler.plainTextEdit(Either.forRight<TextEdit, Any>("snippet")))
+    }
+
+    @Test
     fun `collectEdits returns null when the edit carries no textual changes`() {
         assertNull(RescriptRenameHandler().collectEdits(WorkspaceEdit()))
+    }
+
+    @Test
+    fun `rename fallback keeps dollar signs on both sides of the caret`() {
+        val source = "let \$count$ = 0"
+        for (offset in 4..11) {
+            assertEquals("\$count$", RescriptRenameHandler.extractWordFromText(source, offset))
+        }
     }
 }

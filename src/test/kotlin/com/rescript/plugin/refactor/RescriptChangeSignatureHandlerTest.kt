@@ -1,16 +1,26 @@
 package com.rescript.plugin.refactor
 
-import com.intellij.openapi.actionSystem.ActionUpdateThread
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+/** Verifies the unfinished action stays private while its parsing helpers remain testable. */
 class RescriptChangeSignatureHandlerTest {
     @Test
-    fun `RescriptChangeSignatureAction getActionUpdateThread returns BGT`() {
-        assertEquals(ActionUpdateThread.BGT, RescriptChangeSignatureAction().getActionUpdateThread())
+    fun `the unfinished action has no menu registration or shortcut`() {
+        val xml =
+            javaClass.classLoader
+                .getResourceAsStream(
+                    "META-INF/plugin.xml",
+                )!!
+                .bufferedReader()
+                .use { it.readText() }
+        assertTrue(xml.contains("ReScript.GenerateModuleImpl"))
+        assertFalse(xml.contains("ReScript.ChangeSignature"))
+        assertFalse(xml.contains("RescriptChangeSignatureAction"))
     }
 
     @Test

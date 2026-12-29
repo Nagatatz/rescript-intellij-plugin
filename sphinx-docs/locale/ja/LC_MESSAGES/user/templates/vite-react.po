@@ -596,8 +596,8 @@ msgid "Notes"
 msgstr "補足"
 
 #: ../../user/templates/vite-react.md:232
-msgid "**Vite+ 1.x.** `TemplateVersions.VITE_PLUS` pins `1.8.0` with core `8.3.8001` and Vitest `5.1.1`. Track the [Vite+ changelog](https://vite.plus) when bumping."
-msgstr "**Vite+ 1.x。** `TemplateVersions.VITE_PLUS` は `1.8.0` に固定し、コア `8.3.8001` と Vitest `5.1.1` を組み合わせている。バージョンを上げる際は [Vite+ の changelog](https://vite.plus) を確認すること。"
+msgid "**Vite+ versions.** The wizard pins the CLI, its core alias, Vitest and the coverage provider together. Check the published dependencies of `vite-plus` when upgrading."
+msgstr "**Vite+ のバージョン。** ウィザードでは CLI、コアのエイリアス、Vitest、カバレッジプロバイダをまとめて固定します。更新時は `vite-plus` の公開依存関係を確認してください。"
 
 #: ../../user/templates/vite-react.md:233
 #, python-brace-format

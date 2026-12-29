@@ -6,7 +6,7 @@ myst:
 
 # Hono + Inertia (React)
 
-{bdg-info}`Node.js / Bun` {bdg-primary}`Inertia.js` {bdg-success}`Server-driven` {bdg-warning}`Vite+ alpha`
+{bdg-info}`Node.js / Bun` {bdg-primary}`Inertia.js` {bdg-success}`Server-driven` {bdg-warning}`Vite+ 1.x`
 
 A server-driven SPA in which Hono routes call `c.render(component, props)` through the **`@hono/inertia`** middleware, and **`@inertiajs/react`** v3 mounts the matching React page on the client. There is no separate REST/GraphQL layer — the controller hands props straight to the page component.
 
@@ -284,12 +284,9 @@ The proxy forwards Inertia GET/POST requests to the Hono server during dev; stat
 
 `pages.js` discovers the new file automatically through `import.meta.glob` — no central registry to edit.
 
-## Caveats — Vite+ alpha
+## Caveats — Vite+ 1.x
 
-Vite+ is currently shipping in alpha (`0.1.x` at the time of writing). The CLI and config surface are still in flux:
-
-- The `test` / `lint` / `fmt` configuration keys are not yet documented in `vite.config.mjs`. Defaults work; configuration may move.
-- API changes between 0.1.x patch releases are possible.
+The generated tests import `vite-plus/test` directly. When switching to plain Vite, change that import to `vitest` and replace the `vite` alias in `package.json` with a plain Vite dependency.
 
 If a Vite+ release breaks this template, you can fall back to plain Vite by:
 

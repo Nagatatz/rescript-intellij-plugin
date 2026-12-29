@@ -9,6 +9,4 @@ let initOptionsSchema: S.t<initOptions> = S.object(s => {
 })
 
 let parseInitOptions = (json: JSON.t): result<initOptions, string> =>
-  try Ok(json->S.parseOrThrow(~to=initOptionsSchema)) catch {
-  | S.Exn(err) => Error(err.message)
-  }
+  json->S.parseAsResult(~to=initOptionsSchema)->Result.mapError(err => err.message)

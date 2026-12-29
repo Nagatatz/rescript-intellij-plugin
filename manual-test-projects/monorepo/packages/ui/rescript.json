@@ -1,5 +1,5 @@
 {
-  "name": "ui",
+  "name": "@manual-test/ui",
   "sources": [
     {
       "dir": "src",
@@ -12,6 +12,6 @@
       "in-source": false
     }
   ],
-  "suffix": ".bs.js",
+  "suffix": ".res.mjs",
   "dependencies": []
 }

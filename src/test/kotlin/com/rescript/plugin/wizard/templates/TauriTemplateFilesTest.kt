@@ -204,7 +204,7 @@ class TauriTemplateFilesTest {
         val suryCtx = ctx.copy(validationLibrary = ValidationLibrary.SURY)
         val files = TauriTemplateFiles.generate(suryCtx)
         val validation = files["src/Validation.res"]!!
-        assertTrue(validation.contains("S.parseOrThrow"))
+        assertTrue(validation.contains("S.parseAsResult(~to="))
         assertTrue(validation.contains("parseInfo"))
         assertTrue(validation.contains("version: string"))
         val pkg = files["package.json"]!!

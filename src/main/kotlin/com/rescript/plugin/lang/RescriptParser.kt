@@ -248,7 +248,7 @@ class RescriptParser : PsiParser {
                     if (braceDepth > 0) {
                         braceDepth--
                         b.advanceLexer()
-                        if (braceDepth == 0 && parenDepth == 0) return
+                        if (braceDepth == 0 && parenDepth == 0 && !hasTryContinuation(b)) return
                     } else {
                         return
                     }
@@ -284,6 +284,17 @@ class RescriptParser : PsiParser {
                     b.advanceLexer()
                 }
             }
+        }
+    }
+
+    /** Keep catch and finally blocks, including their local bindings, inside the same declaration. */
+    private fun hasTryContinuation(b: PsiBuilder): Boolean {
+        var offset = 0
+        // PsiBuilder skips whitespace and comments, but the lexer preserves line breaks.
+        while (b.lookAhead(offset) == RescriptTokenTypes.EOL) offset++
+        return when (b.lookAhead(offset)) {
+            RescriptTokenTypes.CATCH, RescriptTokenTypes.FINALLY -> true
+            else -> false
         }
     }
 }

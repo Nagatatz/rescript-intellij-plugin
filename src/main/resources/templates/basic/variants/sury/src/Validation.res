@@ -9,6 +9,4 @@ let configSchema: S.t<config> = S.object(s => {
 })
 
 let parseConfig = (json: JSON.t): result<config, string> =>
-  try Ok(json->S.parseOrThrow(~to=configSchema)) catch {
-  | S.Exn(err) => Error(err.message)
-  }
+  json->S.parseAsResult(~to=configSchema)->Result.mapError(err => err.message)

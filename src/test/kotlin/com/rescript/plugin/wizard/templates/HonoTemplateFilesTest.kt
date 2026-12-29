@@ -104,7 +104,7 @@ class HonoTemplateFilesTest {
         assertTrue(files.containsKey("src/Validation.res"))
         val validation = files["src/Validation.res"]!!
         assertTrue(validation.contains("S.object"))
-        assertTrue(validation.contains("S.parseOrThrow"))
+        assertTrue(validation.contains("S.parseAsResult(~to="))
         assertTrue(validation.contains("parseCreateUserInput"))
         assertFalse(validation.contains("@module(\"zod\")"))
         assertFalse(files.containsKey("src/ZodOpenapi.res"))

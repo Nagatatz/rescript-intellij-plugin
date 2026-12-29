@@ -2,12 +2,13 @@
 // server during development.
 type response
 @send external json: response => promise<'a> = "json"
+@val external get: string => promise<response> = "fetch"
 @val external fetch: (string, 'opts) => promise<response> = "fetch"
 
 // `async` already wraps the return type in a promise, so the annotation is
 // the resolved value type — not `promise<...>`.
 let listUsers = async (): array<Shared.Types.user> => {
-  let response = await fetch("/api/users", Obj.magic())
+  let response = await get("/api/users")
   await response->json
 }
 

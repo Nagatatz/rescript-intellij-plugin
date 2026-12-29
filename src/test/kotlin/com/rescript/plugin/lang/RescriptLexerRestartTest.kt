@@ -124,4 +124,9 @@ class RescriptLexerRestartTest {
             "the (single-token) block comment must remain MULTI_COMMENT after restart",
         )
     }
+
+    @Test
+    fun `finally context survives restarts across comments and newlines`() {
+        assertRestartConsistent("try read$()\n/* comment */ finally {release$()}\nswitch finally { | 1 .. 3 => () }")
+    }
 }

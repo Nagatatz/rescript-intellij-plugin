@@ -1,7 +1,7 @@
 package com.rescript.plugin.navigation
 
 import com.intellij.openapi.editor.Editor
-import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.vfs.VirtualFile
@@ -96,7 +96,7 @@ class RescriptTestCreator : TestCreator {
     ) {
         val testFile = findTestFile(sourceFile)
         if (testFile != null) {
-            FileEditorManager.getInstance(project).openFile(testFile, true)
+            OpenFileDescriptor(project, testFile).navigate(true)
             return
         }
 
@@ -124,7 +124,7 @@ class RescriptTestCreator : TestCreator {
         val sourceName = sourceFileName(testFile.name) ?: return
         val sourceFile = findSourceFile(testFile, sourceName)
         if (sourceFile != null) {
-            FileEditorManager.getInstance(project).openFile(sourceFile, true)
+            OpenFileDescriptor(project, sourceFile).navigate(true)
         }
     }
 
@@ -193,7 +193,7 @@ class RescriptTestCreator : TestCreator {
         com.intellij.openapi.application.runWriteAction {
             val newFile = directory.createChildData(this, fileName)
             newFile.setBinaryContent(content.toByteArray(Charsets.UTF_8))
-            FileEditorManager.getInstance(project).openFile(newFile, true)
+            OpenFileDescriptor(project, newFile).navigate(true)
         }
     }
 

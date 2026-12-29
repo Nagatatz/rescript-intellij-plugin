@@ -16,21 +16,9 @@ let stringLength: string => int = s => String.length(s)
 let add: (int, int) => int = (a, b) => a + b
 let sub: (int, int) => int = (a, b) => a - b
 
-let head: array<'a> => option<'a> = arr =>
-  if Array.length(arr) == 0 {
-    None
-  } else {
-    Some(arr->Array.getUnsafe(0))
-  }
+let head: array<'a> => option<'a> = arr => arr[0]
 
-let last: array<'a> => option<'a> = arr => {
-  let n = Array.length(arr)
-  if n == 0 {
-    None
-  } else {
-    Some(arr->Array.getUnsafe(n - 1))
-  }
-}
+let last: array<'a> => option<'a> = arr => arr[Array.length(arr) - 1]
 
 let unwrap: option<'a> => 'a = opt =>
   switch opt {
@@ -39,9 +27,6 @@ let unwrap: option<'a> => 'a = opt =>
   }
 
 let mapResult: (result<int, string>, int => int) => result<int, string> = (r, f) =>
-  switch r {
-  | Ok(v) => Ok(f(v))
-  | Error(e) => Error(e)
-  }
+  r->Result.map(f)
 
 external rawConcat: (string, string) => string = "concat"

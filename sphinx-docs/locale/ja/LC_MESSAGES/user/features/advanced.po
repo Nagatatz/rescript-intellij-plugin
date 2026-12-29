@@ -1551,7 +1551,7 @@ msgstr "バリデーションライブラリ"
 
 #: ../../user/features/advanced.md:554
 msgid ""
-"All 16 templates ship a `Validation.res` module whose backing library is "
+"The 18 templates with validation options ship a `Validation.res` module whose backing library is "
 "selected via the **Validation library** wizard option --- either "
 "[`zod`](https://zod.dev) (default) or "
 "[`sury`](https://github.com/DZakh/sury) (ReScript-native). The function "
@@ -1559,7 +1559,7 @@ msgid ""
 " string>` --- so callers don't need to branch on the library choice. What"
 " each template validates depends on the shape of its input boundary:"
 msgstr ""
-"全 16 テンプレートに `Validation.res` モジュールが同梱されており、バックエンドは **バリデーションライブラリ** "
+"バリデーションを選択できる 18 テンプレートに `Validation.res` モジュールが同梱されており、バックエンドは **バリデーションライブラリ** "
 "ウィザードオプションで [`zod`](https://zod.dev)（デフォルト）または "
 "[`sury`](https://github.com/DZakh/sury)（ReScript "
 "ネイティブ）から選択できます。関数シグネチャはバックエンドに関わらず `parseXxx: <input> => result<T, "
@@ -2855,10 +2855,10 @@ msgstr ""
 #: ../../user/features/advanced.md:969
 msgid ""
 "**Open:** **View** > **Tool Windows** > **ReScript Module Diagram**, or "
-"use **Tools** > **Show ReScript Module Diagram**"
+"use **Tools** > **ReScript** > **Show ReScript Module Diagram**"
 msgstr ""
 "**開き方:** **View** > **Tool Windows** > **ReScript Module Diagram**、または "
-"**Tools** > **Show ReScript Module Diagram** を使用します"
+"**Tools** > **ReScript** > **Show ReScript Module Diagram** を使用します"
 
 #: ../../user/features/advanced.md:973
 msgid ""
@@ -3115,10 +3115,10 @@ msgstr ""
 #: ../../user/features/advanced.md:1025
 msgid ""
 "**Open:** **View** > **Tool Windows** > **ReScript Switch Flow**, or use "
-"**Tools** > **Show Switch Flow Diagram**"
+"**Tools** > **ReScript** > **Show Switch Flow Diagram**"
 msgstr ""
 "**開き方:** **View** > **Tool Windows** > **ReScript Switch Flow**、または "
-"**Tools** > **Show Switch Flow Diagram** を使用します"
+"**Tools** > **ReScript** > **Show Switch Flow Diagram** を使用します"
 
 #: ../../user/features/advanced.md:1029
 msgid ""
@@ -3392,10 +3392,10 @@ msgstr ""
 #: ../../user/features/advanced.md:1105
 msgid ""
 "**Open:** **View** > **Tool Windows** > **ReScript Type Impact**, or use "
-"**Tools** > **Show Type Impact**"
+"**Tools** > **ReScript** > **Show Type Impact**"
 msgstr ""
 "**開き方:** **View** > **Tool Windows** > **ReScript Type Impact**、または "
-"**Tools** > **Show Type Impact** を使用します"
+"**Tools** > **ReScript** > **Show Type Impact** を使用します"
 
 #: ../../user/features/advanced.md:1109
 msgid ""
@@ -3678,10 +3678,10 @@ msgstr ""
 #: ../../user/features/advanced.md:1192
 msgid ""
 "**Open:** **View** > **Tool Windows** > **ReScript Interop Risk**, or use"
-" **Tools** > **Show JS Interop Risk Map**"
+" **Tools** > **ReScript** > **Show JS Interop Risk Map**"
 msgstr ""
 "**開き方:** **View** > **Tool Windows** > **ReScript Interop Risk**、または "
-"**Tools** > **Show JS Interop Risk Map** を使用します"
+"**Tools** > **ReScript** > **Show JS Interop Risk Map** を使用します"
 
 #: ../../user/features/advanced.md:1196
 msgid ""
@@ -4332,10 +4332,10 @@ msgstr "LSP 再起動アクション"
 #: ../../user/features/advanced.md:1380
 msgid ""
 "If the Language Server becomes unresponsive or you need to pick up "
-"configuration changes, you can restart it via **Tools > Restart ReScript "
+"configuration changes, you can restart it via **Tools > ReScript > Restart ReScript "
 "Language Server**."
 msgstr ""
-"Language Server が応答しなくなった場合や設定変更を反映する必要がある場合、**Tools > Restart ReScript "
+"Language Server が応答しなくなった場合や設定変更を反映する必要がある場合、**Tools > ReScript > Restart ReScript "
 "Language Server** で再起動できます。"
 
 #: ../../user/features/advanced.md:1382
@@ -4481,8 +4481,8 @@ msgstr ""
 "の診断情報を表示します。"
 
 #: ../../user/features/advanced.md:1419
-msgid "**Access:** **Tools** > **Dump ReScript LSP State**"
-msgstr "**アクセス:** **Tools** > **Dump ReScript LSP State**"
+msgid "**Access:** **Tools** > **ReScript** > **Dump ReScript LSP State**"
+msgstr "**アクセス:** **Tools** > **ReScript** > **Dump ReScript LSP State**"
 
 #: ../../user/features/advanced.md:1421
 msgid "What It Shows"
@@ -5259,7 +5259,7 @@ msgstr ""
 #~ msgid ""
 #~ "**Open:** **View** > **Tool Windows** >"
 #~ " **ReScript Migration Pilot**, or use "
-#~ "**Tools** > **Show Reason Migration "
+#~ "**Tools** > **ReScript** > **Show Reason Migration "
 #~ "Pilot**"
 #~ msgstr ""
 #~ "**開き方:** **View** > **Tool Windows** >"

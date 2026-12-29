@@ -2,7 +2,7 @@
 //
 // The schema owns the trim and min/max rules, so `parseTodoInput` only
 // needs to collapse the (already-trimmed) description to `None` when the
-// user left it blank. Any schema failure surfaces through `S.Exn` with a
+// user left it blank. A schema failure produces a
 // human-readable message ready for the HTMX response.
 
 type rawInput = {
@@ -32,17 +32,11 @@ type todoInput = {
 }
 
 let parseTodoInput = (~name: string, ~description: string): result<todoInput, string> => {
-  let payload = {
-    "name": name,
-    "description": description,
-  }
-  try {
-    let data = payload->S.parseOrThrow(~to=rawInputSchema)
-    Ok({
-      name: data.name,
-      description: data.description === "" ? None : Some(data.description),
-    })
-  } catch {
-  | S.Exn(err) => Error(err.message)
-  }
+  {"name": name, "description": description}
+  ->S.parseAsResult(~to=rawInputSchema)
+  ->Result.map(data => {
+    name: data.name,
+    description: data.description == "" ? None : Some(data.description),
+  })
+  ->Result.mapError(err => err.message)
 }

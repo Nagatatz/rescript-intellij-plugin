@@ -10,6 +10,4 @@ let greetInputSchema: S.t<greetInput> = S.object(s => {
 
 @genType
 let parseGreetInput = (json: JSON.t): result<greetInput, string> =>
-  try Ok(json->S.parseOrThrow(~to=greetInputSchema)) catch {
-  | S.Exn(err) => Error(err.message)
-  }
+  json->S.parseAsResult(~to=greetInputSchema)->Result.mapError(err => err.message)

@@ -54,9 +54,9 @@ EOL=\n|\r|\r\n
 WHITE_SPACE_CHAR=[\ \t\f]
 WHITE_SPACE={WHITE_SPACE_CHAR}+
 
-LOWERCASE=[a-z_]
+LOWERCASE=[a-z_$]
 UPPERCASE=[A-Z]
-IDENTCHAR=[A-Za-z_0-9']
+IDENTCHAR=[A-Za-z_0-9'$]
 
 DECIMAL=[0-9]
 DECIMAL_SEP=[0-9_]
@@ -128,6 +128,8 @@ ESCAPE_CHAR= {ESCAPE_BACKSLASH} | {ESCAPE_SINGLE_QUOTE} | {ESCAPE_LF} | {ESCAPE_
     "end"         { return RescriptTokenTypes.END; }
     "exception"   { return RescriptTokenTypes.EXCEPTION; }
     "external"    { yybegin(IN_LOWER_DECLARATION); return RescriptTokenTypes.EXTERNAL; }
+    // RescriptLexer keeps this contextual keyword as LIDENT outside a cleanup clause.
+    "finally"     { yybegin(AFTER_IDENT); return RescriptTokenTypes.FINALLY; }
     "for"         { return RescriptTokenTypes.FOR; }
     "functor"     { return RescriptTokenTypes.FUNCTOR; }
     "if"          { return RescriptTokenTypes.IF; }
@@ -194,6 +196,8 @@ ESCAPE_CHAR= {ESCAPE_BACKSLASH} | {ESCAPE_SINGLE_QUOTE} | {ESCAPE_LF} | {ESCAPE_
     {ESCAPED_LIDENT}                 { yybegin(AFTER_IDENT); return RescriptTokenTypes.LIDENT; }
     {INVALID_ESCAPED_LIDENT} { yybegin(INITIAL); return BAD_CHARACTER; }
     {UPPERCASE}{IDENTCHAR}*          { yybegin(AFTER_IDENT); return RescriptTokenTypes.UIDENT; }
+    // Keep both dots of an integer range together even while editing without spaces.
+    {INT_LITERAL} / ".."             { yybegin(AFTER_IDENT); return RescriptTokenTypes.INT_VALUE; }
     {INT_LITERAL}{LITERAL_MODIFIER}? { yybegin(AFTER_IDENT); return RescriptTokenTypes.INT_VALUE; }
     ({FLOAT_LITERAL} | {HEXA_FLOAT_LITERAL}){LITERAL_MODIFIER}? { yybegin(AFTER_IDENT); return RescriptTokenTypes.FLOAT_VALUE; }
     "'"{LOWERCASE}{IDENTCHAR}*       { yybegin(AFTER_IDENT); return RescriptTokenTypes.TYPE_ARGUMENT; }
@@ -247,7 +251,7 @@ ESCAPE_CHAR= {ESCAPE_BACKSLASH} | {ESCAPE_SINGLE_QUOTE} | {ESCAPE_LF} | {ESCAPE_
     "~"   { return RescriptTokenTypes.TILDE; }
     "&"   { return RescriptTokenTypes.AMPERSAND; }
 
-    "<" / [A-Za-z]  { yybegin(IN_JSX_TAG_NAME); return RescriptTokenTypes.TAG_LT; }
+    "<" / [A-Za-z$]  { yybegin(IN_JSX_TAG_NAME); return RescriptTokenTypes.TAG_LT; }
     "<"              { return RescriptTokenTypes.LT; }
     ">"              { if (inJsxOpenTag && jsxAttrBraceDepth == 0) { inJsxOpenTag = false; return RescriptTokenTypes.TAG_GT; } return RescriptTokenTypes.GT; }
 
@@ -283,7 +287,7 @@ ESCAPE_CHAR= {ESCAPE_BACKSLASH} | {ESCAPE_SINGLE_QUOTE} | {ESCAPE_LF} | {ESCAPE_
 <AFTER_IDENT> {
     {WHITE_SPACE}    { return WHITE_SPACE; }
     {EOL}            { yybegin(INITIAL); return RescriptTokenTypes.EOL; }
-    "<" / [A-Za-z]   { yybegin(INITIAL); return RescriptTokenTypes.LT; }
+    "<" / [A-Za-z$]  { yybegin(INITIAL); return RescriptTokenTypes.LT; }
     [^]              { yybegin(INITIAL); yypushback(1); }
 }
 

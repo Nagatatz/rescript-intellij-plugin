@@ -2,10 +2,11 @@
 // (see vite.config.mjs); in production the same server hosts both.
 type response
 @send external json: response => promise<'a> = "json"
+@val external get: string => promise<response> = "fetch"
 @val external fetch: (string, 'opts) => promise<response> = "fetch"
 
 let listUsers = async (): array<Shared.Types.user> => {
-  let response = await fetch("/api/users", Obj.magic())
+  let response = await get("/api/users")
   await response->json
 }
 

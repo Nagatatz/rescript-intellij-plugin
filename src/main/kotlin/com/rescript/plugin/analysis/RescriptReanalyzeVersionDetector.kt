@@ -3,6 +3,7 @@ package com.rescript.plugin.analysis
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.intellij.openapi.diagnostic.logger
+import com.rescript.plugin.util.RescriptCompilerVersion
 import com.rescript.plugin.util.RescriptPaths
 import com.rescript.plugin.util.RescriptSecurityUtils
 import java.io.IOException
@@ -26,10 +27,6 @@ data object RescriptReanalyzeVersionDetector {
     /** Minimum ReScript version that ships `reanalyze-server` subcommand. */
     val MIN_SERVER_VERSION = Triple(12, 1, 0)
 
-    // Matches semver: major.minor.patch with optional pre-release suffix
-    // e.g. "12.1.0", "12.1.0-alpha.1", "13.0.0-rc.2"
-    private val SEMVER_REGEX = Regex("""^(\d+)\.(\d+)\.(\d+)""")
-
     /**
      * Parses a semver version string into a (major, minor, patch) triple.
      *
@@ -39,18 +36,7 @@ data object RescriptReanalyzeVersionDetector {
      * @param version the version string to parse (e.g. "12.1.0-alpha.1")
      * @return a triple of (major, minor, patch), or null if parsing fails
      */
-    fun parseSemver(version: String): Triple<Int, Int, Int>? {
-        val match = SEMVER_REGEX.find(version.trim()) ?: return null
-        return try {
-            Triple(
-                match.groupValues[1].toInt(),
-                match.groupValues[2].toInt(),
-                match.groupValues[3].toInt(),
-            )
-        } catch (e: NumberFormatException) {
-            null
-        }
-    }
+    fun parseSemver(version: String): Triple<Int, Int, Int>? = RescriptCompilerVersion.parseSemver(version)
 
     /**
      * Compares two semver triples.
@@ -114,7 +100,7 @@ data object RescriptReanalyzeVersionDetector {
         try {
             val content = Files.readString(packageJsonPath, Charsets.UTF_8)
             val jsonObj = JsonParser.parseString(content).asJsonObject
-            jsonObj.get("version")?.asString
+            RescriptCompilerVersion.versionFrom(jsonObj)
         } catch (e: IOException) {
             LOG.warn("Failed to read package.json at $packageJsonPath", e)
             null

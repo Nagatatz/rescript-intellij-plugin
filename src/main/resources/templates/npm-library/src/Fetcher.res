@@ -10,11 +10,11 @@ type abortController
 @val external clearTimeout: 'timer => unit = "clearTimeout"
 
 /**
- * Fetches [url] and rejects with a RangeError-like exception if the request
- * takes longer than [timeoutMs] milliseconds.
+ * Aborts the request after [timeoutMs] milliseconds. The annotation describes
+ * the resolved response because async already wraps it in a promise.
  */
 @genType
-let fetchWithTimeout = async (url: string, ~timeoutMs: int): promise<'response> => {
+let fetchWithTimeout = async (url: string, ~timeoutMs: int): 'response => {
   let controller = makeAbortController()
   let timer = setTimeout(() => controller->abort, timeoutMs)
   try {
@@ -24,6 +24,6 @@ let fetchWithTimeout = async (url: string, ~timeoutMs: int): promise<'response> 
   } catch {
   | err =>
     clearTimeout(timer)
-    raise(err)
+    throw(err)
   }
 }

@@ -42,7 +42,7 @@ let resolveComponent = (name: string) =>
   switch name {
   | "Home" => castComponent(Home.make)
   | "About" => castComponent(About.make)
-  | other => Js.Exn.raiseError(`Inertia SSR: unknown page "${other}"`)
+  | other => JsError.throwWithMessage(`Inertia SSR: unknown page "${other}"`)
   }
 
 /**

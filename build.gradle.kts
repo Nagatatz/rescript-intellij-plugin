@@ -2,6 +2,7 @@ import org.jetbrains.grammarkit.tasks.GenerateLexerTask
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask
+import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask.FailureLevel
 import java.nio.file.Files
 
 plugins {
@@ -170,18 +171,18 @@ intellijPlatform {
     }
     buildSearchableOptions = false
     pluginVerification {
+        // Verify both ends of the supported range, even when the recommended IDEs change.
         ides {
-            // Follow the recommended builds, including the next platform branch.
-            // The macOS layout adapter preserves the same set of IDEs.
-            recommended()
+            create(IntelliJPlatformType.IntellijIdea, "2026.1.4")
+            create(IntelliJPlatformType.IntellijIdea, providers.gradleProperty("platformVersion"))
         }
-        // Suppresses known false-positive verifier warnings. See the file for
-        // per-entry rationale and review dates.
-        freeArgs.addAll(
-            "-ignored-problems",
-            layout.projectDirectory
-                .file("plugin-verifier-ignored-problems.txt")
-                .asFile.absolutePath,
+        // Inspect the original bytecode without regex exclusions, including on release builds.
+        failureLevel.addAll(
+            FailureLevel.INTERNAL_API_USAGES,
+            FailureLevel.OVERRIDE_ONLY_API_USAGES,
+            FailureLevel.NON_EXTENDABLE_API_USAGES,
+            FailureLevel.COMPATIBILITY_PROBLEMS,
+            FailureLevel.INVALID_PLUGIN,
         )
     }
     publishing {
@@ -221,7 +222,7 @@ if (System.getProperty("os.name").startsWith("Mac", ignoreCase = true)) {
                 home to if (needsLink) root.dir(index.toString()).asFile else home
             }
         }
-    // Remove stale links when the set or the order of recommended IDEs changes.
+    // Remove stale links when the set or the order of configured IDEs changes.
     val cleanMacVerifierIdes =
         tasks.register<Delete>("cleanMacVerifierIdes") {
             delete(verifierRoot)

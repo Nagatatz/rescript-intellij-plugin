@@ -12,6 +12,11 @@ class RescriptReanalyzeServerServiceTest {
     @TempDir
     lateinit var tempDir: Path
 
+    @Test
+    fun `automatic retries use bounded exponential backoff`() {
+        assertEquals(listOf(1L, 2L, 4L, 4L), (1..4).map { RescriptReanalyzeServerService.restartDelaySeconds(it) })
+    }
+
     // --- ServerState enum tests ---
 
     @Test

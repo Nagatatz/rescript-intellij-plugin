@@ -1,4 +1,4 @@
-// Bindings for the @hono/inertia middleware (v0.2.x).
+// Bindings for the @hono/inertia middleware.
 //
 // `inertia(options)` returns a Hono middleware that overrides the context's
 // `render` method. After registration, route handlers should call
@@ -10,7 +10,7 @@
 // `PageObject` shape; `version` is nullable per the JSON wire format.
 type pageObject = {
   component: string,
-  props: Js.Json.t,
+  props: JSON.t,
   url: string,
   version: Nullable.t<string>,
 }

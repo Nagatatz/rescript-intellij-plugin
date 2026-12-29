@@ -4,19 +4,14 @@
 type greetForm = {name: string}
 
 let greetFormSchema: S.t<greetForm> = S.object(s => {
-  name: s.field("name", S.string),
+  name: s.field(
+    "name",
+    S.string
+    ->S.trim
+    ->S.minLength(1, ~message="Name cannot be empty")
+    ->S.maxLength(80, ~message="Name cannot exceed 80 characters"),
+  ),
 })
 
-let parseGreetForm = (name: string): result<greetForm, string> => {
-  let trimmed = name->String.trim
-  if trimmed == "" {
-    Error("Name cannot be empty")
-  } else if trimmed->String.length > 80 {
-    Error("Name cannot exceed 80 characters")
-  } else {
-    let payload = Dict.fromArray([("name", JSON.Encode.string(trimmed))])->JSON.Encode.object
-    try Ok(payload->S.parseOrThrow(~to=greetFormSchema)) catch {
-    | S.Exn(err) => Error(err.message)
-    }
-  }
-}
+let parseGreetForm = (name: string): result<greetForm, string> =>
+  {"name": name}->S.parseAsResult(~to=greetFormSchema)->Result.mapError(err => err.message)
