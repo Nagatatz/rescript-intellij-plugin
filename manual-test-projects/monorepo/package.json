@@ -2,6 +2,9 @@
   "name": "rescript-plugin-monorepo-fixture",
   "version": "0.1.0",
   "private": true,
+  "devDependencies": {
+    "rescript": "12.2.0"
+  },
   "workspaces": [
     "packages/*"
   ]
