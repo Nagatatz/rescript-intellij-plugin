@@ -46,9 +46,9 @@ function project(t, name, files) {
     const log = command(dir, process.execPath, [compiler, "build"], expectedExit)
     if (!diagnostics.length) assert.doesNotMatch(log, /Warning number|WARN:/)
     for (const pattern of diagnostics) assert.match(log, pattern)
-    // The pinned 12.2 compiler can leave its PID file after a diagnostic exit.
+    // The pinned 12.2 compiler can leave its PID file after the compiler exits.
     // This fixture is private to this test and spawnSync has observed the child exit.
-    if (expectedExit !== 0) rmSync(join(dir, "lib/rescript.lock"), { force: true })
+    rmSync(join(dir, "lib/rescript.lock"), { force: true })
     if (diagnostics.length) {
       t.diagnostic(`Expected compiler diagnostic (exit ${expectedExit})\n` + log.replaceAll(root, "<" + name + ">"))
     }
