@@ -149,12 +149,14 @@ object CommonFiles {
      * @param hasTest whether the project exposes a top-level `test` script to run
      * @param setupBun when true, inserts an `oven-sh/setup-bun` step after `setup-node`
      *   so templates whose scripts invoke `bun` (e.g. res-x) have the binary available
+     * @param rescriptCommand compiler command, or a workspace build script for a monorepo
      */
     fun ciWorkflow(
         ctx: TemplateContext,
         hasBuild: Boolean = false,
         hasTest: Boolean = false,
         setupBun: Boolean = false,
+        rescriptCommand: String = ctx.execCmd("rescript"),
     ): String =
         buildString {
             val needsBun = setupBun || ctx.packageManager == PackageManager.BUN
@@ -187,7 +189,7 @@ object CommonFiles {
             appendLine("      - name: Install dependencies")
             appendLine("        run: ${ctx.installCmd()}")
             appendLine("      - name: ReScript build")
-            appendLine("        run: ${ctx.execCmd("rescript")}")
+            appendLine("        run: $rescriptCommand")
             if (hasBuild) {
                 appendLine("      - name: Build")
                 appendLine("        run: ${ctx.runCmd("build")}")

@@ -121,4 +121,27 @@ class RescriptExtractLocalModuleToFileIntentionTest {
             """.trimIndent()
         assertTrue(hasInternalReferences(source, "Foo"))
     }
+
+    @Test
+    fun `extractModuleBody ignores braces in literals and nested comments`() {
+        val body =
+            """
+            let text = "escaped \" }"
+            let char = '}'
+            let template = `}`
+            // }
+            /* } /* } */ } */
+            let kept = {value: 42}
+            """.trimIndent()
+        assertEquals(body, extractModuleBody("module M /* { = */ = /* } */ {$body}"))
+    }
+
+    @Test
+    fun `an apparent closing brace in a literal or comment cannot complete a module`() {
+        for (source in listOf("module M = { let s = \"}\"", "module M = { /* } */", "module M = { // }")) {
+            assertFalse(hasBraceBody(source))
+            assertNull(extractModuleBody(source))
+        }
+        assertNull(extractModuleBody("module M = { let x = 1 } let y = 2"))
+    }
 }

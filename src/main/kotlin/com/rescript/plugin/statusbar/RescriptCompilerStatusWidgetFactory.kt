@@ -1,5 +1,6 @@
 package com.rescript.plugin.statusbar
 
+import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.StatusBar
 import com.intellij.openapi.wm.StatusBarWidget
@@ -7,6 +8,7 @@ import com.intellij.openapi.wm.StatusBarWidgetFactory
 import com.rescript.plugin.lsp.RescriptCompilationStatusService
 import com.rescript.plugin.lsp.RescriptCompilationStatusService.CompilationStatus
 import com.rescript.plugin.lsp.RescriptWorkspaceDiscovery
+import com.rescript.plugin.util.RescriptCompilerVersion
 
 /**
  * Factory for the status bar widget that displays the ReScript compiler status.
@@ -63,7 +65,9 @@ class RescriptCompilerStatusWidgetFactory : StatusBarWidgetFactory {
 
         override fun getTooltipText(): String {
             val status = RescriptCompilationStatusService.getInstance(project).currentStatus
-            return formatTooltip(status)
+            // Only consult the selected file's cached package. Never traverse the VFS on hover.
+            val file = project.getService(FileEditorManager::class.java).selectedEditor?.file
+            return formatTooltip(status, file?.let(RescriptCompilerVersion::cachedInstalled))
         }
 
         override fun getAlignment(): Float = 0f
@@ -93,6 +97,15 @@ class RescriptCompilerStatusWidgetFactory : StatusBarWidgetFactory {
                         "ReScript"
                     }
                 }
+
+            /** The installed npm version can differ across packages in a single workspace. */
+            fun formatTooltip(
+                status: CompilationStatus,
+                installedVersion: String?,
+            ): String {
+                val summary = formatTooltip(status)
+                return if (installedVersion == null) summary else "$summary · Local ReScript $installedVersion"
+            }
 
             fun formatTooltip(status: CompilationStatus): String =
                 when (status.status) {

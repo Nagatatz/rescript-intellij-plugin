@@ -39,9 +39,6 @@ let unwrap: option<'a> => 'a = opt =>
   }
 
 let mapResult: (result<int, string>, int => int) => result<int, string> = (r, f) =>
-  switch r {
-  | Ok(v) => Ok(f(v))
-  | Error(e) => Error(e)
-  }
+  r->Result.map(f)
 
 external rawConcat: (string, string) => string = "concat"

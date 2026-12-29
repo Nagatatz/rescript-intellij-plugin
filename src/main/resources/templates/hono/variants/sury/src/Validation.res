@@ -9,6 +9,4 @@ let createUserInputSchema: S.t<createUserInput> = S.object(s => {
 })
 
 let parseCreateUserInput = (json: JSON.t): result<createUserInput, string> =>
-  try Ok(json->S.parseOrThrow(~to=createUserInputSchema)) catch {
-  | S.Exn(err) => Error(err.message)
-  }
+  json->S.parseAsResult(~to=createUserInputSchema)->Result.mapError(err => err.message)

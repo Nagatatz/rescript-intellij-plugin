@@ -52,6 +52,8 @@ object RescriptTokenTypes {
 
     @JvmField val EXTERNAL = token("EXTERNAL")
 
+    @JvmField val FINALLY = token("FINALLY")
+
     @JvmField val FOR = token("FOR")
 
     @JvmField val FUNCTOR = token("FUNCTOR")
@@ -336,6 +338,7 @@ object RescriptTokenTypes {
             END,
             EXCEPTION,
             EXTERNAL,
+            FINALLY,
             FOR,
             FUNCTOR,
             IF,

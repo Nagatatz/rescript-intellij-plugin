@@ -2,6 +2,14 @@
 
 Project Wizard が提供する 22 種類のプロジェクトテンプレートの開発者向け参照資料。ユーザー向けのスクリーンショット・カード表示・ガイドは [sphinx-docs/user/templates/index.md](../sphinx-docs/user/templates/index.md) を参照。
 
+## コンパイラの選択
+
+既定の ReScript 12 を使う場合はチェックを外したままにします。**Use ReScript 13.0.0-alpha.7 (preview)** を選択すると、コンパイラとランタイムが同じプレビュー版に固定されます。
+
+既定の構成では 22 種類のうち 20 種類でプレビュー版を選択できます。Tauri と ResX は依存ライブラリの制約で 12 を使用します。入力検証には Zod、Full Stack の API には REST を選択してください。非対応の構成に切り替えるとチェックが外れ、理由が表示されます。既存のプロジェクトには影響しません。
+
+プレビュー版は各パッケージの `@rescript/core` と `-open RescriptCore` を除外します。npm で React を使う場合のみ、`@rescript/react` のランタイムに限定して `overrides` を設定します。
+
 ## テンプレート一覧
 
 | # | 表示名 | カテゴリ | 用途 | 主な同梱要素 |
@@ -16,7 +24,7 @@ Project Wizard が提供する 22 種類のプロジェクトテンプレート�
 | 8 | React Native (Expo) | Mobile | Expo ベース RN アプリ | TODO リスト（`useState` + `FlatList` + `TextInput` + `Button`） |
 | 9 | React Native (Community CLI) | Mobile | bare workflow RN | `android/` `ios/` ディレクトリ同梱、ネイティブコード直接編集可 |
 | 10 | Hono (Node.js) | Backend | REST API | Drizzle(SQLite) + Zod + `@hono/zod-openapi` + Scalar UI at `/docs` |
-| 11 | Hono GraphQL | Backend | GraphQL API | `graphql-yoga` + GraphiQL + Drizzle + `@graphql-markdown/cli` |
+| 11 | Hono GraphQL | Backend | GraphQL API | `graphql-yoga` + GraphiQL + Drizzle + `scripts/docs-graphql.mjs` |
 | 12 | Hono + Inertia (React) | Full Stack | server-driven SPA | `@hono/inertia` + `@inertiajs/react` v3 + Vite+ (`vp dev` / `vp build` / `vp test` / `vp check`)、サンプル Home / About、JS シム経由の page resolver |
 | 13 | Cloudflare Workers | Serverless | エッジ関数 | `wrangler.jsonc`、KV バインディング（`src/Kv.res`） |
 | 14 | AWS Lambda | Serverless | Lambda 関数 | API Gateway ハンドラ、DynamoDB レシピ同梱 |
@@ -70,7 +78,9 @@ PR、月次検証、リリースは `.github/actions/template-audit` で合成�
 
 ## Vite+ 採用部分の注意点
 
-Vite+ ベースのテンプレート（4 Vite + React、6 Electron、7 Tauri、12 Hono + Inertia、16 Monorepo の client、17 Full-Stack の client）は `vite-plus` を `1.8.0`、同梱の `@voidzero-dev/vite-plus-core` を `8.3.8001` に固定している。Vitest とカバレッジプロバイダーを明示する場合は両方を `5.1.1` に揃える。更新時は公開メタデータと `verification/README.md` の手順を確認する。0.1.x 系は oxfmt 経由で tinypool の critical advisory を引き込むため戻さない。Vite+ 1.x は `vite` パッケージが自身のコアビルドに解決されることを要求するので、これらのテンプレートは `vite` を `npm:@voidzero-dev/vite-plus-core` の npm エイリアス（`TemplateVersions.VITE_PLUS_VITE_ALIAS`）として宣言する。通常の `vite` 依存のままだと `vp build` が中断する。クラシック Vite にフォールバックする場合は、`vite` を通常のパッケージに戻し、`vite.config.mjs` で `vite-plus` を `vite` に差し替え、`vp` スクリプトを `vite` に置換する（README にも記載）。テンプレート 19 (TanStack Start) と 20 (Remix RR v7) は標準の `vite` を直接利用し、Vite+ には依存しない。
+Vite + React, Electron, Tauri, Hono + Inertia, Monorepo and Full-Stack use Vite+. When updating `TemplateVersions.kt`, run `npm view vite-plus@<version> dependencies.vite dependencies.vitest`. Pin the CLI, the reported core alias and the matching core package exactly. Match Vitest and its coverage provider to the bundled version. Run the generated projects with both Zod and Sury to check the update.
+
+Expo and the bare React Native template follow different release schedules. Use the React Native version in the Expo package's `bundledNativeModules.json` for Expo. Keep the bare template's Metro, Babel and TypeScript configuration packages on the same release as React Native.
 
 ## 新規テンプレート追加手順
 

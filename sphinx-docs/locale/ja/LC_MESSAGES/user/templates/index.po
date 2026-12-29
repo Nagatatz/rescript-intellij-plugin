@@ -659,3 +659,11 @@ msgstr "Vite+ に関する注意"
 msgid "The Vite+ based templates (Vite+ + React, Electron, Tauri, Hono + Inertia, Monorepo client, Full-Stack) pin `vite-plus` to `1.8.0` and `@voidzero-dev/vite-plus-core` to `8.3.8001` and declare `vite` as an npm alias of `@voidzero-dev/vite-plus-core`, which Vite+ requires. To fall back to classic Vite, point `vite` back at the regular package, replace `vite-plus` with `vite` in `vite.config.mjs`, and swap the `vp` scripts for `vite`."
 msgstr "Vite+ ベースのテンプレート（Vite+ + React、Electron、Tauri、Hono + Inertia、Monorepo の client、Full-Stack）は `vite-plus` を `1.8.0`、`@voidzero-dev/vite-plus-core` を `8.3.8001` に固定し、Vite+ が要求するとおり `vite` を `@voidzero-dev/vite-plus-core` の npm エイリアスとして宣言しています。クラシックな Vite に戻すには、`vite` を通常のパッケージに戻し、`vite.config.mjs` の `vite-plus` を `vite` に置き換え、`vp` スクリプトを `vite` に差し替えます。"
 
+
+#: ../../user/templates/index.md
+msgid "Leave the preview checkbox clear for ReScript 12, or select **Use ReScript 13.0.0-alpha.7 (preview)** to pin both the compiler and runtime."
+msgstr "既定の ReScript 12 を使う場合はチェックを外したままにします。**Use ReScript 13.0.0-alpha.7 (preview)** を選択すると、コンパイラとランタイムが同じプレビュー版に固定されます。"
+
+#: ../../user/templates/index.md
+msgid "The preview is available for 20 of the 22 default templates. Tauri and ResX require older bindings. Select Zod instead of Sury and REST for Full Stack. Switching to an unsupported configuration clears the checkbox and shows the reason. Existing projects are unaffected."
+msgstr "既定の構成では 22 種類のうち 20 種類でプレビュー版を選択できます。Tauri と ResX は依存ライブラリの制約で 12 を使用します。入力検証には Zod、Full Stack の API には REST を選択してください。非対応の構成に切り替えるとチェックが外れ、理由が表示されます。既存のプロジェクトには影響しません。"

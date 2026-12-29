@@ -30,7 +30,7 @@ module Users = {
 
   let createUser = async (_parent, args, _ctx, _info) => {
     switch Validation.parseCreateUserReq(args->Obj.magic) {
-    | Error(msg) => failwith(msg)
+    | Error(msg) => JsError.throwWithMessage(msg)
     | Ok(payload) =>
       let inserted =
         await Db.db

@@ -24,6 +24,7 @@ import org.eclipse.lsp4j.RenameParams
 import org.eclipse.lsp4j.TextDocumentIdentifier
 import org.eclipse.lsp4j.TextEdit
 import org.eclipse.lsp4j.WorkspaceEdit
+import org.eclipse.lsp4j.jsonrpc.messages.Either
 
 /**
  * Handles rename refactoring for ReScript files via LSP textDocument/rename.
@@ -179,9 +180,9 @@ class RescriptRenameHandler : RenameHandler {
          * Checks whether a character is valid within a ReScript identifier.
          *
          * @param ch the character to test
-         * @return true if the character is alphanumeric, underscore, or prime (')
+         * @return true if the character is alphanumeric, underscore, dollar sign, or prime (')
          */
-        internal fun isIdentifierChar(ch: Char): Boolean = ch.isLetterOrDigit() || ch == '_' || ch == '\''
+        internal fun isIdentifierChar(ch: Char): Boolean = ch.isLetterOrDigit() || ch == '_' || ch == '$' || ch == '\''
 
         /**
          * Extracts the identifier word surrounding the given offset in a text string.
@@ -234,12 +235,24 @@ class RescriptRenameHandler : RenameHandler {
             if (change.isLeft) {
                 val documentEdit = change.left
                 val uri = documentEdit.textDocument?.uri ?: continue
-                val edits = documentEdit.edits ?: continue
-                result.getOrPut(uri) { mutableListOf() }.addAll(edits)
+                // Older IDEs supply TextEdit directly. LSP4J 1.x wraps each edit in Either.
+                // Reject the entire rename if a snippet cannot be applied as plain text.
+                val edits: List<*> = documentEdit.edits ?: continue
+                for (entry in edits) {
+                    val editText = plainTextEdit(entry) ?: return null
+                    result.getOrPut(uri) { mutableListOf() }.add(editText)
+                }
             }
         }
         return result.ifEmpty { null }
     }
+
+    internal fun plainTextEdit(entry: Any?): TextEdit? =
+        when (entry) {
+            is TextEdit -> entry
+            is Either<*, *> -> entry.left as? TextEdit
+            else -> null
+        }
 
     private fun applyWorkspaceEdit(
         project: Project,

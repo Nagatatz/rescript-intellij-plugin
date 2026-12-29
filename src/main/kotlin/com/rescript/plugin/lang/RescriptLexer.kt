@@ -29,7 +29,10 @@ class RescriptLexer : LexerBase() {
     private var tokenStartOffset = 0
     private var tokenEndOffset = 0
 
-    /** Packed (JFlex state + JSX fields) as they were *entering* the current token. */
+    /** True when the preceding significant token could end a try operand or catch block. */
+    private var afterExpression = false
+
+    /** Packed lexical and contextual state *entering* the current token. */
     private var stateBeforeToken = 0
 
     /** Whether [tokenType]/offsets/[stateBeforeToken] describe the current token. */
@@ -46,6 +49,7 @@ class RescriptLexer : LexerBase() {
         flex.reset(buffer, startOffset, endOffset, initialState and STATE_MASK)
         flex.isInJsxOpenTag = (initialState ushr JSX_FLAG_SHIFT) and 1 == 1
         flex.jsxAttrBraceDepth = (initialState ushr DEPTH_SHIFT) and DEPTH_MASK
+        afterExpression = initialState and AFTER_EXPRESSION_FLAG != 0
         located = false
         tokenType = null
     }
@@ -89,10 +93,34 @@ class RescriptLexer : LexerBase() {
     private fun locateToken() {
         if (located) return
         stateBeforeToken = packState(flex.yystate(), flex.isInJsxOpenTag, flex.jsxAttrBraceDepth)
-        tokenType = flex.advance()
+        val type = flex.advance()
         tokenStartOffset = flex.tokenStart
         tokenEndOffset = flex.tokenEnd
+        // Both ReScript 12 and 13 allow names such as `finally()` and `switch finally { ... }`.
+        tokenType =
+            if (type == RescriptTokenTypes.FINALLY && (!afterExpression || !blockFollows())) {
+                RescriptTokenTypes.LIDENT
+            } else {
+                type
+            }
+        if (type != null && !RescriptTokenScanner.isIgnorable(type)) {
+            afterExpression =
+                flex.yystate() == RescriptFlexLexer.AFTER_IDENT ||
+                type == RescriptTokenTypes.RBRACE ||
+                type == RescriptTokenTypes.TAG_GT ||
+                type == RescriptTokenTypes.TAG_AUTO_CLOSE
+        }
         located = true
+    }
+
+    /** Look past trivia, including nested block comments, without advancing the active scanner. */
+    private fun blockFollows(): Boolean {
+        val lookahead = RescriptFlexLexer(null)
+        lookahead.reset(buffer, tokenEndOffset, bufferEndOffset, RescriptFlexLexer.YYINITIAL)
+        while (true) {
+            val type = lookahead.advance() ?: return false
+            if (!RescriptTokenScanner.isIgnorable(type)) return type == RescriptTokenTypes.LBRACE
+        }
     }
 
     private fun packState(
@@ -102,7 +130,8 @@ class RescriptLexer : LexerBase() {
     ): Int {
         val jsxFlag = if (inJsxOpenTag) 1 else 0
         val depth = jsxAttrBraceDepth.coerceIn(0, MAX_BRACE_DEPTH)
-        return (lexicalState and STATE_MASK) or (jsxFlag shl JSX_FLAG_SHIFT) or (depth shl DEPTH_SHIFT)
+        val exprFlag = if (afterExpression) AFTER_EXPRESSION_FLAG else 0
+        return (lexicalState and STATE_MASK) or (jsxFlag shl JSX_FLAG_SHIFT) or (depth shl DEPTH_SHIFT) or exprFlag
     }
 
     companion object {
@@ -111,6 +140,7 @@ class RescriptLexer : LexerBase() {
         private const val JSX_FLAG_SHIFT = 5
         private const val DEPTH_SHIFT = 6
         private const val DEPTH_MASK = 0x7
+        private const val AFTER_EXPRESSION_FLAG = 1 shl 9
 
         /**
          * Maximum JSX-attribute brace depth encoded into the restart state (3 bits).

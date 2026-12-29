@@ -9,14 +9,16 @@
 | プラグインバージョン | `pluginVersion` の値 | `gradle.properties` |
 | 対象 IDE バージョン (下限) | IntelliJ Platform 2026.1.4+（`sinceBuild = 261.26222`。理由は [architecture.md](architecture.md#pluginsincebuild-が-202614-である理由) 参照） | `gradle.properties` |
 | 対象 IDE バージョン (上限) | 未設定（理由は [architecture.md](architecture.md#pluginuntilbuild-を設定しない理由) 参照） | `gradle.properties` |
-| ビルド対象プラットフォーム | 2026.2.3 | `gradle.properties` の `platformVersion` |
+| ビルド対象プラットフォーム | 2026.3.2 | `gradle.properties` の `platformVersion` |
 | JDK | 25 以上 | `build.gradle.kts` |
 
 最新バージョンは [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/com.rescript.plugin) または [GitHub Releases](https://github.com/Nagatatz/rescript-intellij-plugin/releases) で確認できる。
 
 ## Plugin Verifier
 
-[Verifier 1.411](https://github.com/JetBrains/intellij-plugin-verifier/releases/tag/1.411) を `build.gradle.kts` で固定する。コンテンツモジュール単位の依存元を追跡できる。対象は `recommended()` が選ぶ IDE で、動的に変わる。下限版 2026.1.4 とビルド対象 2026.2.3 は別途検証した。
+[Verifier 1.411](https://github.com/JetBrains/intellij-plugin-verifier/releases/tag/1.411) を `build.gradle.kts` で固定する。コンテンツモジュール単位の依存元を追跡できる。`verifyPlugin` はサポート下限の 2026.1.4 とビルド対象の `platformVersion` を毎回検証する。リリース時も正規表現で問題を除外せず、内部 API の利用などを検出すると検証に失敗する。
+
+[月次検証](../.github/workflows/monthly-verify.yml) では `./gradlew verifyPlugin -PverifyRecommendedIdes=true` を実行し、上記 2 版に加えて `recommended()` が選ぶ IDE も検証する。これにより、新しい IDE 系列が推奨対象に入った時点で互換性を確認できる。
 
 macOS では、Verifier のクラス解決処理が `Resources/product-info.json` を参照しない。Gradle は該当 IDE の元ファイルを `build/macVerifierIdes` からシンボリックリンクで参照し、同じメタデータを直下にも公開する。配布物やダウンロード済みの IDE は変更しない。[版ごとの比較、検証対象と再確認手順](../verification/vcs-code-vision.md) を参照。
 

@@ -207,6 +207,7 @@ private val CALLABLE_BEFORE_DELIM =
         RescriptTokenTypes.LIDENT,
         RescriptTokenTypes.UIDENT,
         RescriptTokenTypes.SOME,
+        RescriptTokenTypes.POLY_VARIANT,
         RescriptTokenTypes.RPAREN,
         RescriptTokenTypes.RBRACKET,
     )
@@ -248,7 +249,7 @@ internal fun findExpressionRange(context: PsiElement): TextRange? {
     return TextRange(startLeaf.textRange.startOffset, endOffset)
 }
 
-/** Includes the receiver when a suffix is a call or an indexed access. */
+/** Includes the receiver of a call or index and the keyword of a list or dictionary literal. */
 private fun consumeSegment(endLeaf: PsiElement): PsiElement? {
     var current = endLeaf
     while (true) {
@@ -258,25 +259,15 @@ private fun consumeSegment(endLeaf: PsiElement): PsiElement? {
         }
         val openType = CLOSING_TO_OPENING[type] ?: return null
         val openLeaf = findMatchingOpen(current, openType) ?: return null
-        if (type == RescriptTokenTypes.RPAREN || type == RescriptTokenTypes.RBRACKET) {
-            val prev = precedingCallable(openLeaf)
-            if (prev != null) {
-                current = prev
-                continue
-            }
+        // A grouped expression on the next line may begin a separate statement.
+        val prev = prevNonWhitespaceLeaf(openLeaf, sameLine = true) ?: return openLeaf
+        val prefix = prev.node?.elementType
+        if (type == RescriptTokenTypes.RBRACE) {
+            return if (prefix == RescriptTokenTypes.LIST || prefix == RescriptTokenTypes.DICT) prev else openLeaf
         }
-        return openLeaf
+        if (prefix !in CALLABLE_BEFORE_DELIM) return openLeaf
+        current = prev
     }
-}
-
-/** A call or index cannot take its receiver from the preceding statement. */
-private fun precedingCallable(open: PsiElement): PsiElement? {
-    var prev = PsiTreeUtil.prevLeaf(open, true)
-    while (prev != null && isWhitespace(prev)) {
-        if (prev.textContains('\n') || prev.textContains('\r')) return null
-        prev = PsiTreeUtil.prevLeaf(prev, true)
-    }
-    return prev?.takeIf { it.node?.elementType in CALLABLE_BEFORE_DELIM }
 }
 
 /**
@@ -316,7 +307,10 @@ private fun chainReceiver(operator: PsiElement): PsiElement? {
     if (type !in ATOM_TOKENS && type !in CLOSING_TO_OPENING) return null
     if (type == RescriptTokenTypes.RPAREN) {
         val prev = prevNonWhitespaceLeaf(left) ?: return null
-        if (prev.node?.elementType == RescriptTokenTypes.LPAREN && precedingCallable(prev) == null) return null
+        if (prev.node?.elementType == RescriptTokenTypes.LPAREN) {
+            val prefix = prevNonWhitespaceLeaf(prev, sameLine = true) ?: return null
+            if (prefix.node?.elementType !in CALLABLE_BEFORE_DELIM) return null
+        }
     }
     return left
 }
@@ -356,9 +350,20 @@ private fun findMatchingOpen(
     return null
 }
 
-private fun prevNonWhitespaceLeaf(element: PsiElement): PsiElement? {
+/**
+ * Finds the previous significant leaf without attaching a prefix from another statement.
+ *
+ * @param element the leaf to scan back from
+ * @param sameLine whether to stop at the first line break
+ * @return the preceding non-whitespace leaf, or null at a boundary
+ */
+private fun prevNonWhitespaceLeaf(
+    element: PsiElement,
+    sameLine: Boolean = false,
+): PsiElement? {
     var leaf = PsiTreeUtil.prevLeaf(element, true)
     while (leaf != null && isWhitespace(leaf)) {
+        if (sameLine && (leaf.textContains('\n') || leaf.textContains('\r'))) return null
         leaf = PsiTreeUtil.prevLeaf(leaf, true)
     }
     return leaf

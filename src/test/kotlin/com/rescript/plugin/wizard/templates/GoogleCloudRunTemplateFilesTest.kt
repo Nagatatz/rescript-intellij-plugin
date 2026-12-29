@@ -158,7 +158,7 @@ class GoogleCloudRunTemplateFilesTest {
         val files = GoogleCloudRunTemplateFiles.generate(suryCtx)
         val validation = files["src/Validation.res"]!!
         assertTrue(validation.contains("S.object"))
-        assertTrue(validation.contains("S.parseOrThrow"))
+        assertTrue(validation.contains("S.parseAsResult(~to="))
         val pkg = files["package.json"]!!
         assertTrue(pkg.contains("\"sury\": \"${TemplateVersions.SURY}\""))
         assertFalse(pkg.contains("\"zod\":"))

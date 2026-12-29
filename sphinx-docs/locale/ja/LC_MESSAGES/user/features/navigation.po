@@ -354,10 +354,10 @@ msgstr "インターフェースファイルの作成"
 
 #: ../../user/features/navigation.md:138
 msgid ""
-"With a `.res` file open, use **Navigate** → **Create Interface File** to "
+"With a `.res` file open, use **Navigate** → **ReScript** → **Create Interface File** to "
 "auto-generate a `.resi` interface file from the Language Server."
 msgstr ""
-"`.res` ファイルを開いた状態で、**Navigate** → **Create Interface File** "
+"`.res` ファイルを開いた状態で、**Navigate** → **ReScript** → **Create Interface File** "
 "を使用すると、Language Server から `.resi` インターフェースファイルを自動生成できます。"
 
 #: ../../user/features/navigation.md:140

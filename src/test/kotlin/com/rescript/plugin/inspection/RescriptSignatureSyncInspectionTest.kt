@@ -1,87 +1,109 @@
 package com.rescript.plugin.inspection
 
+import com.intellij.codeInspection.InspectionManager
+import com.intellij.codeInspection.ProblemDescriptor
+import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.project.Project
+import com.intellij.psi.PsiDocumentManager
+import com.intellij.psi.PsiFile
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture
+import com.rescript.plugin.IntelliJPlatformExtension
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 
-/** Tests for [RescriptSignatureSyncInspection] static helper methods. */
+/** Exercises the signature inspection against paired project files and live editor buffers. */
+@ExtendWith(IntelliJPlatformExtension::class)
 class RescriptSignatureSyncInspectionTest {
-    @Test
-    fun `parseDeclarationNames extracts let bindings`() {
-        val text =
-            """
-            let foo = 42
-            let bar = "hello"
-            """.trimIndent()
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        assertEquals(setOf("foo", "bar"), names)
+    private lateinit var myFixture: CodeInsightTestFixture
+    private lateinit var project: Project
+
+    private fun inspect(file: PsiFile): List<ProblemDescriptor> {
+        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
+        file.accept(RescriptSignatureSyncInspection().buildVisitor(holder, true))
+        return holder.results
     }
 
     @Test
-    fun `parseDeclarationNames extracts type declarations`() {
-        val text =
-            """
-            type t = A | B
-            type user = {name: string}
-            """.trimIndent()
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        assertEquals(setOf("t", "user"), names)
+    fun `private helpers are not missing exports and type mismatches belong to the compiler`() {
+        val source = myFixture.addFileToProject("Demo.res", "let helper = 42\nlet visible = helper")
+        val signature = myFixture.addFileToProject("Demo.resi", "let visible: string")
+        assertTrue(inspect(source).isEmpty())
+        assertTrue(inspect(signature).isEmpty())
     }
 
     @Test
-    fun `parseDeclarationNames extracts module declarations`() {
-        val text =
-            """
-            module Foo = {
-              let x = 1
-            }
-            """.trimIndent()
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        // Only top-level declarations are matched (regex anchors to ^)
-        // "let x" is indented inside the module, so not matched
-        assertEquals(setOf("Foo"), names)
+    fun `reports only missing top level exports on their identifiers`() {
+        myFixture.addFileToProject(
+            "Demo.res",
+            "module M = { let missing = 1 }\nlet rec run = () => ()\nexternal log: int => unit = \"log\"",
+        )
+        val signature =
+            myFixture.addFileToProject(
+                "Demo.resi",
+                "module M: {}\nlet run: unit => unit\nlet log: int => unit\nlet missing: int\ntype model",
+            )
+        val problems = inspect(signature)
+        assertEquals(listOf("missing", "model"), problems.map { it.psiElement.text })
+        assertTrue(problems.all { it.descriptionTemplate.contains("Demo.res") })
     }
 
     @Test
-    fun `parseDeclarationNames extracts external declarations`() {
-        val text =
-            """
-            external log: string => unit = "console.log"
-            """.trimIndent()
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        assertEquals(setOf("log"), names)
+    fun `a value cannot satisfy a type export with the same name`() {
+        myFixture.addFileToProject("Demo.res", "let model = 42")
+        val signature = myFixture.addFileToProject("Demo.resi", "type model")
+        assertEquals("model", inspect(signature).single().psiElement.text)
     }
 
     @Test
-    fun `parseDeclarationNames extracts mixed declarations`() {
-        val text =
-            """
-            type t = int
-            let make = () => 42
-            module Utils = {}
-            external fetch: string => promise<response> = "fetch"
-            """.trimIndent()
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        assertEquals(setOf("t", "make", "Utils", "fetch"), names)
+    fun `leaves includes and recursive groups to the compiler`() {
+        myFixture.addFileToProject("Include.res", "include Other")
+        val included = myFixture.addFileToProject("Include.resi", "let inherited: int")
+        assertTrue(inspect(included).isEmpty())
+        myFixture.addFileToProject("Rec.res", "let rec f = () => g() and g = () => ()")
+        val recursive = myFixture.addFileToProject("Rec.resi", "let g: unit => unit")
+        assertTrue(inspect(recursive).isEmpty())
     }
 
     @Test
-    fun `parseDeclarationNames returns empty set for no declarations`() {
-        val text = "// just a comment"
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        assertTrue(names.isEmpty())
+    fun `missing counterpart and incomplete implementation do not produce a warning`() {
+        val signature = myFixture.addFileToProject("Demo.resi", "let run: int")
+        assertTrue(inspect(signature).isEmpty())
+        myFixture.addFileToProject("Demo.res", "let = 1")
+        assertTrue(inspect(signature).isEmpty())
     }
 
     @Test
-    fun `parseDeclarationNames ignores indented declarations`() {
-        val text =
-            """
-            module M = {
-              let inner = 1
-            }
-            """.trimIndent()
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        // Only top-level: M. "let inner" is indented so not matched by ^
-        assertTrue(names.contains("M"))
+    fun `reads unsaved implementation edits and never overwrites an unsaved interface`() {
+        val source = myFixture.addFileToProject("Demo.res", "let helper = 1")
+        val signature = myFixture.addFileToProject("Demo.resi", "let run: int")
+        val documents = PsiDocumentManager.getInstance(project)
+        val sourceBuffer = requireNotNull(documents.getDocument(source))
+        val signatureBuffer = requireNotNull(documents.getDocument(signature))
+        val files = FileDocumentManager.getInstance()
+        files.saveDocument(sourceBuffer)
+        files.saveDocument(signatureBuffer)
+        val problem = inspect(signature).single()
+        val fix = requireNotNull(problem.fixes).single()
+        assertFalse(fix.startInWriteAction())
+
+        WriteCommandAction.runWriteCommandAction(project) {
+            signatureBuffer.insertString(signatureBuffer.textLength, "\n// pending edit")
+        }
+        documents.commitDocument(signatureBuffer)
+        assertTrue(inspect(signature).single().fixes.isNullOrEmpty())
+        fix.applyFix(project, problem)
+        assertEquals("let run: int\n// pending edit", signatureBuffer.text)
+
+        WriteCommandAction.runWriteCommandAction(project) {
+            sourceBuffer.insertString(sourceBuffer.textLength, "\nlet run = helper")
+        }
+        documents.commitDocument(sourceBuffer)
+        assertTrue(files.isDocumentUnsaved(sourceBuffer))
+        assertTrue(inspect(signature).isEmpty())
     }
 }

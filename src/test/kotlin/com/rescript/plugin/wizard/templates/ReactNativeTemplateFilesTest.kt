@@ -104,7 +104,7 @@ class ReactNativeTemplateFilesTest {
     fun `sury variant ships Validation res and pins the sury dependency`() {
         val suryCtx = ctx.copy(validationLibrary = ValidationLibrary.SURY)
         val files = ReactNativeTemplateFiles.generate(suryCtx)
-        assertTrue(files["src/Validation.res"]!!.contains("S.parseOrThrow"))
+        assertTrue(files["src/Validation.res"]!!.contains("S.parseAsResult(~to="))
         assertTrue(files["src/Validation.res"]!!.contains("parseDraftTodo"))
         val pkg = files["package.json"]!!
         assertTrue(pkg.contains("\"sury\""))

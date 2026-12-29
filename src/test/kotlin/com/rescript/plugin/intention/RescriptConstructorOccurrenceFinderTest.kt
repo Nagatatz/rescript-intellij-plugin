@@ -147,4 +147,11 @@ class RescriptConstructorOccurrenceFinderTest {
         // Only the `type` arm and the `let v = Foo` should match.
         assertEquals(2, result.size)
     }
+
+    @Test
+    fun `only constructor tails survive mixed module paths and aliases`() {
+        val text = "module A = M.Foo\nopen Other.Foo\nlet a = Foo.value\nlet b = M.Foo(1)"
+        val hits = RescriptConstructorOccurrenceFinder.findInText(mockFile("Mixed.res"), text, "Foo")
+        assertEquals(listOf(text.lastIndexOf("Foo")), hits.map { it.range.startOffset })
+    }
 }

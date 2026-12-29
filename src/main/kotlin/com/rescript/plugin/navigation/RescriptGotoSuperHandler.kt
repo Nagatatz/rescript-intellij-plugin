@@ -2,7 +2,6 @@ package com.rescript.plugin.navigation
 
 import com.intellij.codeInsight.CodeInsightActionHandler
 import com.intellij.openapi.editor.Editor
-import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiFile
@@ -48,13 +47,13 @@ class RescriptGotoSuperHandler : CodeInsightActionHandler {
             val targetOffset = findMatchingDeclaration(targetPsiFile, name, declType)
             if (targetOffset >= 0) {
                 val descriptor = OpenFileDescriptor(project, targetVirtualFile, targetOffset)
-                FileEditorManager.getInstance(project).openTextEditor(descriptor, true)
+                descriptor.navigate(true)
                 return
             }
         }
 
         // Fallback: open target file at the beginning
-        FileEditorManager.getInstance(project).openFile(targetVirtualFile, true)
+        OpenFileDescriptor(project, targetVirtualFile).navigate(true)
     }
 
     override fun startInWriteAction(): Boolean = false

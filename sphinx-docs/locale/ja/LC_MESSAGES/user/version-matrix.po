@@ -300,3 +300,7 @@ msgstr "高度な機能"
 #~ msgid "**Unreleased**"
 #~ msgstr "**未リリース**"
 
+
+#: ../../user/version-matrix.md
+msgid "New projects target ReScript 12. The editor also recognizes ReScript 13 preview syntax including `try … finally`, integer ranges and identifiers containing `$`. Migration inspections for `Js`, `Belt`, `%re` and `%debugger` require version 13 or later in the nearest installed `node_modules/rescript/package.json`. If the version is unknown, these inspections stay off. When testing 13, remove the legacy `@rescript/core` dependency and `-open RescriptCore` flag and check third-party bindings separately."
+msgstr "新規プロジェクトは ReScript 12 を使用します。エディタは 13 プレビュー版の `try … finally`、整数範囲、`$` を含む識別子にも対応します。`Js`、`Belt`、`%re`、`%debugger` の移行警告は最寄りの `node_modules/rescript/package.json` が 13 以上を示す場合だけ有効です。バージョンが不明な場合は表示しません。13 を試す際は従来の `@rescript/core` 依存と `-open RescriptCore` を外し、外部バインディングの互換性を個別に確認してください。"

@@ -68,7 +68,7 @@ class RescriptTypeImpactPanel(
 
     override fun doRefresh() {
         // EDT: lightweight prechecks and caret capture (caretModel.offset is EDT-only).
-        val fileEditor = FileEditorManager.getInstance(project).selectedEditor as? TextEditor
+        val fileEditor = project.getService(FileEditorManager::class.java).selectedEditor as? TextEditor
         if (fileEditor == null) {
             renderEmpty("Open a ReScript file to see type impact.")
             return

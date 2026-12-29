@@ -1,8 +1,8 @@
 {
-  "release": "https://github.com/voidzero-dev/vite-plus/releases/tag/v1.8.0",
-  "version": "1.8.0",
+  "release": "https://github.com/voidzero-dev/vite-plus/releases/tag/v1.12.0",
+  "version": "1.12.0",
   "dependencies": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
-    "vitest": "5.1.1"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vitest": "5.1.2"
   }
 }

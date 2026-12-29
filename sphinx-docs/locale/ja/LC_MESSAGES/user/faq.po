@@ -131,10 +131,10 @@ msgstr "プロジェクトが別のディレクトリに移動された"
 #: ../../user/faq.md:31
 msgid ""
 "Try restarting the Language Server via **Tools** → **ReScript** → "
-"**Restart LSP Server**. See [Troubleshooting](troubleshooting.md) for "
+"**Restart ReScript Language Server**. See [Troubleshooting](troubleshooting.md) for "
 "more solutions."
 msgstr ""
-"**Tools** → **ReScript** → **Restart LSP Server** から Language Server "
+"**Tools** → **ReScript** → **Restart ReScript Language Server** から Language Server "
 "を再起動してみてください。詳しい解決方法は [トラブルシューティング](troubleshooting.md) を参照してください。"
 
 #: ../../user/faq.md:33
@@ -150,7 +150,7 @@ msgid ""
 "Then restart the IDE or use **Tools** → **ReScript** → **Restart LSP "
 "Server**. The plugin automatically detects the updated version."
 msgstr ""
-"その後、IDE を再起動するか、**Tools** → **ReScript** → **Restart LSP Server** "
+"その後、IDE を再起動するか、**Tools** → **ReScript** → **Restart ReScript Language Server** "
 "を使用してください。プラグインは更新されたバージョンを自動的に検出します。"
 
 #: ../../user/faq.md:40

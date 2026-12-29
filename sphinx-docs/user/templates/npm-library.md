@@ -110,7 +110,7 @@ type abortController
 @send external abort: abortController => unit = "abort"
 
 @genType
-let fetchWithTimeout = async (url: string, ~timeoutMs: int): promise<'response> => {
+let fetchWithTimeout = async (url: string, ~timeoutMs: int): 'response => {
   let controller = makeAbortController()
   let timer = setTimeout(() => controller->abort, timeoutMs)
   try {
@@ -120,7 +120,7 @@ let fetchWithTimeout = async (url: string, ~timeoutMs: int): promise<'response> 
   } catch {
   | err =>
     clearTimeout(timer)
-    raise(err)
+    throw(err)
   }
 }
 ```

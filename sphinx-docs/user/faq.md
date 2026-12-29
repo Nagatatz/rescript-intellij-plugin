@@ -28,14 +28,14 @@ Why did some features stop working?
    - Node.js is no longer in your PATH
    - The project was moved to a different directory
    
-   Try restarting the Language Server via **Tools** → **ReScript** → **Restart LSP Server**. See [Troubleshooting](troubleshooting.md) for more solutions.
+   Try restarting the Language Server via **Tools** → **ReScript** → **Restart ReScript Language Server**. See [Troubleshooting](troubleshooting.md) for more solutions.
 
 How do I update the Language Server?
 :  Update the npm package in your project:
    ```bash
    npm update @rescript/language-server
    ```
-   Then restart the IDE or use **Tools** → **ReScript** → **Restart LSP Server**. The plugin automatically detects the updated version.
+   Then restart the IDE or use **Tools** → **ReScript** → **Restart ReScript Language Server**. The plugin automatically detects the updated version.
 
 Can I use a globally installed Language Server?
 :  Yes. If no project-local installation is found, the plugin falls back to a global installation detected via `which` (or `where` on Windows). However, local installation is recommended to ensure version consistency across team members. See [Installation](installation.md) for the full detection order.

@@ -155,4 +155,13 @@ class RescriptNamesValidatorTest {
     fun `not keyword - empty string`() {
         assertFalse(validator.isKeyword("", null))
     }
+
+    @Test
+    fun `dollar names and the contextual finally identifier are valid`() {
+        for (name in listOf("$", "\$value", "count$", "M\$A", "finally")) {
+            assertTrue(validator.isIdentifier(name, null))
+            assertFalse(validator.isKeyword(name, null))
+        }
+        assertFalse(validator.isIdentifier("1\$x", null))
+    }
 }

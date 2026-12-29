@@ -81,6 +81,7 @@ class RescriptSyntaxHighlighter : SyntaxHighlighterBase() {
                 // Pattern-related
                 put(T.PIPE, arrayOf(PATTERN_PIPE))
                 put(T.UNDERSCORE, arrayOf(WILDCARD))
+                put(T.DOTDOT, arrayOf(OPERATOR))
                 put(T.DOTDOTDOT, arrayOf(OPERATOR))
                 put(T.SHORTCUT, arrayOf(OPERATOR))
 

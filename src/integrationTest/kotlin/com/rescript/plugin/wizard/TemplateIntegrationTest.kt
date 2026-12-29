@@ -2,6 +2,7 @@ package com.rescript.plugin.wizard
 
 import com.rescript.plugin.wizard.templates.TemplateContext
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -60,6 +61,26 @@ class TemplateIntegrationTest {
             )
         assertTrue(tree.succeeded, "Could not inspect the dependency tree: ${tree.stderr}")
         Files.writeString(output.resolve("dependencies.json"), tree.stdout)
+    }
+
+    @Test
+    fun `npm installs and builds the preview monorepo from its root`(
+        @TempDir tempDir: Path,
+    ) {
+        IntegrationTestSupport.requireBinary("npm")
+        val ctx = TemplateContext("demo", PackageManager.NPM, usePreview = true)
+        IntegrationTestSupport.writeFiles(tempDir, ProjectTemplate.MONOREPO.generateFiles(ctx))
+        val commands =
+            listOf(
+                listOf("npm", "install", "--prefer-offline", "--ignore-scripts"),
+                listOf("npm", "run", "res:build"),
+                listOf("npm", "test"),
+                listOf("npm", "run", "build:client"),
+            )
+        for (command in commands) {
+            val result = IntegrationTestSupport.exec(tempDir, command)
+            assertTrue(result.succeeded, "$command failed: ${result.stdout}\n${result.stderr}")
+        }
     }
 
     @ParameterizedTest(name = "{0} ({1}) generates a working project")
@@ -137,16 +158,9 @@ class TemplateIntegrationTest {
         if (template == ProjectTemplate.HONO_GRAPHQL) {
             val docs = IntegrationTestSupport.exec(tempDir, listOf(pnpm, "docs:graphql"))
             assertTrue(docs.succeeded, "GraphQL documentation failed: ${docs.stdout}\n${docs.stderr}")
-            val output = tempDir.resolve("docs/schema")
-            assertTrue(Files.isDirectory(output), "Missing GraphQL documentation directory")
-            Files.walk(output).use { paths ->
-                assertTrue(
-                    paths.anyMatch { path ->
-                        path.fileName.toString().endsWith(".md") && Files.readString(path).contains("User")
-                    },
-                    "Expected Markdown documenting the User type",
-                )
-            }
+            val output = tempDir.resolve("docs/schema.md")
+            assertTrue(Files.isRegularFile(output), "Missing GraphQL documentation")
+            assertTrue(Files.readString(output).contains("type User"), "Expected Markdown documenting the User type")
         }
 
         if (template !in templatesSkipTest) {

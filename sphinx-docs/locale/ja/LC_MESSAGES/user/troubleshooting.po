@@ -316,20 +316,20 @@ msgstr "Language Server を再起動する"
 
 #: ../../user/troubleshooting.md:147
 msgid ""
-"**Tools → Restart ReScript LSP** — fully restarts the server without "
+"**Tools → ReScript → Restart ReScript Language Server** — fully restarts the server without "
 "reopening the project. Use this after installing dependencies, switching "
 "branches, or when completion/diagnostics go silent."
 msgstr ""
-"**Tools → Restart ReScript LSP** — "
+"**Tools → ReScript → Restart ReScript Language Server** — "
 "プロジェクトを再度開かずにサーバーを完全に再起動します。依存関係をインストールした後、ブランチを切り替えた後、補完/診断が無反応になったときに使用します。"
 
 #: ../../user/troubleshooting.md:148
 msgid ""
-"**Tools → Dump ReScript LSP State** — prints the server's internal "
+"**Tools → ReScript → Dump ReScript LSP State** — prints the server's internal "
 "request/response queues and initialization options to the Event Log. "
 "Attach the output when reporting bugs related to LSP behavior."
 msgstr ""
-"**Tools → Dump ReScript LSP State** — サーバーの内部リクエスト/レスポンスキューと初期化オプションを "
+"**Tools → ReScript → Dump ReScript LSP State** — サーバーの内部リクエスト/レスポンスキューと初期化オプションを "
 "Event Log に出力します。LSP 挙動に関するバグ報告時に出力内容を添付してください。"
 
 #: ../../user/troubleshooting.md:150
@@ -438,9 +438,9 @@ msgstr "エラーログ（**Help** → **Show Log in Finder/Explorer** から取
 
 #: ../../user/troubleshooting.md:196
 msgid ""
-"Output of **Tools → Dump ReScript LSP State** if the issue involves LSP "
+"Output of **Tools → ReScript → Dump ReScript LSP State** if the issue involves LSP "
 "features"
-msgstr "LSP 機能に関する問題の場合は **Tools → Dump ReScript LSP State** の出力"
+msgstr "LSP 機能に関する問題の場合は **Tools → ReScript → Dump ReScript LSP State** の出力"
 
 #~ msgid "Check that `rescript.json` exists in your project root"
 #~ msgstr "プロジェクトルートに `rescript.json` が存在することを確認します"

@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Include stacked branches and rerun when the base branch changes.
   pull_request:
-    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 
 # Cancel queued PR runs when a newer commit lands; keep main runs intact for history.
 concurrency:

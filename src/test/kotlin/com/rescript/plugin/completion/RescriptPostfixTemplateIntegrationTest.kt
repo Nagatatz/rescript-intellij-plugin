@@ -7,6 +7,7 @@ import com.rescript.plugin.IntelliJPlatformExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -209,6 +210,46 @@ class RescriptPostfixTemplateIntegrationTest {
     @Test
     fun `expands Some constructor expression`() {
         expandByTab("let x = Some(x).log<caret>", "let x = Console.log(Some(x))<caret>")
+    }
+
+    @Test
+    fun `expands escaped member calls and nested mixed delimiters`() {
+        expandByTab(
+            """let x = Infix.\"<<"(arr[0], {value: f(1)}).log<caret>""",
+            """let x = Console.log(Infix.\"<<"(arr[0], {value: f(1)}))<caret>""",
+        )
+    }
+
+    @Test
+    fun `does not consume a preceding statement as a callable prefix`() {
+        expandByTab(
+            "let previous = value\n(a + b).log<caret>",
+            "let previous = value\nConsole.log((a + b))<caret>",
+        )
+    }
+
+    @Test
+    fun `expands a list literal through a multiline pipe`() {
+        expandByTab(
+            "let x = list{1, 2}\n  ->List.map(f).log<caret>",
+            "let x = Console.log(list{1, 2}\n  ->List.map(f))<caret>",
+        )
+    }
+
+    @Test
+    fun `keeps dictionary and polymorphic variant prefixes with dollar identifiers`() {
+        for (expr in listOf("dict{\"answer\": \$value}", "#Result(\$value)")) {
+            expandByTab("let x = $expr.log<caret>", "let x = Console.log($expr)<caret>")
+        }
+    }
+
+    @Test
+    fun `rejects unmatched delimiters and incomplete chains`() {
+        for (expression in listOf("f(a[0)", "f([)])", "arr[0]]", "bad).field", ".field")) {
+            val text = "let x = $expression"
+            val file = myFixture.configureByText("Demo.res", text)
+            assertNull(findExpressionRange(requireNotNull(file.findElementAt(text.lastIndex))), expression)
+        }
     }
 
     @Test

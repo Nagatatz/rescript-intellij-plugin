@@ -8,6 +8,4 @@ let greetFormSchema: S.t<greetForm> = S.object(s => {
 })
 
 let parseGreetForm = (json: JSON.t): result<greetForm, string> =>
-  try Ok(json->S.parseOrThrow(~to=greetFormSchema)) catch {
-  | S.Exn(err) => Error(err.message)
-  }
+  json->S.parseAsResult(~to=greetFormSchema)->Result.mapError(err => err.message)

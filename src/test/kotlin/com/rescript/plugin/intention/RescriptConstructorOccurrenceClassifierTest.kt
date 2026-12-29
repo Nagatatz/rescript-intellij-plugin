@@ -220,4 +220,29 @@ class RescriptConstructorOccurrenceClassifierTest {
             ConstructorOccurrenceKind.OTHER,
             classify("let foo = 1", marker = "foo"),
         )
+
+    @Test
+    fun `module qualifiers aliases and directives do not name constructors`() {
+        for (source in listOf(
+            "let value = Foo.member",
+            "let value = M.Foo /* comment */ .Nested",
+            "switch x { | Foo.Ctor => 1 }",
+            "open M.Foo",
+            "include M.Foo",
+            "module Alias = Foo",
+            "module Alias: S = M.Foo",
+            "module Alias = Foo(Arg)",
+            "let x: M.Foo = value",
+        )) {
+            assertEquals(ConstructorOccurrenceKind.OTHER, classify(source), source)
+        }
+    }
+
+    @Test
+    fun `duplicate declarations count separately from switch patterns and expressions`() {
+        val source = "type t = Foo | Bar\ntype other = | Foo(int)\nlet v = switch Foo { | Foo => Foo }"
+        assertEquals(2, RescriptConstructorOccurrenceClassifier.declarationCount(source, "Foo"))
+        assertEquals(1, RescriptConstructorOccurrenceClassifier.declarationCount(source, "Bar"))
+        assertEquals(0, RescriptConstructorOccurrenceClassifier.declarationCount("let v = Foo", "Foo"))
+    }
 }

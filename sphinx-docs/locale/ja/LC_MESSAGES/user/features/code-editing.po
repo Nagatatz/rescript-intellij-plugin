@@ -1505,37 +1505,9 @@ msgstr ""
 "Introduce Constant "
 "はマジック値をモジュールレベルの名前付きバインディングに抽出し、意図を明示的にしてファイル全体での再利用を可能にします。"
 
-#: ../../user/features/code-editing.md:1055
-msgid "Change Signature"
-msgstr "シグネチャの変更"
-
-#: ../../user/features/code-editing.md:1059
-msgid ""
-"Press `Ctrl+F6` to modify a function's parameters — reorder, rename, add,"
-" or remove — and update call sites within the file."
-msgstr "`Ctrl+F6` を押して関数のパラメーターを変更（並べ替え、リネーム、追加、削除）し、ファイル内の呼び出し箇所を更新します。"
-
-#: ../../user/features/code-editing.md:1061
-msgid ""
-"The handler parses the function declaration at the caret, supports both "
-"labeled (`~name: type`) and positional parameters, and applies changes to"
-" the declaration and all matching call sites."
-msgstr ""
-"ハンドラーはキャレット位置の関数宣言を解析し、ラベル付き（`~name: "
-"type`）と位置パラメーターの両方をサポートし、宣言とすべての対応する呼び出し箇所に変更を適用します。"
-
-#: ../../user/features/code-editing.md:1063
-msgid "Reorder parameters:"
-msgstr "パラメーターの並べ替え:"
-
-#: ../../user/features/code-editing.md:1082
-msgid ""
-"Change Signature lets you restructure a function's parameter list and "
-"automatically updates all call sites, making API evolution safe and "
-"mechanical rather than error-prone manual editing."
-msgstr ""
-"Change Signature は関数のパラメータリストを再構成し、すべての呼び出し箇所を自動更新するため、API "
-"の進化がエラーの起きやすい手動編集ではなく安全で機械的になります。"
+#: ../../user/features/code-editing.md:1079
+msgid "The ReScript plugin does not provide Change Signature. If you change a function’s parameters, update its call sites manually."
+msgstr "ReScript プラグインは Change Signature を提供していません。関数のパラメータを変更した場合は、呼び出し箇所も手動で更新してください。"
 
 #: ../../user/features/code-editing.md:1084
 msgid "React Component Extraction"
@@ -2478,15 +2450,8 @@ msgid "Limitations"
 msgstr "制限事項"
 
 #: ../../user/features/code-editing.md:1675
-msgid ""
-"The classifier is purely syntactic. Two different variants with the same "
-"constructor name (e.g. `type a = | Foo` and `type b = | Foo`) are renamed"
-" together — use `Shift+F6` (LSP rename) when you need disambiguation by "
-"type."
-msgstr ""
-"classifier は純粋に構文ベースです。同名 constructor を持つ別バリアント (例: `type a = | Foo` と "
-"`type b = | Foo`) はまとめてリネームされてしまうので、型による区別が必要な場合は `Shift+F6` (LSP rename)"
-" を使ってください。"
+msgid "The search must find exactly one matching constructor declaration. If two variants declare `Foo`, or the search misses the declaration, use `Shift+F6` for a type-aware rename. The offline search cannot verify the type of every reference."
+msgstr "検索で一致するコンストラクタ宣言がちょうど 1 件必要です。複数のバリアントが `Foo` を宣言している場合や宣言が見つからない場合は、型を区別できる `Shift+F6` を使用してください。オフライン検索ではすべての参照の型を確認できません。"
 
 #: ../../user/features/code-editing.md:1676
 msgid "Polymorphic variants (`#foo`) are not in scope for this intention."
@@ -2970,3 +2935,15 @@ msgstr "単純な `let` 束縛とブロック本体を持つ lambda の引数に
 #: ../../user/features/code-editing.md:1013
 msgid "Calls, variable-dependent expressions, division, multiline declarations, comments on the declaration and type annotations are unavailable. Files containing rebinding, unresolved patterns, templates, raw JavaScript, `eval`, annotations, opens or modules are conservatively unavailable until semantic reference resolution is supported. Parameters that shadow the selected name, record shorthand and labelled arguments are rejected when their role cannot be established."
 msgstr "呼び出し・変数に依存する式・除算・複数行の宣言・宣言上のコメント・型注釈には対応しません。再束縛・未解決のパターン・テンプレート・生の JavaScript・`eval`・注釈・open・module を含むファイルは、意味に基づく参照解決がサポートされるまで安全のため利用できません。選択した名前を隠す引数・レコードの省略記法・ラベル付き引数は、役割を確認できない場合は拒否します。"
+
+#: ../../user/features/code-editing.md:753
+msgid "The plugin ignores braces inside literals and comments. If it cannot identify a complete module body, it leaves the source file untouched. One undo restores the original declaration and removes the new file."
+msgstr "リテラルやコメント内の波括弧は無視されます。モジュール本体の範囲を確定できない場合、元のファイルは変更されません。1 回の取り消し操作で元の宣言が復元され、新しいファイルが削除されます。"
+
+#: ../../user/features/code-editing.md:1075
+msgid "The binding appears after the leading `open` directives. A later `open` statement or one inside a nested module does not move the new binding past its use."
+msgstr "新しいバインディングはファイル先頭の `open` 宣言の直後に挿入されます。途中やネストしたモジュール内の `open` 宣言によって、使用箇所より後ろに移動することはありません。"
+
+#: ../../user/features/code-editing.md:1695
+msgid "For example, renaming the constructor `Foo` to `Ready` changes `let x = M.Foo` to `let x = M.Ready`. It leaves `Foo.value`, `open M.Foo` and `module A = M.Foo` alone. If a target file changes during review or becomes read-only, the plugin cancels the entire rename. Run the search again to review current matches."
+msgstr "たとえばコンストラクタ `Foo` を `Ready` に変更すると、`let x = M.Foo` は `let x = M.Ready` になります。`Foo.value`、`open M.Foo`、`module A = M.Foo` は変わりません。確認中に対象ファイルが変更された場合や読み取り専用になった場合は、リネーム全体を中止します。再検索して最新の候補を確認してください。"

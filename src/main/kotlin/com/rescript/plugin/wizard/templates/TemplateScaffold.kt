@@ -35,6 +35,7 @@ internal object TemplateScaffold {
      * @param ciHasBuild adds a build step to the CI workflow
      * @param ciHasTest adds a test step to the CI workflow
      * @param ciSetupBun installs Bun in CI (res-x)
+     * @param ciRescriptCommand command to compile the generated project in CI
      * @return insertion-ordered map of the seven tail entries
      */
     fun commonTail(
@@ -44,6 +45,7 @@ internal object TemplateScaffold {
         ciHasBuild: Boolean = false,
         ciHasTest: Boolean = false,
         ciSetupBun: Boolean = false,
+        ciRescriptCommand: String = ctx.execCmd("rescript"),
     ): Map<String, String> =
         linkedMapOf(
             ".nvmrc" to CommonFiles.nvmrc(ctx),
@@ -58,6 +60,7 @@ internal object TemplateScaffold {
                     hasBuild = ciHasBuild,
                     hasTest = ciHasTest,
                     setupBun = ciSetupBun,
+                    rescriptCommand = ciRescriptCommand,
                 ),
         )
 

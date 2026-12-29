@@ -2,16 +2,20 @@ package com.rescript.plugin.intention
 
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
-import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
-import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
+import com.intellij.psi.TokenType
 import com.intellij.psi.util.PsiTreeUtil
+import com.rescript.plugin.lang.RescriptLexer
 import com.rescript.plugin.lang.psi.RescriptDeclarationPsiElement
 import com.rescript.plugin.lang.psi.RescriptElementTypes
 import com.rescript.plugin.lang.psi.RescriptFile
+import java.io.IOException
+import com.rescript.plugin.lang.RescriptTokenTypes as T
 
 /**
  * Native PSI fallback for the `extractLocalModuleToFile` LSP code action.
@@ -30,6 +34,8 @@ import com.rescript.plugin.lang.psi.RescriptFile
  */
 class RescriptExtractLocalModuleToFileIntention : RescriptBaseIntention() {
     override fun getText(): String = "Extract module to file"
+
+    override fun startInWriteAction(): Boolean = false
 
     override fun isAvailableInRescript(
         project: Project,
@@ -56,6 +62,9 @@ class RescriptExtractLocalModuleToFileIntention : RescriptBaseIntention() {
         val declaration = findEnclosingTopLevelModuleDeclaration(element) ?: return
         val moduleName = declaration.getDeclarationName()
         val containingFile = declaration.containingFile
+        if (!isAvailableInRescript(project, editor, element)) return
+        if (containingFile.viewProvider.document !== editor.document) return
+        if (containingFile.text != editor.document.text) return
         val parentDir = containingFile.virtualFile?.parent ?: return
         val body = extractModuleBody(declaration.text) ?: return
 
@@ -71,15 +80,41 @@ class RescriptExtractLocalModuleToFileIntention : RescriptBaseIntention() {
                 fileText.substring(deletionRange.last)
         val hasReferences = hasInternalReferences(remainder, moduleName)
 
-        runWriteAction {
-            val newFile = parentDir.createChildData(this, "$moduleName.res")
-            newFile.setBinaryContent((body.trimEnd() + "\n").toByteArray(Charsets.UTF_8))
-
-            WriteCommandAction.runWriteCommandAction(project) {
-                editor.document.deleteString(deletionRange.first, deletionRange.last)
-            }
-            FileEditorManager.getInstance(project).openFile(newFile, true)
+        val targetName = "$moduleName.res"
+        val contents = (body.trimEnd() + "\n").toByteArray(Charsets.UTF_8)
+        var extracted: VirtualFile? = null
+        try {
+            WriteCommandAction
+                .writeCommandAction(project, containingFile)
+                .withName(text)
+                .withGlobalUndo()
+                .run<IOException> {
+                    // The sibling or source may have changed while the IDE prepared the write.
+                    if (!parentDir.isValid || !parentDir.isWritable) return@run
+                    if (parentDir.findChild(targetName) != null) return@run
+                    if (!editor.document.isWritable || editor.document.text != fileText) return@run
+                    val created = parentDir.createChildData(this, targetName)
+                    try {
+                        created.setBinaryContent(contents)
+                        editor.document.deleteString(deletionRange.first, deletionRange.last)
+                        extracted = created
+                    } finally {
+                        // A failed write may leave an empty file. Only remove our own newly created file.
+                        if (extracted == null && created.isValid) created.delete(this)
+                    }
+                }
+        } catch (_: IOException) {
+            NotificationGroupManager
+                .getInstance()
+                .getNotificationGroup("ReScript")
+                .createNotification(
+                    "Could not write $targetName. The original module was kept.",
+                    NotificationType.ERROR,
+                ).notify(project)
+            return
         }
+        val newFile = extracted ?: return
+        OpenFileDescriptor(project, newFile).navigate(true)
 
         if (hasReferences) {
             NotificationGroupManager
@@ -121,6 +156,7 @@ class RescriptExtractLocalModuleToFileIntention : RescriptBaseIntention() {
         return startOffset..end
     }
 
+    /** Validates declaration boundaries before creating or deleting any file content. */
     companion object {
         // Matches a reference like `M.field` / `M.foo()` that uses the module
         // qualifier from another declaration in the same file.
@@ -135,27 +171,67 @@ class RescriptExtractLocalModuleToFileIntention : RescriptBaseIntention() {
          * body that can be extracted. Alias forms like `module M = OtherMod` and
          * functor forms `module Make = (X: S) => ...` are rejected.
          */
-        fun hasBraceBody(declarationText: String): Boolean {
-            val equalsIndex = declarationText.indexOf('=')
-            if (equalsIndex < 0) return false
-            // Skip whitespace after `=` and check the first non-whitespace character.
-            var i = equalsIndex + 1
-            while (i < declarationText.length && declarationText[i].isWhitespace()) i++
-            return i < declarationText.length && declarationText[i] == '{'
-        }
+        fun hasBraceBody(declarationText: String): Boolean = bodyRange(declarationText) != null
+
+        /** Returns the unmodified text between the outer braces of a complete module declaration. */
+        fun extractModuleBody(declarationText: String): String? =
+            bodyRange(declarationText)?.let { declarationText.substring(it) }
 
         /**
-         * Extracts the brace-bound body of a `module M = { ... }` declaration.
-         *
-         * @param declarationText the full text of the module declaration
-         * @return the body text without the outer braces, or null when the
-         *     declaration does not have a brace-bound body or has unbalanced braces
+         * Only accept a complete brace body following the assignment. The lexer already groups
+         * strings, characters and comments, but emits individual brace tokens inside templates.
+         * Reject trailing code so a partial match can never delete the rest of the declaration.
          */
-        fun extractModuleBody(declarationText: String): String? {
-            val openBrace = declarationText.indexOf('{')
-            if (openBrace < 0) return null
-            val closeBrace = matchingCloseBrace(declarationText, openBrace) ?: return null
-            return declarationText.substring(openBrace + 1, closeBrace)
+        private fun bodyRange(text: String): IntRange? {
+            val lexer = RescriptLexer()
+            lexer.start(text)
+            var assigned = false
+            var start = -1
+            var depth = 0
+            var inTemplate = false
+            var body: IntRange? = null
+            while (lexer.tokenType != null) {
+                val type = lexer.tokenType!!
+                when {
+                    type == TokenType.WHITE_SPACE || type == T.EOL || T.COMMENTS.contains(type) -> {
+                        // Ignore trivia while locating the declaration boundary.
+                    }
+
+                    body != null -> {
+                        return null
+                    }
+
+                    !assigned -> {
+                        if (type == T.LBRACE || type == T.RBRACE || type == T.JS_STRING_OPEN) return null
+                        assigned = type == T.EQ
+                    }
+
+                    start < 0 -> {
+                        if (type != T.LBRACE) return null
+                        start = lexer.tokenEnd
+                        depth = 1
+                    }
+
+                    type == T.JS_STRING_OPEN -> {
+                        inTemplate = true
+                    }
+
+                    type == T.JS_STRING_CLOSE -> {
+                        inTemplate = false
+                    }
+
+                    !inTemplate && type == T.LBRACE -> {
+                        depth++
+                    }
+
+                    !inTemplate && type == T.RBRACE -> {
+                        depth--
+                        if (depth == 0) body = start until lexer.tokenStart
+                    }
+                }
+                lexer.advance()
+            }
+            return body
         }
 
         /**
@@ -169,25 +245,5 @@ class RescriptExtractLocalModuleToFileIntention : RescriptBaseIntention() {
             text: String,
             moduleName: String,
         ): Boolean = referencePattern(moduleName).containsMatchIn(text)
-
-        private fun matchingCloseBrace(
-            text: String,
-            openIndex: Int,
-        ): Int? {
-            var depth = 0
-            for (i in openIndex until text.length) {
-                when (text[i]) {
-                    '{' -> {
-                        depth++
-                    }
-
-                    '}' -> {
-                        depth--
-                        if (depth == 0) return i
-                    }
-                }
-            }
-            return null
-        }
     }
 }

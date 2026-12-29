@@ -119,7 +119,7 @@ query { posts { id title body } }
 pnpm docs:graphql
 ```
 
-The `gqlmd graphql-to-doc` command reads `src/schema.graphql` through `.graphqlrc.yml` and writes Markdown under `docs/schema/`. The generated files are ignored by Git.
+This runs `scripts/docs-graphql.mjs` against `src/schema.graphql` and writes `docs/schema.md` (grouped by kind). Commit that file so documentation tracks the schema.
 
 ## Patterns for Real Resolvers
 

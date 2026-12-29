@@ -44,7 +44,7 @@ class HonoGraphqlTemplateFilesTest {
     fun `gitignore excludes data and generated graphql docs`() {
         val gitignore = HonoGraphqlTemplateFiles.generate(ctx)[".gitignore"]!!
         assertTrue(gitignore.contains("data/"))
-        assertTrue(gitignore.contains("docs/schema/"))
+        assertTrue(gitignore.contains("docs/schema.md"))
     }
 
     @Test
@@ -81,7 +81,7 @@ class HonoGraphqlTemplateFilesTest {
     fun `createUser resolver validates input via Validation module`() {
         val resolvers = HonoGraphqlTemplateFiles.generate(ctx)["src/Resolvers.res"]!!
         assertTrue(resolvers.contains("Validation.parseCreateUserInput"))
-        assertTrue(resolvers.contains("failwith(msg)"))
+        assertTrue(resolvers.contains("JsError.throwWithMessage(msg)"))
     }
 
     @Test
@@ -102,7 +102,7 @@ class HonoGraphqlTemplateFilesTest {
         assertTrue(files.containsKey("src/Validation.res"))
         val validation = files["src/Validation.res"]!!
         assertTrue(validation.contains("S.object"))
-        assertTrue(validation.contains("S.parseOrThrow"))
+        assertTrue(validation.contains("S.parseAsResult(~to="))
         assertFalse(validation.contains("@module(\"zod\")"))
         val pkg = files["package.json"]!!
         assertTrue(pkg.contains("\"sury\": \"${TemplateVersions.SURY}\""))
@@ -119,20 +119,17 @@ class HonoGraphqlTemplateFilesTest {
     }
 
     @Test
-    fun `package json includes libsql, drizzle, graphql-yoga, and graphql-markdown`() {
+    fun `package json includes libsql, drizzle, graphql-yoga, and schema documentation`() {
         val pkg = HonoGraphqlTemplateFiles.generate(ctx)["package.json"]!!
         assertTrue(pkg.contains("\"@libsql/client\""))
         assertTrue(pkg.contains("\"drizzle-orm\""))
         assertTrue(pkg.contains("\"drizzle-kit\""))
         assertTrue(pkg.contains("\"graphql-yoga\""))
-        assertTrue(pkg.contains("\"@graphql-markdown/cli\""))
-        assertTrue(pkg.contains("\"docs:graphql\": \"gqlmd graphql-to-doc --no-telemetry\""))
-        val config = HonoGraphqlTemplateFiles.generate(ctx).getValue(".graphqlrc.yml")
-        assertTrue(config.contains("schema: src/schema.graphql"))
-        assertTrue(config.contains("rootPath: ./docs"))
-        assertTrue(config.contains("baseURL: schema"))
-        assertTrue(pkg.contains("\"@graphql-tools/graphql-file-loader\""))
-        assertTrue(config.contains("GraphQLFileLoader: \"@graphql-tools/graphql-file-loader\""))
+        assertTrue(pkg.contains("\"docs:graphql\": \"node scripts/docs-graphql.mjs\""))
+        val script = HonoGraphqlTemplateFiles.generate(ctx).getValue("scripts/docs-graphql.mjs")
+        assertTrue(script.contains("src/schema.graphql"))
+        assertTrue(script.contains("assertValidSchema(schema)"))
+        assertTrue(script.contains("schema.md"))
     }
 
     @Test

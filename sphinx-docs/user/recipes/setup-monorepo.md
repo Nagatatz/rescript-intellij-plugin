@@ -81,7 +81,7 @@ Alternatively, use the **Run Anything** dialog ({kbd}`Ctrl+Ctrl`) and type `resc
 
 ## Tips
 
-- If diagnostics appear stale after switching between packages, use **Tools > ReScript > Restart LSP Server** to refresh
+- If diagnostics appear stale after switching between packages, use **Tools > ReScript > Restart ReScript Language Server** to refresh
 - The **Package Dependencies** tool window shows dependencies for the currently focused `rescript.json`
 
 ## Related Features

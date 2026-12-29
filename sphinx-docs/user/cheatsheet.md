@@ -56,7 +56,6 @@ Shortcuts are shown as **macOS / Windows-Linux**. On Windows/Linux, replace `Cmd
 | `Cmd+Alt+V` / `Ctrl+Alt+V` | Extract Variable |
 | `Cmd+Alt+M` / `Ctrl+Alt+M` | Extract Function |
 | `Cmd+Alt+N` / `Ctrl+Alt+N` | Inline |
-| `Cmd+F6` / `Ctrl+F6` | Change Signature |
 :::
 
 :::{grid-item-card} Completion

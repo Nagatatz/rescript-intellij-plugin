@@ -127,7 +127,7 @@ class MonorepoTemplateFilesTest {
             MonorepoTemplateFiles.generate(TemplateContext("app", PackageManager.PNPM, ValidationLibrary.SURY))
         val validation = files["packages/server/src/Validation.res"]!!
         assertTrue(validation.contains("S.object"))
-        assertTrue(validation.contains("S.parseOrThrow"))
+        assertTrue(validation.contains("S.parseAsResult(~to="))
         val pkg = files["packages/server/package.json"]!!
         assertTrue(pkg.contains("\"sury\": \"${TemplateVersions.SURY}\""))
         assertFalse(pkg.contains("\"zod\":"))
@@ -152,6 +152,7 @@ class MonorepoTemplateFilesTest {
 
         val yarnFiles = MonorepoTemplateFiles.generate(TemplateContext("app", PackageManager.YARN))
         assertTrue(yarnFiles["package.json"]!!.contains("yarn workspaces foreach -A run test"))
+        assertTrue(yarnFiles["package.json"]!!.contains("yarn --cwd ./packages/shared run res:build"))
 
         val bunFiles = MonorepoTemplateFiles.generate(TemplateContext("app", PackageManager.BUN))
         assertTrue(bunFiles["package.json"]!!.contains("\"test\": \"bun --filter '*' run test\""))

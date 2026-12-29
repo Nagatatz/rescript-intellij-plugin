@@ -33,6 +33,7 @@ data class TemplateContext(
     val year: Int = Year.now().value,
     val nodeMajor: String = TemplateVersions.NODE_MAJOR,
     val nodeEngine: String = TemplateVersions.NODE_ENGINE,
+    val usePreview: Boolean = false,
 ) {
     /**
      * Returns the Corepack-style spec string for the `packageManager` field in `package.json`.

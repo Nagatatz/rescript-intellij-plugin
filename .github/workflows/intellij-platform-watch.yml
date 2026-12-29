@@ -106,7 +106,7 @@ jobs:
             echo "| EAP (\`$ARTIFACT\` snapshots) | — | \`$eap\` |"
             echo
             echo "- Stable: $stable_line"
-            echo "- EAP: latest snapshot is \`$eap\`. Run \`./gradlew verifyPlugin\` against the next major early (see monthly-verify.yml / NFR-02)."
+            echo "- EAP: latest snapshot is \`$eap\`. Run \`./gradlew verifyPlugin -PverifyRecommendedIdes=true\` to include the recommended IDEs (see monthly-verify.yml / NFR-02)."
             echo
             echo "To move the stable pin, edit \`platformVersion\` in \`gradle.properties\`."
             echo

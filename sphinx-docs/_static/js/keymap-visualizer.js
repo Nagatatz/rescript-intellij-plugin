@@ -31,7 +31,6 @@
     { name: "Extract Variable", mac: "cmd+alt+v", pc: "ctrl+alt+v", category: "refactor" },
     { name: "Extract Function", mac: "cmd+alt+m", pc: "ctrl+alt+m", category: "refactor" },
     { name: "Inline", mac: "cmd+alt+n", pc: "ctrl+alt+n", category: "refactor" },
-    { name: "Change Signature", mac: "cmd+f6", pc: "ctrl+f6", category: "refactor" },
 
     { name: "Trigger Completion", mac: "cmd+space", pc: "ctrl+space", category: "completion" },
     { name: "Parameter Info", mac: "cmd+p", pc: "ctrl+p", category: "completion" },

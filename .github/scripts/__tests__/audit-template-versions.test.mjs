@@ -28,5 +28,5 @@ test("the audit includes distinct Expo and bare React Native trees and the Astro
   assert.deepEqual(reactNative, new Set([pins.REACT_NATIVE, pins.EXPO_REACT_NATIVE]));
   assert.equal(overrides.domutils, pins.ASTRO_DOMUTILS);
   assert.equal(dependencies.domutils, undefined);
-  assert.ok(dependencies["@graphql-tools/graphql-file-loader"]);
+  assert.equal(dependencies.graphql, pins.GRAPHQL);
 });

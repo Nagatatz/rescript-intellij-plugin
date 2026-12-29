@@ -36,10 +36,10 @@ msgstr "Hono + Inertia (React)"
 #, python-brace-format
 msgid ""
 "{bdg-info}`Node.js / Bun` {bdg-primary}`Inertia.js` {bdg-success}`Server-"
-"driven` {bdg-warning}`Vite+ alpha`"
+"driven` {bdg-warning}`Vite+ 1.x`"
 msgstr ""
 "{bdg-info}`Node.js / Bun` {bdg-primary}`Inertia.js` {bdg-success}`サーバ駆動` "
-"{bdg-warning}`Vite+ alpha`"
+"{bdg-warning}`Vite+ 1.x`"
 
 #: ../../user/templates/hono-inertia.md:11
 msgid ""
@@ -608,26 +608,12 @@ msgstr ""
 "中央のレジストリを編集する必要はありません。"
 
 #: ../../user/templates/hono-inertia.md:287
-msgid "Caveats — Vite+ alpha"
-msgstr "注意点 — Vite+ alpha"
+msgid "Caveats — Vite+ 1.x"
+msgstr "注意点 — Vite+ 1.x"
 
 #: ../../user/templates/hono-inertia.md:289
-msgid ""
-"Vite+ is currently shipping in alpha (`0.1.x` at the time of writing). "
-"The CLI and config surface are still in flux:"
-msgstr "Vite+ は現在 alpha リリース中です (執筆時点で `0.1.x`)。CLI と設定インターフェースはまだ流動的です:"
-
-#: ../../user/templates/hono-inertia.md:291
-msgid ""
-"The `test` / `lint` / `fmt` configuration keys are not yet documented in "
-"`vite.config.mjs`. Defaults work; configuration may move."
-msgstr ""
-"`test` / `lint` / `fmt` の設定キーは `vite.config.mjs` "
-"ではまだ公開されていません。デフォルト設定で動作しますが、今後配置が変わる可能性があります。"
-
-#: ../../user/templates/hono-inertia.md:292
-msgid "API changes between 0.1.x patch releases are possible."
-msgstr "0.1.x のパッチリリース間で API 変更が起こりえます。"
+msgid "The generated tests import `vite-plus/test` directly. When switching to plain Vite, change that import to `vitest` and replace the `vite` alias in `package.json` with a plain Vite dependency."
+msgstr "生成されたテストは `vite-plus/test` を直接インポートします。通常の Vite に移行する場合はインポートを `vitest` に変更し、`package.json` の `vite` エイリアスを通常の Vite 依存関係に置き換えます。"
 
 #: ../../user/templates/hono-inertia.md:294
 msgid ""

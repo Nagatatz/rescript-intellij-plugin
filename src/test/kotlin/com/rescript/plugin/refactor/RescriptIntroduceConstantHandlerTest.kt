@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+/** Tests literal recognition and safe top-level insertion boundaries. */
 class RescriptIntroduceConstantHandlerTest {
     @Test
     fun `isLiteral detects string literals`() {
@@ -90,5 +91,20 @@ class RescriptIntroduceConstantHandlerTest {
         val source = "open Belt\n\nlet x = 42"
         val offset = RescriptIntroduceConstantHandler.findInsertOffset(source)
         assertTrue(offset > 0)
+    }
+
+    @Test
+    fun `insertion never follows a later or nested open`() {
+        val source = "open Belt\nlet x = 42\nopen Other\nmodule M = {\n  open Nested\n}"
+        assertEquals(source.indexOf("let x"), RescriptIntroduceConstantHandler.findInsertOffset(source))
+        assertEquals(0, RescriptIntroduceConstantHandler.findInsertOffset("let x = 42\nopen Later"))
+    }
+
+    @Test
+    fun `insertion counts actual line endings and ignores block comment contents`() {
+        val header = "/*\nopen Fake\n*/\r\nopen A.B // imports\r\nopen C\r\n"
+        assertEquals(header.length, RescriptIntroduceConstantHandler.findInsertOffset(header + "let x = 42"))
+        assertEquals(6, RescriptIntroduceConstantHandler.findInsertOffset("open M"))
+        assertEquals(0, RescriptIntroduceConstantHandler.findInsertOffset("/*\nopen M\n*/\nlet x = 42"))
     }
 }

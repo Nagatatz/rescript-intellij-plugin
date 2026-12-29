@@ -26,12 +26,13 @@ class RescriptHighlightUsagesHandlerFactoryTest {
         assertTrue(values.contains(KeywordKind.TRY))
         assertTrue(values.contains(KeywordKind.PIPE))
         assertTrue(values.contains(KeywordKind.CATCH))
+        assertTrue(values.contains(KeywordKind.FINALLY))
         assertTrue(values.contains(KeywordKind.ELSE))
     }
 
     @Test
-    fun `KeywordKind enum has exactly six values`() {
-        assertEquals(6, KeywordKind.entries.size)
+    fun `KeywordKind enum has exactly seven values`() {
+        assertEquals(7, KeywordKind.entries.size)
     }
 
     private fun assertEquals(

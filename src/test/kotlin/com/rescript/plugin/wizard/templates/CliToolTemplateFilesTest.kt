@@ -101,7 +101,7 @@ class CliToolTemplateFilesTest {
         val suryCtx = ctx.copy(validationLibrary = ValidationLibrary.SURY)
         val files = CliToolTemplateFiles.generate(suryCtx)
         val validation = files["src/Validation.res"]!!
-        assertTrue(validation.contains("S.parseOrThrow"))
+        assertTrue(validation.contains("S.parseAsResult(~to="))
         assertTrue(validation.contains("parseInitOptions"))
         val pkg = files["package.json"]!!
         assertTrue(pkg.contains("\"sury\""))

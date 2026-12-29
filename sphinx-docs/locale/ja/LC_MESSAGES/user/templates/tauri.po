@@ -770,12 +770,8 @@ msgstr ""
 "**`@rescript-tauri/core` は pre-1.0 (0.1.x) です。** 1.0 が出るまでリリース間で軽い破壊的変更が入る可能性があります。バージョン pin は `^0.1.x` なので、破壊的な 0.minor 更新を自動採用することなく patch 更新だけが流入します。"
 
 #: ../../user/templates/tauri.md:225
-msgid ""
-"**`vite-plus` is also pre-1.0.** The version pin is `^0.1.x`; the README "
-"documents the swap-to-classic-Vite fallback if a release breaks the "
-"bundler workflow."
-msgstr ""
-"**`vite-plus` も pre-1.0 です。** バージョン pin は `^0.1.x`。リリースがバンドラのワークフローを壊した場合に備えて、クラシック Vite へのスワップ手順を README に記載しています。"
+msgid "**Vite+ 1.x.** The wizard pins the CLI and the matching core package. The generated README describes how to switch to plain Vite."
+msgstr "**Vite+ 1.x。** ウィザードは CLI と対応するコアパッケージを固定します。通常の Vite に切り替える手順は生成される README に記載しています。"
 
 #: ../../user/templates/tauri.md:226
 msgid ""
