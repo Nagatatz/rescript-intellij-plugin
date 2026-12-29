@@ -41,21 +41,27 @@ internal object ReScriptPreview {
     fun configure(
         files: Map<String, String>,
         manager: PackageManager,
-    ): Map<String, String> =
-        files.mapValues { (path, content) ->
-            val name = path.substringAfterLast('/')
-            if (name != "package.json" && name != "rescript.json") return@mapValues content
-            val root = JsonParser.parseString(content).asJsonObject
-            if (name == "package.json") {
+    ): Map<String, String> {
+        val manifests = setOf("package.json", "rescript.json")
+        val metadata =
+            files
+                .filterKeys { it.substringAfterLast('/') in manifests }
+                .mapValues { JsonParser.parseString(it.value).asJsonObject }
+        for ((path, root) in metadata) {
+            if (path.substringAfterLast('/') == "package.json") {
                 for (key in listOf("dependencies", "devDependencies")) {
                     val deps = root.getAsJsonObject(key) ?: continue
                     deps.remove("@rescript/core")
                     for (pkg in listOf("rescript", "@rescript/runtime")) {
                         if (deps.has(pkg)) deps.addProperty(pkg, VERSION)
                     }
-                    // npm excludes prereleases from React's >=12 runtime peer range.
+                    // npm excludes prereleases from React's >=12 peer range and reads overrides only at the root.
                     if (manager == PackageManager.NPM && deps.has("@rescript/react")) {
-                        root.child("overrides").child("@rescript/react").addProperty("@rescript/runtime", VERSION)
+                        metadata
+                            .getValue("package.json")
+                            .child("overrides")
+                            .child("@rescript/react")
+                            .addProperty("@rescript/runtime", VERSION)
                     }
                 }
             } else {
@@ -65,8 +71,9 @@ internal object ReScriptPreview {
                 }
                 root.getAsJsonArray("compiler-flags")?.asList()?.removeIf { it.asString == "-open RescriptCore" }
             }
-            json.toJson(root)
         }
+        return files.mapValues { (path, content) -> metadata[path]?.let { json.toJson(it) } ?: content }
+    }
 
     private fun JsonObject.child(name: String): JsonObject =
         getAsJsonObject(name) ?: JsonObject().also { add(name, it) }

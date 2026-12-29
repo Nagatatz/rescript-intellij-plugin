@@ -2,6 +2,7 @@ package com.rescript.plugin.wizard
 
 import com.rescript.plugin.wizard.templates.TemplateContext
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -60,6 +61,26 @@ class TemplateIntegrationTest {
             )
         assertTrue(tree.succeeded, "Could not inspect the dependency tree: ${tree.stderr}")
         Files.writeString(output.resolve("dependencies.json"), tree.stdout)
+    }
+
+    @Test
+    fun `npm installs and builds the preview monorepo from its root`(
+        @TempDir tempDir: Path,
+    ) {
+        IntegrationTestSupport.requireBinary("npm")
+        val ctx = TemplateContext("demo", PackageManager.NPM, usePreview = true)
+        IntegrationTestSupport.writeFiles(tempDir, ProjectTemplate.MONOREPO.generateFiles(ctx))
+        val commands =
+            listOf(
+                listOf("npm", "install", "--prefer-offline", "--ignore-scripts"),
+                listOf("npm", "run", "res:build"),
+                listOf("npm", "test"),
+                listOf("npm", "run", "build:client"),
+            )
+        for (command in commands) {
+            val result = IntegrationTestSupport.exec(tempDir, command)
+            assertTrue(result.succeeded, "$command failed: ${result.stdout}\n${result.stderr}")
+        }
     }
 
     @ParameterizedTest(name = "{0} ({1}) generates a working project")

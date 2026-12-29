@@ -10,6 +10,7 @@ class RescriptV13MigrationInspectionTest {
         val text =
             """
             let log = Js.log2
+            let nested = Belt.Array.get
             let f = Belt.Array.map
             let x = Belt.Option.getExn
             let j = Js.Json.parseExn
@@ -19,7 +20,7 @@ class RescriptV13MigrationInspectionTest {
             let stop2 = () => %debugger()
             """.trimIndent()
         assertEquals(
-            listOf("Console.log2", "Array.map", null, null, "/hello/i", null, "debugger()", "debugger()"),
+            listOf("Console.log2", null, null, null, null, "/hello/i", null, "debugger()", "debugger()"),
             RescriptV13MigrationInspection.issues(text, false).map { it.replacement },
         )
     }

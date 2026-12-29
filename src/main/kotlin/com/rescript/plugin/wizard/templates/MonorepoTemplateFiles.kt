@@ -28,6 +28,9 @@ internal object MonorepoTemplateFiles {
         val name = ctx.projectName
         val pm = ctx.packageManager
         val devCommand = devScript(pm)
+        // Only the workspaces have rescript.json. Build shared before either consumer.
+        val workspaces = listOf("shared", "server", "client")
+        val buildCommand = workspaces.joinToString(" && ") { perWorkspaceCmd(pm, it, "res:build") }
         val workspaceField = if (pm == PackageManager.PNPM) null else listOf("packages/*")
         val nameVar = mapOf("projectName" to name)
 
@@ -48,9 +51,12 @@ internal object MonorepoTemplateFiles {
                             "build:client" to perWorkspaceCmd(pm, "client", "build"),
                             "test" to allWorkspacesTestCmd(pm),
                             "test:coverage" to allWorkspacesCoverageCmd(pm),
-                            "res:build" to "rescript",
-                            "res:clean" to "rescript clean",
-                            "res:dev" to "rescript -w",
+                            "res:build" to buildCommand,
+                            "res:clean" to workspaces.joinToString(" && ") { perWorkspaceCmd(pm, it, "res:clean") },
+                            "res:dev" to
+                                workspaces.joinToString(" ", prefix = "concurrently ") {
+                                    "\"${perWorkspaceCmd(pm, it, "res:dev")}\""
+                                },
                         ),
                     devDependencies = linkedMapOf("concurrently" to TemplateVersions.CONCURRENTLY),
                 ),
@@ -318,6 +324,7 @@ internal object MonorepoTemplateFiles {
                     readme = readme,
                     gitignoreExtra = listOf("dist/", ".vite/", "packages/*/dist/", "packages/*/data/", ".env"),
                     ciHasTest = true,
+                    ciRescriptCommand = ctx.runCmd("res:build"),
                 ),
             )
             CommonFiles.composeYaml(ctx.database)?.let { put("compose.yaml", it) }
@@ -350,7 +357,7 @@ internal object MonorepoTemplateFiles {
     private fun devScript(pm: PackageManager): String {
         val client = perWorkspaceCmd(pm, "client", "dev")
         val server = perWorkspaceCmd(pm, "server", "dev")
-        return "concurrently \\\"$server\\\" \\\"$client\\\""
+        return "concurrently \"$server\" \"$client\""
     }
 
     /**

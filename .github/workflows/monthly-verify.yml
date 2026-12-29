@@ -1,6 +1,6 @@
 name: Monthly Plugin Verify
 
-# Runs verifyPlugin against all configured IDE versions on the 1st of
+# Runs verifyPlugin against the pinned and recommended IDEs on the 1st of
 # each month. Since `pluginUntilBuild` is intentionally unset (forward
 # compatibility), this catches new IDE majors that introduce
 # breakage before users hit them in the wild.
@@ -87,8 +87,8 @@ jobs:
             echo "No expired ignored-problems entries"
           fi
 
-      - name: Verify plugin against configured IDE versions
-        run: ./gradlew verifyPlugin --info
+      - name: Verify plugin against pinned and recommended IDEs
+        run: ./gradlew verifyPlugin -PverifyRecommendedIdes=true --info
 
       - name: Upload verifier report
         if: always()

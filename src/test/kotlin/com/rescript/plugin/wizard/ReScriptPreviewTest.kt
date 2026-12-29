@@ -6,6 +6,7 @@ import com.rescript.plugin.wizard.templates.TemplateVersions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ReScriptPreviewTest {
@@ -66,6 +67,26 @@ class ReScriptPreviewTest {
                 .getValue("package.json")
                 .contains("overrides"),
         )
+    }
+
+    @Test
+    fun `npm monorepo preview puts the React peer override only in the workspace root`() {
+        val npm = preview.copy(packageManager = PackageManager.NPM)
+        val files = RescriptProjectGenerator.generateFiles(ProjectTemplate.MONOREPO, npm)
+        val root = JsonParser.parseString(files.getValue("package.json")).asJsonObject
+        val react = root.getAsJsonObject("overrides").getAsJsonObject("@rescript/react")
+        assertEquals(ReScriptPreview.VERSION, react["@rescript/runtime"].asString)
+        for (name in listOf("shared", "server", "client")) {
+            val pkg = JsonParser.parseString(files.getValue("packages/$name/package.json")).asJsonObject
+            val deps = pkg.getAsJsonObject("dependencies")
+            assertFalse(pkg.has("overrides"))
+            assertEquals(ReScriptPreview.VERSION, deps["rescript"].asString)
+            assertEquals(ReScriptPreview.VERSION, deps["@rescript/runtime"].asString)
+            if (name != "shared") assertEquals("*", deps["@app/shared"].asString)
+        }
+        assertTrue(files.getValue(".github/workflows/ci.yml").contains("run: npm run res:build"))
+        val stableNpm = ProjectTemplate.MONOREPO.generateFiles(npm.copy(usePreview = false))
+        assertFalse(JsonParser.parseString(stableNpm.getValue("package.json")).asJsonObject.has("overrides"))
     }
 
     @Test

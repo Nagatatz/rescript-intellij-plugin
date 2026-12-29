@@ -61,6 +61,25 @@ class RescriptProjectWizardStepTest {
     }
 
     @Test
+    fun `switching package managers keeps the monorepo preview selected and updates the builder`() {
+        val builder = RescriptModuleBuilder()
+        val step = RescriptProjectWizardStep(builder)
+        val controls = descendants(step.component)
+        val list = controls.filterIsInstance<JList<*>>().single()
+        val manager = controls.filterIsInstance<JComboBox<*>>().single { it.selectedItem is PackageManager }
+        val preview = controls.filterIsInstance<JCheckBox>().single()
+        list.setSelectedValue(ProjectTemplate.MONOREPO, true)
+        preview.doClick()
+        for (selected in listOf(PackageManager.NPM, PackageManager.PNPM)) {
+            manager.selectedItem = selected
+            step.updateDataModel()
+            assertEquals(ProjectTemplate.MONOREPO, builder.selectedTemplate)
+            assertEquals(selected, builder.packageManager)
+            assertEquals(true, builder.usePreview)
+        }
+    }
+
+    @Test
     fun `preview is opt in and switching to an incompatible template clears the selection`() {
         val builder = RescriptModuleBuilder()
         val step = RescriptProjectWizardStep(builder)

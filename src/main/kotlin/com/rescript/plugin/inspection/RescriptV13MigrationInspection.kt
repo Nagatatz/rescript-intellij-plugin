@@ -89,7 +89,6 @@ class RescriptV13MigrationInspection : LocalInspectionTool() {
     companion object {
         // Match only the simple console aliases with the same type and argument order.
         private val logging = Regex("""Js\.log(?:[2-4]|Many)?(?![\w$'])""")
-        private val beltApi = Regex("""Belt\.(?:Array|List)\.(?:map|length|get)(?![\w$'])""")
         private val extension = Regex("""%(re|debugger)(?![\w$'])""")
 
         // Do not reinterpret escaped payloads, interpolation, arbitrary flags or embedded slashes.
@@ -128,13 +127,11 @@ class RescriptV13MigrationInspection : LocalInspectionTool() {
                         val target = call?.replaceFirst("Js.", "Console.")
                         candidates += Issue(start, call ?: "Js", "ReScript 13 removed the Js namespace", target)
                     } else if (token.text == "Belt" && !beltDeclared) {
-                        val call = beltApi.matchAt(text, start)?.value
                         candidates +=
                             Issue(
                                 start,
-                                call ?: "Belt",
+                                "Belt",
                                 "ReScript 13 requires @rescript/belt in rescript.json dependencies or a stdlib API",
-                                call?.removePrefix("Belt."),
                             )
                     }
                 } else if (token.type == T.PERCENT && expressionStart) {

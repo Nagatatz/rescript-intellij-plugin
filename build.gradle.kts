@@ -175,6 +175,10 @@ intellijPlatform {
         ides {
             create(IntelliJPlatformType.IntellijIdea, "2026.1.4")
             create(IntelliJPlatformType.IntellijIdea, providers.gradleProperty("platformVersion"))
+            // The monthly check also tracks new IDE branches as JetBrains recommends them.
+            if (providers.gradleProperty("verifyRecommendedIdes").orNull.toBoolean()) {
+                recommended()
+            }
         }
         // Inspect the original bytecode without regex exclusions, including on release builds.
         failureLevel.addAll(
