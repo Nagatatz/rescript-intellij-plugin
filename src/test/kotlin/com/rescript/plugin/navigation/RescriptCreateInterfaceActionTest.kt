@@ -17,12 +17,19 @@ import com.intellij.openapi.ui.TestDialog
 import com.intellij.openapi.ui.TestDialogManager
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.platform.lsp.api.LspClient
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.VfsTestUtil
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
+import com.intellij.testFramework.runInEdtAndWait
 import com.rescript.plugin.IntelliJPlatformExtension
+import com.rescript.plugin.lsp.RescriptLanguageServer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
+import org.eclipse.lsp4j.DocumentSymbolParams
+import org.eclipse.lsp4j.TextDocumentIdentifier
+import org.eclipse.lsp4j.services.LanguageServer
+import org.eclipse.lsp4j.services.TextDocumentService
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -30,6 +37,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.mockito.Mockito
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
@@ -165,6 +173,63 @@ class RescriptCreateInterfaceActionTest {
         val file = checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(source))
         file.parent.refresh(false, true)
         return file
+    }
+
+    @Test
+    fun `renaming the source after the final check cannot redirect generation`(
+        @TempDir root: Path,
+    ) {
+        val manual = Files.writeString(root.resolve("Bar.resi"), "let manual: int")
+        val source = localSource(root)
+        val original = TextDocumentIdentifier(root.resolve("Foo.res").toUri().toASCIIString())
+        val renamed = TextDocumentIdentifier(root.resolve("Bar.res").toUri().toASCIIString())
+        val symbols = Mockito.mock(TextDocumentService::class.java)
+        val server = Mockito.mock(RescriptLanguageServer::class.java)
+        Mockito.`when`(server.textDocumentService).thenReturn(symbols)
+        Mockito.`when`(symbols.documentSymbol(DocumentSymbolParams(original))).thenReturn(
+            CompletableFuture.completedFuture(emptyList()),
+        )
+        Mockito.`when`(server.createInterface(original)).thenReturn(
+            CompletableFuture.completedFuture(TextDocumentIdentifier(original.uri + "i")),
+        )
+        Mockito.`when`(server.createInterface(renamed)).thenAnswer {
+            Files.writeString(manual, "let overwritten: int")
+            CompletableFuture.completedFuture(TextDocumentIdentifier(renamed.uri + "i"))
+        }
+
+        var requests = 0
+        // Exercise the real probe and generation closures. Rename just before the second RPC.
+        val client =
+            Mockito.mock(LspClient::class.java) { call ->
+                when (call.method.name) {
+                    "getDocumentIdentifier" -> {
+                        val file = call.getArgument<VirtualFile>(0)
+                        TextDocumentIdentifier(file.toNioPath().toUri().toASCIIString())
+                    }
+
+                    "sendRequest" -> {
+                        if (++requests == 2) {
+                            runInEdtAndWait {
+                                WriteCommandAction.runWriteCommandAction(project) { source.rename(this, "Bar.res") }
+                            }
+                        }
+                        val send = call.getArgument<(LanguageServer) -> CompletableFuture<*>>(0)
+                        send(server).getNow(null)
+                    }
+
+                    else -> {
+                        Mockito.RETURNS_DEFAULTS.answer(call)
+                    }
+                }
+            }
+        val job = RescriptCreateInterfaceAction.createInterface(project, source) { client }
+        awaitCompletion(checkNotNull(job))
+        assertEquals("Bar.res", source.name)
+        assertEquals("let manual: int", Files.readString(manual))
+        Mockito.verify(client, Mockito.times(1)).getDocumentIdentifier(source)
+        Mockito.verify(symbols).documentSymbol(DocumentSymbolParams(original))
+        Mockito.verify(server).createInterface(original)
+        Mockito.verify(server, Mockito.never()).createInterface(renamed)
     }
 
     @Test

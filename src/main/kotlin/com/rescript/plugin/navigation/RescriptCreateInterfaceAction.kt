@@ -18,6 +18,7 @@ import com.intellij.openapi.vfs.StandardFileSystems
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.platform.ide.progress.withBackgroundProgress
+import com.intellij.platform.lsp.api.LspClient
 import com.rescript.plugin.lsp.RescriptLanguageServer
 import com.rescript.plugin.lsp.RescriptLspUtils
 import com.rescript.plugin.util.RescriptCoroutineScopeService
@@ -72,25 +73,28 @@ class RescriptCreateInterfaceAction : AnAction() {
          *
          * @param project project owning the language server
          * @param file selected implementation
+         * @param getClient resolves the client once after any overwrite confirmation
          * @return the background job, or null if the files are ineligible
          */
         internal fun createInterface(
             project: Project,
             file: VirtualFile,
+            getClient: () -> LspClient? = { RescriptLspUtils.getServer(project) },
         ): Job? {
-            val server by lazy { RescriptLspUtils.getServer(project) }
+            // Bind the client and identifier under the read lock used to check the selected URL.
+            // A later rename of the VirtualFile must never redirect the write to another sibling.
+            val document by lazy { getClient()?.let { it to it.getDocumentIdentifier(file) } }
             return generate(
                 project,
                 file,
-                isReady = {
-                    server?.let { client ->
-                        val params = DocumentSymbolParams(client.getDocumentIdentifier(file))
-                        client.sendRequest { it.textDocumentService.documentSymbol(params) }
+                isReady = { url ->
+                    val checked = readAction { if (file.isValid && file.url == url) document else null }
+                    checked?.let { (client, id) ->
+                        client.sendRequest { it.textDocumentService.documentSymbol(DocumentSymbolParams(id)) }
                     } != null
                 },
                 request = {
-                    server?.let { client ->
-                        val id = client.getDocumentIdentifier(file)
+                    document?.let { (client, id) ->
                         client.sendRequest { (it as RescriptLanguageServer).createInterface(id) }?.uri
                     }
                 },
@@ -102,14 +106,14 @@ class RescriptCreateInterfaceAction : AnAction() {
          *
          * @param project project whose lifetime bounds the request
          * @param file implementation to generate the interface from
-         * @param isReady read-only probe for a working analyzer
+         * @param isReady read-only probe for the original implementation URL
          * @param request suspending language server request returning the generated URI
          * @return the cancellable operation, or null if the files are ineligible
          */
         internal fun generate(
             project: Project,
             file: VirtualFile,
-            isReady: suspend () -> Boolean,
+            isReady: suspend (String) -> Boolean,
             request: suspend () -> String?,
         ): Job? {
             if (project.isDisposed || !file.isValid || !RescriptFileUtil.isResFile(file)) return null
@@ -152,7 +156,7 @@ class RescriptCreateInterfaceAction : AnAction() {
                             }
 
                             withTimeoutOrNull(REQUEST_TIMEOUT_MS) {
-                                if (!isReady()) return@withTimeoutOrNull null
+                                if (!isReady(url)) return@withTimeoutOrNull null
                                 // Neither the prompt nor the read-only probe authorizes a different file.
                                 if (diskSnapshot(path) != before || !readAction { pairUnchanged() }) {
                                     return@withTimeoutOrNull null
