@@ -100,6 +100,31 @@ test("a unit test summary cannot replace a missing project or real LSP run", t =
   assert.match(result.stderr, /missing results for Originals, Controls/);
 });
 
+test("a passing test cannot mask a second empty run or empty LSP results", t => {
+  const { run, lsp } = fixture(t);
+  const originals = 'Originals {"PASS":["01"],"PARTIAL":["04"],"N/A":["09"]}';
+  const controls = 'Controls {"PASS":["02c"]}';
+  function check(lines) {
+    const output = ["ℹ tests 5", "ℹ pass 5", "ℹ skipped 0", ...lines].join("\n");
+    writeFileSync(join(lsp, "check.mjs"), `console.log(${JSON.stringify(output)})`);
+    return run(["lsp"]);
+  }
+  assert.equal(check([originals, controls]).status, 0);
+  for (const lines of [
+    ["ℹ tests 0", "ℹ pass 0", "ℹ skipped 0", originals, controls],
+    ["# tests 0", originals, controls],
+    ['Originals {"PASS":[]}', controls],
+    [originals, 'Controls {"PASS":[]}'],
+    [originals, 'Controls {"PASS":[""]}'],
+    ['Originals {"PASS":["01"],"FAIL":["02"]}', controls],
+    ["Originals {", controls],
+  ]) {
+    const result = check(lines);
+    assert.equal(result.status, 1, lines.join("\n"));
+    assert.match(result.stderr, /\[lsp\] Failed \(empty/);
+  }
+});
+
 test("daily and manual runs select both jobs, but a broken PR comparison fails", () => {
   function select(event) {
     return spawnSync(process.execPath, [join(import.meta.dirname, "../.github/scripts/integration-paths.mjs")], {

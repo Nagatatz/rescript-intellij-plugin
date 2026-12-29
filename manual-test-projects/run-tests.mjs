@@ -17,6 +17,21 @@ if (args.length > 1 || (args.length === 1 && !suites.has(args[0]))) {
   process.exit(2);
 }
 
+// The LSP suite owns the exact case inventory. Only the originals can have
+// known limitations, and each group must report actual successful cases.
+function hasCases(group, payload) {
+  let results;
+  try {
+    results = JSON.parse(payload);
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(results?.PASS) || results.PASS.length === 0) return false;
+  const outcomes = group === "Originals" ? ["PASS", "PARTIAL", "N/A"] : ["PASS"];
+  return Object.entries(results).every(([outcome, ids]) =>
+    outcomes.includes(outcome) && Array.isArray(ids) && ids.every(id => typeof id === "string" && id.trim()));
+}
+
 async function runSuite(name) {
   const [command, ...params] = suites.get(name);
   const child = spawn(command, params, { cwd: root, stdio: ["ignore", "pipe", "inherit"] });
@@ -24,6 +39,7 @@ async function runSuite(name) {
   // Stream the logs while checking its spec and TAP summaries.
   let passed = 0;
   let incomplete = 0;
+  let invalid;
   // The LSP npm command runs unit tests first. Their summary alone cannot
   // establish that the server ran. Also require both compiler projects.
   const missing = new Set(name === "compiler" ? ["main", "monorepo"] : ["Originals", "Controls"]);
@@ -32,15 +48,25 @@ async function runSuite(name) {
     const text = stripVTControlCharacters(line);
     const evidence = name === "compiler"
       ? /^(?:ℹ|#) (main|monorepo) • rescript /.exec(text)
-      : /^(Originals|Controls) \{"/.exec(text);
-    if (evidence) missing.delete(evidence[1]);
-    const count = /^(?:ℹ|#) (pass|skipped|todo|cancelled) (\d+)$/.exec(text);
+      : /^(Originals|Controls) (.*)$/.exec(text);
+    if (evidence) {
+      const [, group, payload] = evidence;
+      if (name === "lsp" && !hasCases(group, payload)) invalid = `empty or invalid ${group} results`;
+      missing.delete(group);
+    }
+    const count = /^(?:ℹ|#) (tests|pass|fail|skipped|todo|cancelled) (\d+)$/.exec(text);
     if (!count) return;
-    if (count[1] === "pass") passed += Number(count[2]);
-    else incomplete += Number(count[2]);
+    const value = Number(count[2]);
+    if (count[1] === "tests" || count[1] === "pass") {
+      if (value === 0) invalid = "empty test run";
+      if (count[1] === "pass") passed += value;
+    } else {
+      incomplete += value;
+    }
   });
   const [status, signal] = await once(child, "close");
   if (status !== 0) throw new Error(signal ?? `exit ${status}`);
+  if (invalid) throw new Error(invalid);
   if (!passed || incomplete) throw new Error(`expected completed tests, got ${passed} passed, ${incomplete} incomplete`);
   if (missing.size) throw new Error(`missing results for ${[...missing].join(", ")}`);
 }
