@@ -1,0 +1,8 @@
+{
+  "name": "editor-workspace",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "devDependencies": {
+    "rescript": "12.2.0"
+  }
+}
