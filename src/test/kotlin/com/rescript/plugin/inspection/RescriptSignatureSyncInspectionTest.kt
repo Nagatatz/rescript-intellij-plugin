@@ -148,6 +148,33 @@ class RescriptSignatureSyncInspectionTest {
     }
 
     @Test
+    fun `a recursive group split after a closing brace never suggests regeneration`() {
+        listOf("\n", " ").forEachIndexed { index, separator ->
+            val source =
+                myFixture.addFileToProject(
+                    "Recursive$index.res",
+                    "let rec f = n => {\n  x(n)\n}${separator}and x = n => f(n)",
+                )
+            myFixture.addFileToProject("Recursive$index.resi", "let x: int => int")
+            assertTrue(problems(source).isEmpty(), source.text)
+        }
+    }
+
+    @Test
+    fun `an and continuation in the signature also stops the check`() {
+        val source = myFixture.addFileToProject("Foo.res", "let helper = 1")
+        myFixture.addFileToProject("Foo.resi", "type rec t = {node: u}\nand u = int")
+        assertTrue(problems(source).isEmpty())
+    }
+
+    @Test
+    fun `and in a comment or string does not mask a missing declaration`() {
+        val source = myFixture.addFileToProject("Foo.res", "let helper = \"and\" // and x = 1")
+        myFixture.addFileToProject("Foo.resi", "let x: int")
+        assertTrue(problems(source).single().descriptionTemplate.endsWith(": x"))
+    }
+
+    @Test
     fun `unsaved edits in either file are inspected without saving`() {
         val source = myFixture.addFileToProject("Foo.res", "let privateHelper = 1")
         val signature = myFixture.addFileToProject("Foo.resi", "let x: int")

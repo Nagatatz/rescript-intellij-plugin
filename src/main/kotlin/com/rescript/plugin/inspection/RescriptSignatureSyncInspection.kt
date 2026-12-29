@@ -58,6 +58,8 @@ class RescriptSignatureSyncInspection : LocalInspectionTool() {
         val document = manager.getCachedDocument(file)
         if (document != null && !manager.isCommitted(document)) return null
         if (PsiTreeUtil.hasErrorElements(file)) return null
+        // A closing brace can end a declaration before its "and" continuation.
+        if (file.node.findChildByType(RescriptTokenTypes.AND) != null) return null
 
         val names = linkedSetOf<Pair<IElementType, String>>()
         for (child in file.children) {
