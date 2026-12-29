@@ -381,7 +381,7 @@ internal object MonorepoTemplateFiles {
     ): String =
         when (pm) {
             PackageManager.PNPM -> "pnpm --filter ./packages/$pkg $script"
-            PackageManager.YARN -> "yarn workspace ./packages/$pkg run $script"
+            PackageManager.YARN -> "yarn --cwd ./packages/$pkg run $script"
             PackageManager.NPM -> "npm --workspace packages/$pkg run $script"
             PackageManager.BUN -> "bun --filter ./packages/$pkg $script"
         }

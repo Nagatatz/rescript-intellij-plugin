@@ -152,6 +152,7 @@ class MonorepoTemplateFilesTest {
 
         val yarnFiles = MonorepoTemplateFiles.generate(TemplateContext("app", PackageManager.YARN))
         assertTrue(yarnFiles["package.json"]!!.contains("yarn workspaces foreach -A run test"))
+        assertTrue(yarnFiles["package.json"]!!.contains("yarn --cwd ./packages/shared run res:build"))
 
         val bunFiles = MonorepoTemplateFiles.generate(TemplateContext("app", PackageManager.BUN))
         assertTrue(bunFiles["package.json"]!!.contains("\"test\": \"bun --filter '*' run test\""))
