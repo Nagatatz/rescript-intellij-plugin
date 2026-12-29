@@ -145,20 +145,27 @@ jobs:
 
 `no-lsp` プロファイルでは `RescriptLspDetector` がモック化され、ネイティブ機能のみで全テストが通ることを確認する。ネイティブ機能のリグレッションを早期検出できる。
 
-## 5. LSP 接続時に提供される Quick Fix 一覧
+## 5. Code actions with a connected language server
 
-`@rescript/language-server` は `textDocument/codeAction` のレスポンスとして次の 9 種の `CodeAction` (kind=`QuickFix`, `WorkspaceEdit` 直挿入) を返す。本プラグインの `RescriptLspServerDescriptor.lspCustomization` は IntelliJ Platform 標準の `LspCodeActionsSupport`（`quickFixesSupport=true` / `intentionActionsSupport=true`）と `LspCommandsSupport` をデフォルトのまま採用しており、これらは Alt+Enter（および gutter の電球アイコン）から自動的に表示・適用される。
+The plugin uses the platform's standard LSP quick fixes and intentions.
+The table records Alt+Enter on the [nine original samples](../manual-test-projects/lsp-code-actions)
+in IDEA 2026.2.3 with ReScript 12.2.0 and language server 1.72.0.
+Only entries from the platform LSP provider count. Native intentions can appear
+in the same popup. Results are specific to the source, position and versions tested.
 
-| # | Code Action | トリガとなる診断 | 主な編集 | 補足 |
-|---|---|---|---|---|
-| 1 | `simpleAddMissingCases` | `You forgot to handle a possible case here, for example: (Foo\|Bar)` | switch ブロック末尾に未処理ケース行を挿入 | rescript-vscode `codeActions.ts` 由来 |
-| 2 | `wrapInSome` / `unwrapOptional` | option 型不整合 (`This has type X / Wanted option<X>` 等) | 値を `Some(...)` で包む / Belt.Option で剥がす | rescript-vscode `codeActions.ts` 由来 |
-| 3 | `addUndefinedRecordFields` (V10/V11) | `Record literal X is missing field Y` | record リテラルに欠落フィールドを補完 | バージョンごとに別実装。両方とも `WorkspaceEdit` 直挿入 |
-| 4 | `simpleConversion` | `int` / `float` / `string` 型不整合 | `int_of_string` 等の変換関数で式を包む | rescript-vscode `codeActions.ts` 由来 |
-| 5 | `didYouMean` | `The value X can't be found. Did you mean Y?` | 識別子 `X` を `Y` に置換 | rescript-vscode `codeActions.ts` 由来 |
-| 6 | `removeUnusedCode` | reanalyze の "unused" 警告 | 該当宣言行を削除 | `rescript.json` の `reanalyze` 有効化が必要 |
-| 7 | `extractLocalModuleToFile` | カーソルがローカル `module M = { ... }` 上 | `M.res` を新規作成して内容を移動（`WorkspaceEdit.documentChanges` の `CreateFile` 操作を含む） | `rescript-editor-analysis` バイナリ由来 |
-| 8 | `expandCatchAllPatterns` | カーソルが switch の `_ =>` ケース上 | `_` を全コンストラクタに展開 | `rescript-editor-analysis` バイナリ由来 |
-| 9 | `applyUncurried` | uncurried 関数の curried 呼び出し（v10/v11 系） | `f(x)` → `f(. x)` | ReScript v11+ uncurried-by-default では発火しない（N/A） |
+| # | Action | LSP reply | Visible | Applied | Result after saving |
+|---|---|---|---|---|---|
+| 01 | `simpleAddMissingCases` | Quick fix | Yes | Yes | **OK**. Adds South, East and West with `failwith("TODO")`. Clean build. |
+| 02 | `wrapInSome` | `null` | No | No | **NG**. The argument mismatch at `foo(42)` remains. |
+| 03 | `addUndefinedRecordFields` | Quick fix | Yes | Yes | **OK**. Adds `age` and `email`. The two `%todo` placeholders produce two warnings 110. |
+| 04 | `simpleConversion` | Quick fix | Yes | Yes | **PARTIAL**. `Int.fromString("42")` returns `option<int>`. Rebuild fails because `toInt` needs `int`. |
+| 05 | `didYouMean` | Quick fix | Yes | Yes | **OK**. Replaces the reference to `myValu` with `myValue`. Clean build. |
+| 06 | `removeUnusedCode` | Two unrelated refactorings | No | No | **NG**. The DCE check reports `unusedFunction`, but no LSP removal appears. |
+| 07 | `extractLocalModuleToFile` | Refactoring | No | No | **NG**. IDEA rejects the bare source path. The declaration stays in place and `Inner.res` is absent. |
+| 08 | `expandCatchAllPatterns` | Refactoring | Yes | Yes | **OK**. Replaces the wildcard with `Green \| Blue`. Clean build. |
+| 09 | `applyUncurried` | `null` | No | No | **N/A**. The call compiles as written with ReScript 12. |
 
-設定の追加オーバーライドは不要。`@rescript/language-server` がインストール済みであれば、本プラグインは API レベルで全 9 種を受領・適用できる前提条件を満たしている。実機での個別動作（特に `06_removeUnusedCode` の reanalyze 連動と `07_extractLocalModuleToFile` の `CreateFile` リソース操作）は runIde 検証タスクとして [#92](https://github.com/Nagatatz/rescript-intellij-plugin/issues/92) で追跡している。
+The two positive controls use separate copies. A pattern mismatch offers
+`Some(42)` and a float argument offers `Float.toInt(42.1)`. Both edits build
+cleanly. See [the reproduction steps](lsp-ide-test.md#code-actions) and
+[the verification record](https://github.com/Nagatatz/rescript-intellij-plugin/issues/92).

@@ -6,11 +6,11 @@ Run from the repository root with Node.js 24 and npm.
 npm --prefix manual-test-projects/lsp-code-actions test
 ```
 
-This exercises the **standalone language server**. IDE discovery, popup display,
-selection, application and undo in IntelliJ are still unverified. Track those
-checks in [#92](https://github.com/Nagatatz/rescript-intellij-plugin/issues/92)
-and [#107](https://github.com/Nagatatz/rescript-intellij-plugin/issues/107).
-No IDE, plugin, screenshot test or running build watcher is required.
+This exercises the **standalone language server** without an IDE, plugin,
+screenshot test or running build watcher. To check the same cases in IntelliJ,
+run [the IDEA code action test](../../docs/lsp-ide-test.md#code-actions)
+with `./gradlew lspIdeCodeActions --max-workers=1 --no-parallel`.
+The two runs have separate results. Neither tests undo.
 
 The nine files in `src/01` through `src/09` come unchanged from
 [PR #96 at 4b2c593c14eb73c6d2dea1e94af98dce7705022b](https://github.com/Nagatatz/rescript-intellij-plugin/tree/4b2c593c14eb73c6d2dea1e94af98dce7705022b/manual-test-projects/lsp-code-actions/src).
@@ -56,7 +56,7 @@ It does not execute generated placeholders.
 | 04 | `simpleConversion` | PARTIAL | The two insertions produce `toInt(Int.fromString("42"))`. Rebuild exits 1 with a new `option<int>` versus `int` error at the converted expression. |
 | 05 | `didYouMean` | PASS | Replaces just the misspelled reference with `myValue`. Clean rebuild. |
 | 06 | `removeUnusedCode` | N/A | `rescript-tools reanalyze -json` reports the dead declaration. Passing that diagnostic to the LSP yields only type annotation and documentation actions. Both complete responses are checked, including their edits. |
-| 07 | `extractLocalModuleToFile` | PARTIAL | Creates `Inner.res`, moves the exact body and recompiles both modules. The server sends a file URI for the new file and a bare path for the original. The harness accepts only the exact expected source path. IDE compatibility is unknown. |
+| 07 | `extractLocalModuleToFile` | PARTIAL | Creates `Inner.res`, moves the exact body and recompiles both modules. The server sends a file URI for the new file and a bare path for the original. The harness accepts only the exact expected source path. See the separate IDEA results for client behavior. |
 | 08 | `expandCatchAllPatterns` | PASS | Replaces only `_` with `Green \| Blue`. Clean rebuild. |
 | 09 | `applyUncurried` | N/A | ReScript 12 builds `f(42)` without a diagnostic requiring a dot. The response at the call is `null`. |
 
