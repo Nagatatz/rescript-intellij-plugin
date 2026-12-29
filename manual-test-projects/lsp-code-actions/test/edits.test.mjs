@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
+import { checkUnavailable } from "./cases.mjs";
+import { samples } from "./expectations.mjs";
 import { applyTextEdits, checkedAction, range } from "./edits.mjs";
 
 test("apply unsorted LSP edits to original UTF-16 positions", () => {
@@ -72,4 +75,18 @@ test("reject missing or ambiguous actions, extra writes and unexpected commands"
   ]) {
     assert.throws(() => checkedAction(actions, expected), assert.AssertionError);
   }
+});
+
+test("06 rejects a deletion or command disguised as an unrelated action", () => {
+  const sample = samples.find(({ id }) => id === "06");
+  const file = "06_remove_unused.res";
+  const actions = sample.alternatives(pathToFileURL(file).href);
+  checkUnavailable(sample, file, actions);
+  const modified = structuredClone(actions);
+  modified[0].edit.documentChanges[0].edits = [{ range: range(4, 0, 4, 41), newText: "" }];
+  assert.throws(() => checkUnavailable(sample, file, modified), assert.AssertionError);
+  modified[0].kind = "quickfix";
+  assert.throws(() => checkUnavailable(sample, file, modified), assert.AssertionError);
+  actions[1].command = { command: "delete" };
+  assert.throws(() => checkUnavailable(sample, file, actions), assert.AssertionError);
 });

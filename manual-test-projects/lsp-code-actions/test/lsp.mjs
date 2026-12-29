@@ -90,6 +90,10 @@ export async function query(rpc, project, file, text, sample, extra) {
     if (reply.selection) assert.equal(reply.selection.actions, null);
     await connection.sendNotification("textDocument/didClose", { textDocument: { uri } });
     await connection.sendRequest("shutdown");
+    // The RPC reader dispatches on a later tick. After shutdown, observe
+    // stdout directly too, so a final error immediately followed by EOF
+    // cannot be lost when the child closes before the notification runs.
+    child.stdout.once("data", () => failed.reject(new Error("Server output after shutdown")));
     await connection.sendNotification("exit");
     return reply;
   }
@@ -103,7 +107,8 @@ export async function query(rpc, project, file, text, sample, extra) {
       requestActions(), failed.promise,
       closed.then((code) => { throw new Error(`Server exited before reply (code ${code})`); }),
     ]);
-    assert.equal(await closed, 0, "Language server did not exit cleanly");
+    const code = await Promise.race([closed, failed.promise]);
+    assert.equal(code, 0, "Language server did not exit cleanly");
     return reply;
   } finally {
     clearTimeout(timer);

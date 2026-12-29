@@ -12,6 +12,13 @@ const inner = `module Inner = {
   let double = x => x * 2
 }`;
 
+function unrelatedAction(uri, title, range, newText) {
+  return {
+    title, kind: "refactor.rewrite",
+    edit: { documentChanges: [{ textDocument: { uri, version: null }, edits: [{ range, newText }] }] },
+  };
+}
+
 // Positions refer to UTF-16 coordinates in the original #96 sources.
 export const samples = [
   {
@@ -33,7 +40,7 @@ export const samples = [
       message: "This has type: int\nBut this function argument is expecting: option<int>",
     },
     unavailable: "Argument mismatch uses 'is expecting', no Some action returned",
-    alternatives: null,
+    alternatives: () => null,
   },
   {
     id: "03", name: "addUndefinedRecordFields", file: "03_record_missing_fields.res",
@@ -77,7 +84,11 @@ export const samples = [
     id: "06", name: "removeUnusedCode", file: "06_remove_unused.res",
     at: range(4, 4),
     unavailable: "reanalyze reports dead code, but the LSP offers only unrelated refactors",
-    alternatives: ["Add type annotation", "Add Documentation template"],
+    alternatives: (uri) => [
+      unrelatedAction(uri, "Add type annotation", range(4, 18), ": unit => string"),
+      unrelatedAction(uri, "Add Documentation template", range(4, 0, 4, 41),
+        '/**\n\n*/\nlet unusedFunction = () => "never called"'),
+    ],
   },
   {
     id: "07", name: "extractLocalModuleToFile", file: "07_extract_local_module.res",
@@ -99,7 +110,7 @@ export const samples = [
     id: "09", name: "applyUncurried", file: "09_apply_uncurried.res",
     at: range(7, 8),
     unavailable: "The uncurried call already compiles with ReScript 12 and has no dot diagnostic",
-    alternatives: null,
+    alternatives: () => null,
   },
 ];
 

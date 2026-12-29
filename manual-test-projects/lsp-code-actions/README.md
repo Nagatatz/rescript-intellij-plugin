@@ -22,13 +22,17 @@ would mask later diagnostics.
 
 Use Linux with a writable, executable temporary directory and access to the
 npm registry or a populated npm cache. The command also runs the edit tests
-(including 200 generated range replacements with seed 217). It runs `npm ci`
+(including 200 generated replacements with seed 217 and 70 pairs of edits). It runs `npm ci`
 with the committed lockfile, scripts disabled and platform packages enabled
 in a temporary directory. It shares that install across isolated projects
 and removes the directory at the end. An existing checkout's dependencies,
 sources and build products are left alone.
 
-Each case compiles one file with ReScript 12.2.0, then launches a fresh
+A separate harness test uses a deliberately faulty stdio peer that logs an
+error after receiving `exit` and then exits normally. The client must fail
+with a nonzero exit. This check does not contribute to the action counts.
+
+Each sample case compiles one file with ReScript 12.2.0, then launches a fresh
 `@rescript/language-server` 1.72.0 over stdio. The client checks
 `initialize`, opens the exact source and waits for the project's terminal
 `rescript/compilationStatus`. This server reads `lib/bs/.compiler.log` on
@@ -51,7 +55,7 @@ It does not execute generated placeholders.
 | 03 | `addUndefinedRecordFields` | PASS | Adds `age` and `email` with `%todo`. Rebuild exits 0 with two warnings 110. Both values still need implementations. |
 | 04 | `simpleConversion` | PARTIAL | The two insertions produce `toInt(Int.fromString("42"))`. Rebuild exits 1 with a new `option<int>` versus `int` error at the converted expression. |
 | 05 | `didYouMean` | PASS | Replaces just the misspelled reference with `myValue`. Clean rebuild. |
-| 06 | `removeUnusedCode` | N/A | `rescript-tools reanalyze -json` reports the dead declaration. Passing that diagnostic to the LSP yields only type annotation and documentation actions. |
+| 06 | `removeUnusedCode` | N/A | `rescript-tools reanalyze -json` reports the dead declaration. Passing that diagnostic to the LSP yields only type annotation and documentation actions. Both complete responses are checked, including their edits. |
 | 07 | `extractLocalModuleToFile` | PARTIAL | Creates `Inner.res`, moves the exact body and recompiles both modules. The server sends a file URI for the new file and a bare path for the original. The harness accepts only the exact expected source path. IDE compatibility is unknown. |
 | 08 | `expandCatchAllPatterns` | PASS | Replaces only `_` with `Green \| Blue`. Clean rebuild. |
 | 09 | `applyUncurried` | N/A | ReScript 12 builds `f(42)` without a diagnostic requiring a dot. The response at the call is `null`. |
@@ -65,6 +69,7 @@ must rebuild cleanly and appear under `Controls`, outside the nine originals.
 Capture both streams in CI. For example, append `>lsp-actions.log 2>&1` to
 the command. The log includes tool versions, compiler exit codes, per-case
 diagnostics and action payloads, edited sources and separate summaries.
+The client rejects any further server output after shutdown.
 An exit code of zero means the pinned expectations were reproduced, including
 the precise failure in 04. Only `PASS` counts as a successful original action.
 Every `N/A` and `PARTIAL` requires the observed evidence above. Unexpected

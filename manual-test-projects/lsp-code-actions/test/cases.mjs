@@ -118,6 +118,11 @@ function verifyBuild(sample, project, file, after, created) {
   console.log("After", JSON.stringify({ source: after, created: sample.create }));
 }
 
+export function checkUnavailable(sample, file, actions) {
+  // Even a known refactor title could carry a deletion or command.
+  assert.deepEqual(actions, sample.alternatives(pathToFileURL(file).href));
+}
+
 async function runCase(root, rpc, sample) {
   const { project, file, text } = prepare(root, sample);
   compile(project, sample.diagnostic?.severity === 1 ? 1 : 0);
@@ -127,7 +132,7 @@ async function runCase(root, rpc, sample) {
   assert.equal(read(file), text, "Server changed the source before applying the edit");
   assert.deepEqual(readdirSync(dirname(file)), [sample.file]);
   if (sample.unavailable) {
-    assert.deepEqual(actions === null ? null : actions.map((a) => a.title), sample.alternatives);
+    checkUnavailable(sample, file, actions);
     return "N/A";
   }
   const { after, created } = applyAction(sample, file, text, actions, diagnostics);

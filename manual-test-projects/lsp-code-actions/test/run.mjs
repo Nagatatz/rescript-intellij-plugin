@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -26,6 +26,12 @@ try {
     assert.equal(versions[name], require("./package.json").devDependencies[name]);
   }
   console.log("Toolchain", JSON.stringify(versions));
+  const late = spawnSync(process.execPath, ["test/late-error.mjs", root], {
+    encoding: "utf8", timeout: 30_000,
+  });
+  assert.equal(late.status, 1, late.stderr);
+  assert.match(late.stderr, /Error: (Server output after shutdown|Late error)/);
+  console.log("Harness rejected a late server error (exit 1)");
   await runCases(root, require("vscode-jsonrpc/node"));
 } finally {
   rmSync(root, { recursive: true, force: true });
