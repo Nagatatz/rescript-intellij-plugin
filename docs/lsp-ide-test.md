@@ -97,8 +97,8 @@ python3 -B src/lspIdeTest/test_run.py
 
 [ReScript LSP in IDEA](../.github/workflows/lsp-ide.yml) runs daily at 02:37 UTC.
 For a pre-release check, select **Run workflow** and choose the candidate ref.
-The job runs the smoke test only. It has read-only repository access and
-publishes no plugin.
+The job runs the evidence tests and the smoke test. It does not run the code
+action cases. It has read-only repository access and publishes no plugin.
 
 Open `build/reports/lspIdeTest/steps.log` to see the ZIP digest, runtime versions
 and last completed step. Compare `lsp.log` with that step. Missing or out-of-order

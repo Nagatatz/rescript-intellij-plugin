@@ -33,7 +33,7 @@ jobs:
           cache-dependency-path: src/lspIdeTest/fixture/package-lock.json
       - name: Test evidence validation
         run: |
-          node --test src/lspIdeTest/diagnostics.test.cjs
+          node --test src/lspIdeTest/*.test.cjs
           python3 -B src/lspIdeTest/test_run.py
       - name: Prepare virtual display
         run: |
