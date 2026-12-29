@@ -21,7 +21,11 @@ sealed class SchemaEntry {
         val label: String? = null,
         val tooltip: String? = null,
         val enabledBy: String? = null,
-    ) : SchemaEntry()
+    ) : SchemaEntry() {
+        /** The visible title, also available before Swing creates the settings page. */
+        internal val searchLabel: String?
+            get() = label ?: (descriptor as? BoolDescriptor)?.title
+    }
 
     /** A tab title for the fields that follow it. */
     data class Section(

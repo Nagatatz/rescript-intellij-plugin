@@ -64,7 +64,7 @@ interface SettingComponent<T> {
  */
 class BoolDescriptor(
     override val id: String,
-    private val title: String,
+    internal val title: String,
     private val default: Boolean,
     private val getter: (RescriptProjectSettings) -> Boolean,
     private val setter: (RescriptProjectSettings, Boolean) -> Unit,

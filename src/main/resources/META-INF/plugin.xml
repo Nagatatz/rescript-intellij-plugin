@@ -704,6 +704,7 @@
                              implementationClass="com.rescript.plugin.refactor.RescriptNamesValidator"/>
 
         <!-- Project settings -->
+        <search.optionContributor implementation="com.rescript.plugin.settings.RescriptSettingsSearchContributor"/>
         <projectConfigurable
                 parentId="language"
                 instance="com.rescript.plugin.settings.RescriptConfigurable"

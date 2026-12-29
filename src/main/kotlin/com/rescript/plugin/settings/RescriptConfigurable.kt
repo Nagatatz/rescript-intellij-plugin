@@ -27,9 +27,9 @@ class RescriptConfigurable(
     private var tabs: JTabbedPane? = null
     private var components: Map<String, SettingComponent<*>> = emptyMap()
 
-    override fun getId(): String = "com.rescript.plugin.settings"
+    override fun getId(): String = ID
 
-    override fun getDisplayName(): String = "ReScript"
+    override fun getDisplayName(): String = DISPLAY_NAME
 
     override fun createComponent(): JComponent {
         val built = mutableMapOf<String, SettingComponent<*>>()
@@ -91,11 +91,8 @@ class RescriptConfigurable(
             }
             val fields = fieldEntries()
             val match =
-                fields.firstOrNull { field ->
-                    val control = components[field.descriptor.id]?.swing
-                    val label = field.label ?: (control as? JCheckBox)?.text
-                    label?.contains(query, ignoreCase = true) == true
-                } ?: fields.firstOrNull { it.tooltip?.contains(query, ignoreCase = true) == true }
+                fields.firstOrNull { it.searchLabel?.contains(query, ignoreCase = true) == true }
+                    ?: fields.firstOrNull { it.tooltip?.contains(query, ignoreCase = true) == true }
             if (match != null) reveal(componentFor(match).swing)
         }
     }
@@ -209,5 +206,11 @@ class RescriptConfigurable(
         settings: RescriptProjectSettings,
     ) {
         componentFor(entry).setValue(entry.descriptor.currentValue(settings))
+    }
+
+    /** Shared identity for the configurable and its search index entries. */
+    companion object {
+        internal const val ID = "com.rescript.plugin.settings"
+        internal const val DISPLAY_NAME = "ReScript"
     }
 }
