@@ -137,7 +137,7 @@ Instead of guessing which file an `open` statement refers to, you can `Ctrl+clic
 
 With a `.res` file open, use **Navigate** → **Create Interface File** to auto-generate a `.resi` interface file from the Language Server.
 
-Writing a `.resi` file by hand requires copying every public declaration and removing the bodies. This command generates an accurate interface automatically, saving significant time and avoiding copy-paste errors.
+Save both files before generating the interface. If the `.resi` already exists, the plugin asks before replacing it. Review the generated file for newly exposed helpers. You can cancel the background request, but cancellation cannot undo a file the server has already written.
 
 ## Open Compiled JavaScript
 

@@ -1,87 +1,187 @@
 package com.rescript.plugin.inspection
 
+import com.intellij.codeInspection.InspectionManager
+import com.intellij.codeInspection.ProblemDescriptor
+import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.ui.TestDialog
+import com.intellij.openapi.ui.TestDialogManager
+import com.intellij.psi.PsiDocumentManager
+import com.intellij.psi.PsiFile
+import com.intellij.testFramework.PsiTestUtil
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture
+import com.rescript.plugin.IntelliJPlatformExtension
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import kotlin.random.Random
 
-/** Tests for [RescriptSignatureSyncInspection] static helper methods. */
+/** Exercises Signature Sync against paired, physical files and live IDE documents. */
+@ExtendWith(IntelliJPlatformExtension::class)
 class RescriptSignatureSyncInspectionTest {
-    @Test
-    fun `parseDeclarationNames extracts let bindings`() {
-        val text =
-            """
-            let foo = 42
-            let bar = "hello"
-            """.trimIndent()
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        assertEquals(setOf("foo", "bar"), names)
+    private lateinit var myFixture: CodeInsightTestFixture
+    private val inspection = RescriptSignatureSyncInspection()
+
+    private fun problems(file: PsiFile): List<ProblemDescriptor> {
+        val holder = ProblemsHolder(InspectionManager.getInstance(file.project), file, true)
+        file.accept(inspection.buildVisitor(holder, true))
+        return holder.results
     }
 
     @Test
-    fun `parseDeclarationNames extracts type declarations`() {
-        val text =
-            """
-            type t = A | B
-            type user = {name: string}
-            """.trimIndent()
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        assertEquals(setOf("t", "user"), names)
+    fun `private declarations do not need an interface entry`() {
+        val source =
+            myFixture.addFileToProject(
+                "Foo.res",
+                "type hidden = int\nlet helper = 42\nmodule Internal = {}\nlet greet = name => name",
+            )
+        val signature = myFixture.addFileToProject("Foo.resi", "let greet: string => string")
+        assertTrue(problems(source).isEmpty())
+        assertTrue(problems(signature).isEmpty())
+        assertTrue(problems(myFixture.addFileToProject("Solo.res", "let helper = 1")).isEmpty())
     }
 
     @Test
-    fun `parseDeclarationNames extracts module declarations`() {
-        val text =
-            """
-            module Foo = {
-              let x = 1
-            }
-            """.trimIndent()
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        // Only top-level declarations are matched (regex anchors to ^)
-        // "let x" is indented inside the module, so not matched
-        assertEquals(setOf("Foo"), names)
+    fun `same name with the wrong type is left to compiler diagnostics`() {
+        val source = myFixture.addFileToProject("Foo.res", "let greet = 42")
+        myFixture.addFileToProject("Foo.resi", "let greet: string => string")
+        assertTrue(problems(source).isEmpty())
     }
 
     @Test
-    fun `parseDeclarationNames extracts external declarations`() {
-        val text =
-            """
-            external log: string => unit = "console.log"
-            """.trimIndent()
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        assertEquals(setOf("log"), names)
+    fun `a stale quick fix cannot replace an interface edited since inspection`() {
+        val source = myFixture.addFileToProject("Foo.res", "let helper = 1")
+        val target = myFixture.addFileToProject("Foo.resi", "let original: int")
+        val problem = problems(source).single()
+        val manager = PsiDocumentManager.getInstance(myFixture.project)
+        val document = manager.getDocument(target)!!
+        WriteCommandAction.runWriteCommandAction(myFixture.project) { document.setText("let helper: int") }
+        manager.commitDocument(document)
+        FileDocumentManager.getInstance().saveDocument(document)
+        // The default test dialog throws if the stale fix attempts to ask for an overwrite.
+        problem.fixes!!.single().applyFix(myFixture.project, problem)
+        assertTrue(problems(source).isEmpty())
     }
 
     @Test
-    fun `parseDeclarationNames extracts mixed declarations`() {
-        val text =
-            """
-            type t = int
-            let make = () => 42
-            module Utils = {}
-            external fetch: string => promise<response> = "fetch"
-            """.trimIndent()
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        assertEquals(setOf("t", "make", "Utils", "fetch"), names)
+    fun `the editor exposes regeneration for a missing public name`() {
+        val root = myFixture.tempDirFixture.findOrCreateDir("")
+        PsiTestUtil.addContentRoot(myFixture.module, root)
+        try {
+            myFixture.enableInspections(inspection)
+            myFixture.addFileToProject("Foo.resi", "let missing: int")
+            myFixture.configureByText("Foo.res", "<caret>let helper = 1")
+            myFixture.doHighlighting()
+            var prompted = false
+            TestDialogManager.setTestDialog(
+                TestDialog {
+                    prompted = true
+                    Messages.NO
+                },
+                myFixture.testRootDisposable,
+            )
+            myFixture.launchAction(myFixture.findSingleIntention("Regenerate interface file"))
+            assertTrue(prompted)
+        } finally {
+            PsiTestUtil.removeContentEntry(myFixture.module, root)
+        }
     }
 
     @Test
-    fun `parseDeclarationNames returns empty set for no declarations`() {
-        val text = "// just a comment"
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        assertTrue(names.isEmpty())
+    fun `only missing public names are reported with a non-write quick fix`() {
+        val source = myFixture.addFileToProject("Foo.res", "let helper = 1\nlet keep = helper")
+        myFixture.addFileToProject("Foo.resi", "let keep: int\nlet missing: int")
+        val problem = problems(source).single()
+        assertEquals("Missing implementation for interface declarations: missing", problem.descriptionTemplate)
+        val fix = problem.fixes!!.single()
+        assertFalse(fix.startInWriteAction())
+        var prompted = false
+        TestDialogManager.setTestDialog(
+            TestDialog { message ->
+                assertFalse(ApplicationManager.getApplication().isWriteAccessAllowed)
+                assertTrue(message.contains("Foo.resi"))
+                prompted = true
+                Messages.NO
+            },
+            myFixture.testRootDisposable,
+        )
+        fix.applyFix(myFixture.project, problem)
+        assertTrue(prompted)
     }
 
     @Test
-    fun `parseDeclarationNames ignores indented declarations`() {
-        val text =
-            """
-            module M = {
-              let inner = 1
-            }
-            """.trimIndent()
-        val names = RescriptSignatureSyncInspection.parseDeclarationNames(text)
-        // Only top-level: M. "let inner" is indented so not matched by ^
-        assertTrue(names.contains("M"))
+    fun `checks declarations in their own namespaces and ignores nested names and comments`() {
+        val source =
+            myFixture.addFileToProject(
+                "Foo.res",
+                "let t = 1\nlet rec loop = x => loop(x)\n" +
+                    "module M = {let nested = 1}\nexternal log: int => unit = \"log\"",
+            )
+        myFixture.addFileToProject(
+            "Foo.resi",
+            "/*\nlet commented: int\n*/\ntype t\nlet loop: int => int\n" +
+                "module M: {\nlet nested: int\n}\nlet log: int => unit",
+        )
+        val warning = problems(source).single()
+        assertEquals("Missing implementation for interface declarations: t", warning.descriptionTemplate)
+    }
+
+    @Test
+    fun `ambiguous implementations do not trigger regeneration`() {
+        listOf(
+            "include Base",
+            "let (x, y) = (1, 2)",
+            "let rec f = () => x() and x = () => f()",
+            "@deriving(accessors) type t = {x: int}",
+        ).forEachIndexed { index, text ->
+            val source = myFixture.addFileToProject("Foo$index.res", text)
+            myFixture.addFileToProject("Foo$index.resi", "let x: int")
+            assertTrue(problems(source).isEmpty(), text)
+        }
+    }
+
+    @Test
+    fun `unsaved edits in either file are inspected without saving`() {
+        val source = myFixture.addFileToProject("Foo.res", "let privateHelper = 1")
+        val signature = myFixture.addFileToProject("Foo.resi", "let x: int")
+        val manager = PsiDocumentManager.getInstance(myFixture.project)
+        val api = manager.getDocument(signature)!!
+        val impl = manager.getDocument(source)!!
+        assertEquals(1, problems(source).size)
+        WriteCommandAction.runWriteCommandAction(myFixture.project) { api.setText("let privateHelper: int") }
+        manager.commitDocument(api)
+        assertTrue(problems(source).isEmpty())
+        WriteCommandAction.runWriteCommandAction(myFixture.project) { impl.setText("let other = 1") }
+        manager.commitDocument(impl)
+        assertTrue(problems(source).single().descriptionTemplate.endsWith(": privateHelper"))
+        assertTrue(FileDocumentManager.getInstance().isDocumentUnsaved(api))
+        assertTrue(FileDocumentManager.getInstance().isDocumentUnsaved(impl))
+    }
+
+    @Test
+    fun `adding arbitrary private helpers never changes the missing public names`() {
+        val seed = 109
+        val random = Random(seed)
+        repeat(24) { index ->
+            val names = (0..6).map { "value$it" }
+            val exposed = names.filter { random.nextBoolean() }
+            val defined = names.filter { random.nextBoolean() }
+            val expected = exposed - defined.toSet()
+            val helpers = List(random.nextInt(1, 6)) { "helper$it" }
+            val source =
+                myFixture.addFileToProject(
+                    "Case$index.res",
+                    (defined + helpers).shuffled(random).joinToString("\n") { "let $it = 1" },
+                )
+            myFixture.addFileToProject("Case$index.resi", exposed.joinToString("\n") { "let $it: int" })
+            val actual = problems(source).flatMap { it.descriptionTemplate.substringAfter(": ").split(", ") }
+            val example = "seed=$seed case=$index declared=$exposed implemented=$defined helpers=$helpers"
+            assertEquals(expected, actual, example)
+        }
     }
 }

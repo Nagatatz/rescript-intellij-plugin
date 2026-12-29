@@ -67,7 +67,7 @@
 | 重複 open 検出（Inspection） | 不要 | 完全動作（PSI ベース） |
 | 空モジュール検出 | 不要 | 完全動作 |
 | `rescript.json` 未検出 | 不要 | 完全動作 |
-| Signature sync 検出 | 不要 | 完全動作（PSI 比較） |
+| Signature Sync | Partial | PSI detects missing simple public names offline. Run the compiler to check types. Regeneration requires the Language Server. |
 | Style lint | 不要 | 完全動作 |
 | Mutability 検出 | 不要 | 完全動作 |
 | Format check | 不要 | `rescript format` CLI 経由で完全動作（LSP 不要） |
@@ -100,7 +100,7 @@
 | ビルドステータスウィジェット | 必須 | LSP の `rescript/compilationStatus` 通知に依存。表示されない |
 | Compiled JS プレビュー | 不要 | コンパイル済み `.js` ファイルから直接読み込み |
 | `Open Compiled JS` アクション | 不要 | ファイルパス計算のみで動作 |
-| `Create Interface File` アクション | 必須 | LSP `textDocument/createInterface` を使用。動作しない（ユーザーには通知） |
+| Create Interface File / Regenerate interface file | Required | Both commands notify the user if the Language Server cannot generate the interface. |
 | Module hierarchy | 不要 | PSI ベース |
 | Call hierarchy | 部分的 | LSP 接続時はより精度が高い。非接続時は PSI ベースの簡易表示 |
 | 依存ダイアグラム | 不要 | PSI ベース |

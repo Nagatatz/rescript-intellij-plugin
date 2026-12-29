@@ -362,12 +362,11 @@ msgstr ""
 
 #: ../../user/features/navigation.md:140
 msgid ""
-"Writing a `.resi` file by hand requires copying every public declaration "
-"and removing the bodies. This command generates an accurate interface "
-"automatically, saving significant time and avoiding copy-paste errors."
-msgstr ""
-"`.resi` "
-"ファイルを手書きするには、すべての公開宣言をコピーして本体を削除する必要があります。このコマンドは正確なインターフェースを自動生成し、大幅な時間の節約とコピー＆ペーストのミス防止を実現します。"
+"Save both files before generating the interface. If the `.resi` already "
+"exists, the plugin asks before replacing it. Review the generated file "
+"for newly exposed helpers. You can cancel the background request, but "
+"cancellation cannot undo a file the server has already written."
+msgstr "生成前に実装と既存のインターフェースを保存してください。`.resi` がすでにある場合、プラグインは上書き前に確認を求めます。生成後は、非公開の補助関数などが公開されていないか確認してください。バックグラウンドでのリクエストは取り消せますが、サーバーがすでに書き込んだファイルは元に戻りません。"
 
 #: ../../user/features/navigation.md:142
 msgid "Open Compiled JavaScript"
