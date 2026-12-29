@@ -38,10 +38,11 @@ Robot server, Marketplace token or screenshot setup is required.
    and code action evidence alongside the IDE assertions. Both saved source
    files must match the expected text. The project must rebuild and return 42.
 
-The server can omit the document version on diagnostics. The proxy matches each
-full Main.res change against the expected text and accepts a clear only while
-the restored document is current. This checks event order and the visible editor
-state. It cannot prove which version the server used for a versionless response.
+The proxy rejects diagnostics whose version differs from the latest document
+change. It matches each full Main.res change against the expected text and
+accepts a clear only while the restored document is current. This checks
+event order and the visible editor state. A versionless response cannot
+prove which version the server analyzed.
 
 The driver runs inside IDEA and uses editor commands and the platform action
 system. This covers a Linux virtual display and the version selected by
@@ -63,5 +64,9 @@ events fail the test. A startup failure can leave the LSP log absent.
 On failure the workflow retains these logs and, when available, filtered
 `idea.log` and `failure.log` for five days. Each file is limited to 8 KiB of
 ASCII evidence. The temporary project, raw IDE output and server payloads
-are excluded. Run `python3 -B src/lspIdeTest/test_run.py` to check the evidence
-validation on its own.
+are excluded. To check the evidence validation on its own, run both commands.
+
+```sh
+node --test src/lspIdeTest/diagnostics.test.cjs
+python3 -B src/lspIdeTest/test_run.py
+```

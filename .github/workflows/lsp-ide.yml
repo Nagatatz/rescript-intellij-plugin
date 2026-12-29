@@ -32,7 +32,9 @@ jobs:
           cache: npm
           cache-dependency-path: src/lspIdeTest/fixture/package-lock.json
       - name: Test evidence validation
-        run: python3 -B src/lspIdeTest/test_run.py
+        run: |
+          node --test src/lspIdeTest/diagnostics.test.cjs
+          python3 -B src/lspIdeTest/test_run.py
       - name: Prepare virtual display
         run: |
           sudo apt-get update

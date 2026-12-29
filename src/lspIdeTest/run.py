@@ -36,6 +36,7 @@ def prepare(root, distribution, driver):
     # Replace the temporary npm symlink, leaving the installed server untouched.
     proxy = project / "trace.cjs"
     shutil.copy(HERE / "trace.cjs", proxy)
+    shutil.copy(HERE / "diagnostics.cjs", project)
     proxy.chmod(0o755)
     binary = project / "node_modules/.bin/rescript-language-server"
     binary.unlink()

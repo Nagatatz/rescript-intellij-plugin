@@ -4,6 +4,7 @@ const { spawn } = require("node:child_process");
 const { appendFileSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { pathToFileURL } = require("node:url");
+const diagnosticEvent = require("./diagnostics.cjs");
 const { StreamMessageReader } = require("vscode-jsonrpc/node");
 
 const record = event => appendFileSync(join(__dirname, "../lsp.log"), event + "\n");
@@ -19,6 +20,7 @@ const edits = new Map([
   [original.replace("answerFromLibrary", "answerFrom"), "prefix"]
 ]);
 let snapshot;
+let version;
 const requests = new Map();
 record("started");
 const server = spawn(process.execPath, [
@@ -39,6 +41,7 @@ new StreamMessageReader(process.stdin).listen(({ id, method, params }) => {
     record("request " + method);
   }
   if (method === "textDocument/didChange") {
+    version = params.textDocument.version;
     const change = params.contentChanges.at(-1);
     snapshot = change && !change.range ? edits.get(change.text) : undefined;
     record(snapshot ?? "unexpected edit");
@@ -50,12 +53,8 @@ new StreamMessageReader(server.stdout).listen(({ method, params, id, result }) =
     for (const {severity, range} of params.diagnostics) {
       record(`diagnostic severity=${severity} line=${range.start.line} chars=${range.start.character}..${range.end.character}`);
     }
-    if (snapshot === "broken" && params.diagnostics.some(d => d.severity === 1 &&
-        d.range.start.line === 0 && d.range.end.line === 0 && d.range.start.character === end &&
-        d.range.end.character === end + 1 && d.message.includes(")"))) {
-      record("syntax error");
-    }
-    if (snapshot === "restored" && params.diagnostics.length === 0) record("cleared");
+    const event = diagnosticEvent(snapshot, version, params, end);
+    if (event) record(event);
   }
   if (method || !requests.has(id)) return;
   const request = requests.get(id);
