@@ -1,0 +1,10 @@
+{
+  "name": "@manual-test/shared",
+  "namespace": "Shared",
+  "sources": ["src"],
+  "package-specs": {
+    "module": "esmodule",
+    "in-source": false
+  },
+  "suffix": ".bs.js"
+}

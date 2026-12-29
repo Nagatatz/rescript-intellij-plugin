@@ -12,6 +12,6 @@
       "in-source": false
     }
   ],
-  "suffix": ".res.mjs",
-  "dependencies": []
+  "suffix": ".bs.js",
+  "dependencies": ["@manual-test/shared"]
 }

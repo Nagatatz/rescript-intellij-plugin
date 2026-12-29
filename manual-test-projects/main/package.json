@@ -2,13 +2,14 @@
   "name": "rescript-plugin-manual-test",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "rescript build",
     "watch": "rescript watch",
     "clean": "rescript clean"
   },
   "devDependencies": {
-    "rescript": "^12.3.1",
-    "@rescript/language-server": "^1.74.0"
+    "rescript": "12.2.0",
+    "@rescript/language-server": "1.72.0"
   }
 }

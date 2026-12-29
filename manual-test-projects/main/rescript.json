@@ -12,6 +12,6 @@
       "in-source": false
     }
   ],
-  "suffix": ".res.mjs",
+  "suffix": ".bs.js",
   "dependencies": []
 }
