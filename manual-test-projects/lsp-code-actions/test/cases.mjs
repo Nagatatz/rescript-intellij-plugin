@@ -65,7 +65,7 @@ function checkDiagnostics(sample, status, diagnostics) {
   assert.deepEqual(diagnostics, expected);
 }
 
-function applyAction(sample, file, text, actions, diagnostics) {
+export function expectedAction(sample, file) {
   const uri = pathToFileURL(file).href;
   const document = (uri, edits) => ({ textDocument: { uri, version: null }, edits });
   const created = sample.create && join(dirname(file), sample.create.name);
@@ -78,11 +78,14 @@ function applyAction(sample, file, text, actions, diagnostics) {
       document(file, sample.edits),
     ] : [document(uri, sample.edits)],
   };
-  const action = checkedAction(actions, {
-    title: sample.title, kind: isFix ? "quickfix" : "refactor.rewrite", edit: expected,
-  });
-  if (isFix) assert.deepEqual(action.diagnostics, diagnostics);
-  const edits = isFix ? action.edit.changes[uri] : action.edit.documentChanges.at(-1).edits;
+  return { title: sample.title, kind: isFix ? "quickfix" : "refactor.rewrite", edit: expected };
+}
+
+function applyAction(sample, file, text, actions, diagnostics) {
+  const action = checkedAction(actions, expectedAction(sample, file));
+  const created = sample.create && join(dirname(file), sample.create.name);
+  if (sample.diagnostic) assert.deepEqual(action.diagnostics, diagnostics);
+  const edits = sample.diagnostic ? action.edit.changes[pathToFileURL(file).href] : action.edit.documentChanges.at(-1).edits;
   const actual = applyTextEdits(text, edits);
   const after = text.replace(...sample.after);
   assert.notEqual(after, text);
@@ -96,7 +99,7 @@ function applyAction(sample, file, text, actions, diagnostics) {
   return { after, created };
 }
 
-function verifyBuild(sample, project, file, after, created) {
+export function verifyBuild(sample, project, file, after, created) {
   const { log, output } = compile(project, sample.id === "04" ? 1 : 0);
   if (sample.id === "04") {
     assert.equal(log.match(/We've found a bug for you!/g)?.length, 1);
@@ -123,10 +126,15 @@ export function checkUnavailable(sample, file, actions) {
   assert.deepEqual(actions, sample.alternatives(pathToFileURL(file).href));
 }
 
-async function runCase(root, rpc, sample) {
+export function prepareCase(root, sample) {
   const { project, file, text } = prepare(root, sample);
   compile(project, sample.diagnostic?.severity === 1 ? 1 : 0);
   const extra = sample.id === "06" ? [reanalyze(project, file)] : [];
+  return { project, file, text, extra };
+}
+
+async function runCase(root, rpc, sample) {
+  const { project, file, text, extra } = prepareCase(root, sample);
   const { diagnostics, actions, status } = await query(rpc, project, file, text, sample, extra);
   checkDiagnostics(sample, status, diagnostics);
   assert.equal(read(file), text, "Server changed the source before applying the edit");

@@ -1,5 +1,6 @@
 package com.rescript.test
 
+import com.google.gson.JsonParser
 import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.codeInsight.intention.IntentionActionDelegate
 import com.intellij.codeInsight.intention.impl.IntentionActionWithTextCaching
@@ -34,6 +35,7 @@ import javax.swing.JList
 import javax.swing.RootPaneContainer
 import kotlin.io.path.appendText
 import kotlin.io.path.exists
+import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -50,7 +52,8 @@ class LspIdeTest : ProjectActivity {
             check(!GraphicsEnvironment.isHeadless())
             check(project.basePath == projectDir.toString())
             step("project opened ${ApplicationInfo.getInstance().build}")
-            exercise(project)
+            val plan = root.resolve("actions.json")
+            if (plan.exists()) exerciseActions(project, plan) else exercise(project)
             root.resolve("result").writeText("PASS")
         } catch (failure: Throwable) {
             root.resolve("failure").writeText(failure.stackTraceToString())
@@ -119,7 +122,7 @@ class LspIdeTest : ProjectActivity {
         val target = withContext(Dispatchers.EDT) { checkNotNull(files.selectedTextEditor) }
         await("Library.res opened by LSP") { trace.readText().contains("library opened") }
         invoke(target, IdeActions.ACTION_SHOW_INTENTION_ACTIONS)
-        await("LSP Add type annotation in the intention list") { selectAnnotation() }
+        await("LSP Add type annotation in the intention list") { selectAction("Add type annotation") }
         await("type annotation applied") {
             target.document.text == library.replace("$symbol =", "$symbol: int =")
         }
@@ -128,23 +131,92 @@ class LspIdeTest : ProjectActivity {
         }
     }
 
-    /** Select the LSP entry in the visible Alt+Enter popup, disambiguating the native intention. */
-    private fun selectAnnotation(): Boolean {
+    /**
+     * Open each isolated sample and exercise the platform's Alt+Enter action.
+     *
+     * @param project the temporary IDEA workspace
+     * @param plan paths, positions and expected edits from the standalone cases
+     */
+    private suspend fun exerciseActions(
+        project: Project,
+        plan: Path,
+    ) {
+        val files = FileEditorManager.getInstance(project)
+        for (entry in JsonParser.parseString(plan.readText()).asJsonArray) {
+            val sample = entry.asJsonObject
+            val id = sample["id"].asString
+            val file = projectDir.resolve(sample["path"].asString)
+            val vFile = checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(file))
+            val editor =
+                withContext(Dispatchers.EDT) {
+                    checkNotNull(files.openTextEditor(OpenFileDescriptor(project, vFile), true))
+                }
+            await("$id visible") {
+                !DumbService.isDumb(project) && editor.contentComponent.isShowing &&
+                    files.selectedTextEditor == editor && editor.document.text == sample["text"].asString
+            }
+            await("$id ready") { trace.exists() && "$id ready" in trace.readLines() }
+            val at = sample["at"].asJsonObject["start"].asJsonObject
+            withContext(Dispatchers.EDT) {
+                editor.caretModel.moveToOffset(editor.document.getLineStartOffset(at["line"].asInt) + at["character"].asInt)
+            }
+            val title = if (sample["apply"].asBoolean) sample["title"].asString else null
+            val evidence = if (sample.has("unavailable")) "unavailable" else "offered"
+            await("$id LSP $evidence") { "$id $evidence" in trace.readLines() }
+            invoke(editor, IdeActions.ACTION_SHOW_INTENTION_ACTIONS)
+            if (title == null) {
+                val allowed = sample["allowed"].asJsonArray.map { it.asString }
+                await("$id no matching LSP item") { selectAction(null, allowed) }
+            } else {
+                await("$id popup") { selectAction(title) }
+                await("$id applied") {
+                    editor.document.text == sample["after"].asString && "$id edited" in trace.readLines()
+                }
+            }
+            withContext(Dispatchers.EDT) {
+                check(editor.document.text == sample["after"].asString)
+                FileDocumentManager.getInstance().saveAllDocuments()
+                files.closeFile(vFile)
+            }
+        }
+    }
+
+    /**
+     * Act only on items from the platform LSP provider, never native intentions.
+     *
+     * @param title exact item to accept, or null for the negative controls
+     * @param allowed expected unrelated LSP refactorings in a negative case
+     * @return whether the expected popup was observed
+     */
+    private fun selectAction(
+        title: String?,
+        allowed: List<String> = emptyList(),
+    ): Boolean {
         for (window in Window.getWindows()) {
             if (!window.isShowing || window !is RootPaneContainer) continue
             for (list in UIUtil.findComponentsOfType(window.rootPane, JList::class.java)) {
                 if (!list.isShowing) continue
                 val popup = PopupUtil.getPopupContainerFor(list) as? ListPopup ?: continue
-                for (index in 0 until list.model.size) {
-                    val item = list.model.getElementAt(index) as? IntentionActionWithTextCaching ?: continue
-                    val provider = IntentionActionDelegate.unwrap(item.action).javaClass.name
-                    if (item.text == "Add type annotation" && provider.startsWith("com.intellij.platform.lsp.")) {
-                        list.selectedIndex = index
-                        step("select ${item.text} from $provider")
-                        popup.handleSelect(true)
-                        return true
-                    }
+                val items = (0 until list.model.size).mapNotNull { index ->
+                    val item = list.model.getElementAt(index) as? IntentionActionWithTextCaching ?: return@mapNotNull null
+                    index to item
                 }
+                if (items.isEmpty()) continue
+                val lsp = items.filter { (_, item) ->
+                    IntentionActionDelegate.unwrap(item.action).javaClass.name.startsWith("com.intellij.platform.lsp.")
+                }
+                if (title == null) {
+                    check(lsp.all { it.second.text in allowed })
+                    if (!lsp.map { it.second.text }.containsAll(allowed)) return false
+                    step("dismiss popup with ${items.size} items, unrelated LSP entries $allowed")
+                    popup.cancel()
+                    return true
+                }
+                val (index, item) = lsp.singleOrNull { it.second.text == title } ?: continue
+                list.selectedIndex = index
+                step("select $title from ${IntentionActionDelegate.unwrap(item.action).javaClass.name}")
+                popup.handleSelect(true)
+                return true
             }
         }
         return false

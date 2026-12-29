@@ -370,35 +370,43 @@ val lspIdeDriver =
         archiveBaseName.set("rescript-ide-test")
     }
 
-tasks.register<Exec>("lspIdeTest") {
-    group = "verification"
-    description = "Install the distribution ZIP in an isolated IDEA and exercise the ReScript LSP."
-    val distribution = tasks.named<Zip>("buildPlugin")
-    dependsOn(distribution, lspIdeDriver)
-    commandLine(
-        "/usr/bin/env",
-        "xvfb-run",
-        "-a",
-        "-s",
-        "-screen 0 1920x1080x24",
-        "python3",
-        "src/lspIdeTest/run.py",
-        intellijPlatform.platformPath.toString(),
-        distribution
-            .get()
-            .archiveFile
-            .get()
-            .asFile,
-        lspIdeDriver
-            .get()
-            .archiveFile
-            .get()
-            .asFile,
-        layout.buildDirectory
-            .dir("reports/lspIdeTest")
-            .get()
-            .asFile,
-    )
+for (taskName in listOf("lspIdeTest", "lspIdeCodeActions")) {
+    tasks.register<Exec>(taskName) {
+        group = "verification"
+        description =
+            if (taskName == "lspIdeCodeActions") {
+                "Check the ReScript code action samples and controls in an isolated IDEA."
+            } else {
+                "Install the distribution ZIP in an isolated IDEA and exercise the ReScript LSP."
+            }
+        val distribution = tasks.named<Zip>("buildPlugin")
+        dependsOn(distribution, lspIdeDriver)
+        commandLine(
+            "/usr/bin/env",
+            "xvfb-run",
+            "-a",
+            "-s",
+            "-screen 0 1920x1080x24",
+            "python3",
+            "src/lspIdeTest/run.py",
+            intellijPlatform.platformPath.toString(),
+            distribution
+                .get()
+                .archiveFile
+                .get()
+                .asFile,
+            lspIdeDriver
+                .get()
+                .archiveFile
+                .get()
+                .asFile,
+            layout.buildDirectory
+                .dir("reports/$taskName")
+                .get()
+                .asFile,
+        )
+        if (taskName == "lspIdeCodeActions") args("manual-test-projects/lsp-code-actions")
+    }
 }
 
 // ── Template Integration Test task ──
