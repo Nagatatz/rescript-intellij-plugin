@@ -14,6 +14,7 @@ import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.vfs.StandardFileSystems
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.platform.ide.progress.withBackgroundProgress
@@ -26,11 +27,22 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.eclipse.lsp4j.DocumentSymbolParams
+import java.io.IOException
+import java.io.OutputStream
 import java.net.URI
 import java.net.URISyntaxException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.NoSuchFileException
+import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.FileTime
+import java.security.DigestInputStream
+import java.security.MessageDigest
 
 /**
  * An [AnAction] that shares cancellable interface generation with Signature Sync.
@@ -60,7 +72,7 @@ class RescriptCreateInterfaceAction : AnAction() {
          *
          * @param project project owning the language server
          * @param file selected implementation
-         * @return the background job, or null when the user declined generation
+         * @return the background job, or null if the files are ineligible
          */
         internal fun createInterface(
             project: Project,
@@ -92,7 +104,7 @@ class RescriptCreateInterfaceAction : AnAction() {
          * @param file implementation to generate the interface from
          * @param isReady read-only probe for a working analyzer
          * @param request suspending language server request returning the generated URI
-         * @return the cancellable operation, or null if generation was declined
+         * @return the cancellable operation, or null if the files are ineligible
          */
         internal fun generate(
             project: Project,
@@ -111,35 +123,41 @@ class RescriptCreateInterfaceAction : AnAction() {
             val sourcePath = file.path
             val sourceStamp = file.modificationStamp
             val targetStamp = target?.modificationStamp
+            val local = file.fileSystem.protocol == StandardFileSystems.FILE_PROTOCOL
+            val path = if (local) Path.of("${sourcePath}i") else null
 
             fun sourceUnchanged(): Boolean =
                 !project.isDisposed && file.isValid && file.url == url && file.modificationStamp == sourceStamp
 
-            if (target != null) {
-                val answer =
-                    Messages.showYesNoDialog(
-                        project,
-                        "Overwrite '${target.name}'? This can expose private helpers and remove manual edits.",
-                        "Create Interface File",
-                        Messages.getQuestionIcon(),
-                    )
-                if (answer != Messages.YES) return null
-            }
+            fun pairUnchanged(): Boolean =
+                sourceUnchanged() && RescriptFileUtil.findInterfaceFile(file) == target &&
+                    target?.modificationStamp == targetStamp && !hasUnsavedEdits(file, target)
 
-            if (project.isDisposed) return null
             return project.service<RescriptCoroutineScopeService>().scope.launch {
                 withBackgroundProgress(project, "Creating ReScript interface file") {
                     val response =
                         try {
+                            // The VFS can lag external writes. Never infer absence from findChild alone.
+                            val before = diskSnapshot(path)
+                            if (path != null && (before == null) != (target == null)) {
+                                warn(project, "The interface changed on disk. Refresh the project and try again.")
+                                return@withBackgroundProgress
+                            }
+                            if (target != null) {
+                                val approved =
+                                    withContext(Dispatchers.EDT) {
+                                        pairUnchanged() && confirmOverwrite(project, target)
+                                    }
+                                if (!approved) return@withBackgroundProgress
+                            }
+
                             withTimeoutOrNull(REQUEST_TIMEOUT_MS) {
                                 if (!isReady()) return@withTimeoutOrNull null
-                                // Recheck after both the modal dialog and the asynchronous probe.
-                                val unchanged =
-                                    readAction {
-                                        sourceUnchanged() && RescriptFileUtil.findInterfaceFile(file) == target &&
-                                            target?.modificationStamp == targetStamp && !hasUnsavedEdits(file, target)
-                                    }
-                                if (unchanged) request() else null
+                                // Neither the prompt nor the read-only probe authorizes a different file.
+                                if (diskSnapshot(path) != before || !readAction { pairUnchanged() }) {
+                                    return@withTimeoutOrNull null
+                                }
+                                request()
                             }
                         } catch (e: CancellationException) {
                             throw e
@@ -148,7 +166,7 @@ class RescriptCreateInterfaceAction : AnAction() {
                             null
                         }
                     if (response == null) {
-                        warn(project, "Cannot generate the interface. Check the Language Server and build output.")
+                        warn(project, "Cannot generate the interface. Check for file changes or server errors.")
                         return@withBackgroundProgress
                     }
                     if (!matchesInterface(response, sourcePath)) return@withBackgroundProgress
@@ -171,6 +189,51 @@ class RescriptCreateInterfaceAction : AnAction() {
                         FileEditorManager.getInstance(project).openFile(generated, true)
                     }
                 }
+            }
+        }
+
+        /**
+         * @param project project owning the dialog
+         * @param target existing interface that would be replaced
+         * @return whether the user approved replacing this interface
+         */
+        private fun confirmOverwrite(
+            project: Project,
+            target: VirtualFile,
+        ): Boolean =
+            Messages.showYesNoDialog(
+                project,
+                "Overwrite '${target.name}'? This can expose private helpers and remove manual edits.",
+                "Create Interface File",
+                Messages.getQuestionIcon(),
+            ) == Messages.YES
+
+        /** Identifies a disk file, including edits that preserve its length and timestamp. */
+        private data class DiskSnapshot(
+            val key: Any?,
+            val modified: FileTime,
+            val content: List<Byte>,
+        )
+
+        /**
+         * Reads a local sibling independently of VFS caches, without refreshing over unsaved changes.
+         * Only a missing file counts as absent. Other I/O failures abort the operation.
+         */
+        private suspend fun diskSnapshot(path: Path?): DiskSnapshot? {
+            if (path == null) return null // Non-local virtual files have no backing NIO path.
+            return runInterruptible(Dispatchers.IO) {
+                val attributes =
+                    try {
+                        Files.readAttributes(path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+                    } catch (_: NoSuchFileException) {
+                        return@runInterruptible null
+                    }
+                if (!attributes.isRegularFile) throw IOException("Expected a regular interface file")
+                val digest = MessageDigest.getInstance("SHA-256")
+                Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS).use { stream ->
+                    DigestInputStream(stream, digest).transferTo(OutputStream.nullOutputStream())
+                }
+                DiskSnapshot(attributes.fileKey(), attributes.lastModifiedTime(), digest.digest().toList())
             }
         }
 

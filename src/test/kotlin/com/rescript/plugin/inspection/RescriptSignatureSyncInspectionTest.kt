@@ -11,6 +11,7 @@ import com.intellij.openapi.ui.TestDialog
 import com.intellij.openapi.ui.TestDialogManager
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.rescript.plugin.IntelliJPlatformExtension
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import java.util.concurrent.CompletableFuture
 import kotlin.random.Random
 
 /** Exercises Signature Sync against paired, physical files and live IDE documents. */
@@ -77,16 +79,16 @@ class RescriptSignatureSyncInspectionTest {
             myFixture.addFileToProject("Foo.resi", "let missing: int")
             myFixture.configureByText("Foo.res", "<caret>let helper = 1")
             myFixture.doHighlighting()
-            var prompted = false
+            val prompted = CompletableFuture<Boolean>()
             TestDialogManager.setTestDialog(
                 TestDialog {
-                    prompted = true
+                    prompted.complete(true)
                     Messages.NO
                 },
                 myFixture.testRootDisposable,
             )
             myFixture.launchAction(myFixture.findSingleIntention("Regenerate interface file"))
-            assertTrue(prompted)
+            assertTrue(PlatformTestUtil.waitForFuture(prompted, 10_000))
         } finally {
             PsiTestUtil.removeContentEntry(myFixture.module, root)
         }
@@ -100,18 +102,18 @@ class RescriptSignatureSyncInspectionTest {
         assertEquals("Missing implementation for interface declarations: missing", problem.descriptionTemplate)
         val fix = problem.fixes!!.single()
         assertFalse(fix.startInWriteAction())
-        var prompted = false
+        val prompted = CompletableFuture<Boolean>()
         TestDialogManager.setTestDialog(
             TestDialog { message ->
                 assertFalse(ApplicationManager.getApplication().isWriteAccessAllowed)
                 assertTrue(message.contains("Foo.resi"))
-                prompted = true
+                prompted.complete(true)
                 Messages.NO
             },
             myFixture.testRootDisposable,
         )
         fix.applyFix(myFixture.project, problem)
-        assertTrue(prompted)
+        assertTrue(PlatformTestUtil.waitForFuture(prompted, 10_000))
     }
 
     @Test

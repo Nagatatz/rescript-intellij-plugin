@@ -15,6 +15,8 @@ import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.ui.TestDialog
 import com.intellij.openapi.ui.TestDialogManager
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.VfsTestUtil
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
@@ -27,7 +29,11 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.api.io.TempDir
 import java.net.URI
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
@@ -87,16 +93,16 @@ class RescriptCreateInterfaceActionTest {
     fun `action asks before overwriting and respects refusal`() {
         val source = myFixture.addFileToProject("Foo.res", "let x = 1")
         val signature = myFixture.addFileToProject("Foo.resi", "let old: int")
-        var prompted = false
+        val prompted = CompletableFuture<Boolean>()
         TestDialogManager.setTestDialog(
             TestDialog {
-                prompted = true
+                prompted.complete(true)
                 Messages.NO
             },
             myFixture.testRootDisposable,
         )
         action.actionPerformed(createEvent(source.virtualFile))
-        assertTrue(prompted)
+        assertTrue(PlatformTestUtil.waitForFuture(prompted, 10_000))
         assertEquals("let old: int", signature.text)
     }
 
@@ -108,7 +114,7 @@ class RescriptCreateInterfaceActionTest {
 
     @Test
     fun `the approved sibling opens on a successful response`() {
-        // The fixture's temp:// files need not be inside the project's file:// directory.
+        // Create the pair under the project root used by the action's project boundary check.
         val directory = VfsTestUtil.createDir(checkNotNull(project.guessProjectDir()), "sync-${UUID.randomUUID()}")
         try {
             val source = VfsTestUtil.createFile(directory, "Foo.res", "let x = 1")
@@ -122,6 +128,150 @@ class RescriptCreateInterfaceActionTest {
         } finally {
             VfsTestUtil.deleteFile(directory)
         }
+    }
+
+    @Test
+    fun `an approved local sibling is generated but not opened outside the project`(
+        @TempDir root: Path,
+    ) {
+        val path = Files.writeString(root.resolve("Foo.resi"), "let x: int")
+        val source = localSource(root)
+        val target = checkNotNull(source.parent.findChild("Foo.resi"))
+        val approved = CompletableFuture<Unit>()
+        val requested = CompletableFuture<Unit>()
+        TestDialogManager.setTestDialog(
+            TestDialog {
+                approved.complete(Unit)
+                Messages.YES
+            },
+            myFixture.testRootDisposable,
+        )
+        val job =
+            RescriptCreateInterfaceAction.generate(project, source, { true }) {
+                requested.complete(Unit)
+                Files.writeString(path, "let generated: int")
+                path.toUri().toASCIIString()
+            }
+        awaitCompletion(checkNotNull(job))
+        assertFalse(job.isCancelled)
+        assertTrue(approved.isDone, "Existing file must trigger confirmation")
+        assertTrue(requested.isDone, "Unchanged approved file must allow generation")
+        assertEquals("let generated: int", Files.readString(path))
+        assertFalse(FileEditorManager.getInstance(project).isFileOpen(target))
+    }
+
+    private fun localSource(root: Path): VirtualFile {
+        val source = Files.writeString(root.resolve("Foo.res"), "let x = 1")
+        val file = checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(source))
+        file.parent.refresh(false, true)
+        return file
+    }
+
+    @Test
+    fun `external creation before the VFS refresh cannot authorize an overwrite`(
+        @TempDir root: Path,
+    ) {
+        val source = localSource(root)
+        assertNull(source.parent.findChild("Foo.resi"))
+        val target = Files.writeString(root.resolve("Foo.resi"), "let manual: int")
+        TestDialogManager.setTestDialog(TestDialog.NO, myFixture.testRootDisposable)
+        val invoked = CompletableFuture<Unit>()
+        val job =
+            RescriptCreateInterfaceAction.generate(project, source, { true }) {
+                invoked.complete(Unit)
+                null
+            }
+        awaitCompletion(checkNotNull(job))
+        assertFalse(invoked.isDone)
+        assertEquals("let manual: int", Files.readString(target))
+    }
+
+    @Test
+    fun `external creation replacement and in-place changes during analysis block generation`(
+        @TempDir root: Path,
+    ) {
+        TestDialogManager.setTestDialog(TestDialog.YES, myFixture.testRootDisposable)
+        for (change in listOf("create", "replace", "edit")) {
+            val directory = Files.createDirectory(root.resolve(change))
+            val target = directory.resolve("Foo.resi")
+            if (change != "create") Files.writeString(target, "let before: int")
+            val source = localSource(directory)
+            val invoked = CompletableFuture<Unit>()
+            val job =
+                RescriptCreateInterfaceAction.generate(
+                    project,
+                    source,
+                    isReady = {
+                        // Write via NIO only, without notifying or refreshing the IDE.
+                        when (change) {
+                            "create" -> {
+                                Files.writeString(target, "let manual: int")
+                            }
+
+                            "replace" -> {
+                                val other = Files.writeString(directory.resolve("other"), "let manual: int")
+                                Files.move(other, target, StandardCopyOption.REPLACE_EXISTING)
+                            }
+
+                            else -> {
+                                val timestamp = Files.getLastModifiedTime(target)
+                                Files.writeString(target, "let manual: int")
+                                Files.setLastModifiedTime(target, timestamp)
+                            }
+                        }
+                        true
+                    },
+                ) {
+                    invoked.complete(Unit)
+                    null
+                }
+            awaitCompletion(checkNotNull(job))
+            assertFalse(invoked.isDone, change)
+            assertEquals("let manual: int", Files.readString(target), change)
+        }
+    }
+
+    @Test
+    fun `a new interface can be generated when the sibling remains absent`(
+        @TempDir root: Path,
+    ) {
+        val source = localSource(root)
+        val target = root.resolve("Foo.resi")
+        val job =
+            RescriptCreateInterfaceAction.generate(project, source, { true }) {
+                Files.writeString(target, "let x: int", java.nio.file.StandardOpenOption.CREATE_NEW)
+                target.toUri().toString()
+            }
+        awaitCompletion(checkNotNull(job))
+        assertEquals("let x: int", Files.readString(target))
+    }
+
+    @Test
+    fun `cancelling the readiness check prevents the write request`() {
+        val source = myFixture.addFileToProject("Foo.res", "let x = 1").virtualFile
+        val started = CompletableFuture<Unit>()
+        val ready = CompletableDeferred<Boolean>()
+        val invoked = CompletableFuture<Unit>()
+        val job =
+            checkNotNull(
+                RescriptCreateInterfaceAction.generate(
+                    project,
+                    source,
+                    isReady = {
+                        started.complete(Unit)
+                        ready.await()
+                    },
+                ) {
+                    invoked.complete(Unit)
+                    null
+                },
+            )
+        PlatformTestUtil.waitForFuture(started, 10_000)
+        job.cancel()
+        awaitCompletion(job)
+        ready.complete(true)
+        assertTrue(job.isCancelled)
+        assertFalse(invoked.isDone)
     }
 
     @Test
@@ -243,7 +393,7 @@ class RescriptCreateInterfaceActionTest {
         ).forEach { assertFalse(RescriptCreateInterfaceAction.matchesInterface(it, path), it) }
     }
 
-    private fun createEvent(file: com.intellij.openapi.vfs.VirtualFile?): AnActionEvent {
+    private fun createEvent(file: VirtualFile?): AnActionEvent {
         val builder =
             SimpleDataContext
                 .builder()
