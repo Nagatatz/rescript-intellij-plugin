@@ -1,8 +1,6 @@
 name: Integration Tests
 
-# Runs the template generation integration tests (./gradlew integrationTest).
-# These are intentionally separate from the main CI workflow because they
-# require Node.js + pnpm and take ~2 minutes for the full template catalog.
+# Keep the sample compiler and LSP checks independent of the Gradle template catalog.
 
 on:
   workflow_dispatch:
@@ -20,6 +18,7 @@ on:
       - '.github/workflows/integration-tests.yml'
       - '.github/scripts/**'
       - 'verification/**'
+      - 'manual-test-projects/**'
 
 concurrency:
   group: integration-tests-${{ github.ref }}
@@ -34,8 +33,75 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
+  select:
+    name: Select integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      templates: ${{ steps.paths.outputs.templates }}
+      samples: ${{ steps.paths.outputs.samples }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The PR comparison needs both commits and their merge base.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.20.0'
+      - name: Test the sample runner and PR selection
+        run: node manual-test-projects/run-tests.mjs runner
+      - id: paths
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/integration-paths.mjs >> "$GITHUB_OUTPUT"
+
+  sample-tests:
+    name: Sample projects (${{ matrix.suite }})
+    needs: select
+    if: needs.select.outputs.samples == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: compiler
+            locks: manual-test-projects/automation/locks/*.json
+          - suite: lsp
+            locks: manual-test-projects/lsp-code-actions/package-lock.json
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.20.0'
+          cache: npm
+          cache-dependency-path: ${{ matrix.locks }}
+      - name: Run sample tests
+        shell: bash
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/$SUITE.log"
+          printf 'suite=%s commit=%s\n' "$SUITE" "$GITHUB_SHA" | tee "$log"
+          node manual-test-projects/run-tests.mjs "$SUITE" 2>&1 | tee -a "$log"
+      - name: Upload sample test log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sample-${{ matrix.suite }}
+          path: ${{ runner.temp }}/${{ matrix.suite }}.log
+          if-no-files-found: error
+          retention-days: 14
+
   integration-test:
     name: Template integration tests
+    needs: select
+    if: needs.select.outputs.templates == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
