@@ -5,6 +5,8 @@ import com.intellij.ide.structureView.StructureViewTreeElement
 import com.intellij.ide.util.treeView.smartTree.SortableTreeElement
 import com.intellij.ide.util.treeView.smartTree.TreeElement
 import com.intellij.navigation.ItemPresentation
+import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.psi.NavigatablePsiElement
 import com.intellij.util.OpenSourceUtil
 import com.rescript.plugin.lang.psi.RescriptPsiUtils
@@ -21,9 +23,16 @@ class RescriptStructureViewElement(
     SortableTreeElement {
     override fun getValue(): Any = element
 
-    // Navigatable.navigate is @ApiStatus.OverrideOnly from 2026.3: delegate through
-    // OpenSourceUtil instead of invoking the wrapped element's override directly.
-    override fun navigate(requestFocus: Boolean) = OpenSourceUtil.navigate(requestFocus, element)
+    override fun navigate(requestFocus: Boolean) {
+        if (!element.isValid) return
+        val file = element.containingFile?.virtualFile
+        if (file == null || !file.isValid) {
+            OpenSourceUtil.navigate(requestFocus, element)
+            return
+        }
+        val descriptor = OpenFileDescriptor(element.project, file, element.textOffset)
+        FileEditorManager.getInstance(element.project).openTextEditor(descriptor, requestFocus)
+    }
 
     override fun canNavigate(): Boolean = element.canNavigate()
 

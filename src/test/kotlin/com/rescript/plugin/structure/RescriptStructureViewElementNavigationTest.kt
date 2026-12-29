@@ -14,7 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith
  * Regression tests for navigation from Structure View elements.
  *
  * `Navigatable.navigate` became `@ApiStatus.OverrideOnly` in 2026.3, so the element
- * routes through `OpenSourceUtil` instead of invoking the wrapped PSI element directly.
+ * opens an editor at the declaration offset instead of invoking the wrapped PSI element directly.
  * These tests pin the observable behaviour: the caret lands on the wrapped declaration.
  */
 @ExtendWith(IntelliJPlatformExtension::class)
@@ -45,7 +45,7 @@ class RescriptStructureViewElementNavigationTest {
         val root = RescriptStructureViewElement(other)
         val target = root.children.filterIsInstance<RescriptStructureViewElement>().last()
 
-        target.navigate(true)
+        target.navigate(false)
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
 
         val manager = FileEditorManager.getInstance(project)
