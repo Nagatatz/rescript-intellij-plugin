@@ -2,6 +2,10 @@
   "name": "@manual-test/ui",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
+  "dependencies": {
+    "@manual-test/shared": "0.1.0"
+  },
   "scripts": {
     "build": "rescript build"
   }
