@@ -69,7 +69,7 @@
 - **Search Everywhere** — Stub-indexed unified search for files, symbols, and actions (`Shift+Shift`)
 - **Go to Test** — Navigate between implementation and test files, create test boilerplate (`Ctrl+Shift+T`)
 - **Open Compiled JavaScript** — View compiled JS output (`Alt+Shift+J`)
-- **Create Interface File** — Generate `.resi` from current `.res` file
+- **Create Interface File** — Generate a `.resi` from a saved `.res` in the background, with overwrite confirmation and cancellation
 - **Module hierarchy** — Visualize module dependency tree
 - **Call Hierarchy** — View caller/callee relationships for functions (`Ctrl+Alt+H`)
 - **Copy qualified name** — Copy fully-qualified module path (`Cmd+Shift+Alt+C`)
@@ -111,7 +111,7 @@
 ### Code Analysis & Inspections
 
 - **Error Lens** — Inline diagnostic messages at end of editor lines (configurable severity) with structured type mismatch hints and diff highlighting
-- **Signature sync inspection** — Detect `.res`/`.resi` signature mismatches
+- **Signature sync inspection** — Flag missing implementations of simple public `.resi` declarations. Private helpers are allowed. The compiler and Language Server check types.
 - **Import optimizer** — Remove proven adjacent duplicates of supported local-module `open` statements
 - **Dead code analysis** — Detect unused code via `reanalyze` integration with server mode acceleration (ReScript >= 12.1.0)
 - **Duplicate open detection** — Warn only on proven redundant adjacent local-module `open` statements

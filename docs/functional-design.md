@@ -436,6 +436,7 @@ flowchart TD
 | `com.intellij.localInspection` | `RescriptDuplicateOpenInspection` | 重複 open 検出 | 実装済み |
 | `com.intellij.localInspection` | `RescriptEmptyModuleInspection` | 空モジュール検出 | 実装済み |
 | `com.intellij.localInspection` | `RescriptMismatchedJsxTagInspection` | JSX 開閉タグ名不一致検出 | 実装済み |
+| `com.intellij.localInspection` | `RescriptSignatureSyncInspection` | Missing implementations of simple public names. The quick fix delegates to `RescriptCreateInterfaceAction`. | Implemented |
 | `com.intellij.localInspection` | `RescriptMutabilityInspection` | braced 関数内の局所スカラー ref と全 `.contents` 読み取りを一括除去。`RescriptRefRemovalPlanner` の lexer scope/identity 証明と文書全体 snapshot により書き込み・alias・export・closure・shadowing・file 内の opaque interop 宣言・不明構文を拒否 | 実装済み |
 | `com.intellij.localInspection` | `RescriptMissingConfigInspection` | rescript.json 未検出警告 | 実装済み |
 | `<action>` | `RescriptSwitchFileAction` | `.res`/`.resi` ファイル切り替え (Alt+O) | 実装済み |
@@ -722,3 +723,9 @@ The planner supports qualified calls with positional first arguments and explici
 ## Proven open removal
 
 Import optimization and duplicate-open inspection share a module identity proof for adjacent opens of local modules containing literal let bindings only. Unknown declarations invalidate the proof; repeated opens separated by code remain untouched. Unversioned markup warnings cannot authorize automatic unused-open deletion. Explicit lexer ranges preserve following expressions and comments even when an open PSI node contains them. Collected edits are discarded when the source snapshot changes, and quick fixes revalidate before editing.
+
+## Signature Sync
+
+`RescriptSignatureSyncInspection` compares direct declarations in the current committed PSI of a paired `.resi` and `.res`. The interface defines the required names. An implementation can contain additional private declarations. Values, types, modules, module types and exceptions have separate namespaces. An external can satisfy a value declaration. Escaping an identifier does not change its name. A module constraint such as `with type t = int` does not declare a top-level type. The inspection skips incomplete PSI, includes, annotations and groups it cannot enumerate. The compiler checks types and the full module signature. The Language Server can surface those diagnostics.
+
+The quick fix runs outside a write action. It shares overwrite confirmation, unsaved document checks and a project-scoped, cancellable `textDocument/createInterface` request with `RescriptCreateInterfaceAction`. Before confirmation, the plugin compares the local target on disk with the VFS and any saved editor text. It checks the disk again immediately before dispatch. A new, replaced or edited file invalidates the approval even when the VFS cache has not refreshed. A read-only document symbol request checks that the same server can analyze the source before generation. Both requests use the document identifier captured while checking the original source URL, so renaming the source cannot redirect the write. A null result blocks the write because an uninitialized server can otherwise truncate the interface. The server writes the interface. Cancellation stops waiting and opening the result, but cannot roll back a server write. The plugin accepts only the expected sibling URI and checks the project boundary before opening the result.

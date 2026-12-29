@@ -218,20 +218,20 @@ Without dead code analysis, unused functions and types silently accumulate, incr
 
 ### Signature Sync Inspection
 
-Detects mismatches between `.res` implementation files and their `.resi` interface files. When a declaration in `.res` is added, removed, or has a different signature than what's declared in `.resi`, the inspection highlights the discrepancy.
+In a `.res` file, Signature Sync warns when a simple top-level name declared in the matching `.resi` has no implementation. You can keep helpers private by leaving them out of the interface.
 
-**Example** (mismatch detected):
+In this example, the warning lists only `greet`. Add `let greet = name => prefix ++ name` to the implementation to keep the public API.
 
 ```rescript
-// In Foo.resi:
+// Foo.resi
 let greet: string => string
-
-// In Foo.res:
-let greet = (name: string, greeting: string) => `${greeting}, ${name}!`
-// Warning: signature mismatch with .resi
+// Foo.res
+let prefix = "Hello, "
 ```
 
-The inspection helps catch situations where the implementation has diverged from the interface, which would cause compilation errors.
+The inspection uses current editor contents. It skips ambiguous cases such as includes and generated declarations. Build the project to check type compatibility and complex declarations. The Language Server can display compiler diagnostics in the editor.
+
+If you meant to change the public API, save both files and choose **Regenerate interface file**. Review the result carefully. Regeneration can remove hand-written declarations and expose private helpers such as `prefix`.
 
 These local inspections run instantly without the Language Server, catching common code quality issues like redundant imports, empty scaffolding, and missing configuration before they become problems in code review.
 
