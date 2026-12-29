@@ -158,7 +158,8 @@ class LspIdeTest : ProjectActivity {
             await("$id ready") { trace.exists() && "$id ready" in trace.readLines() }
             val at = sample["at"].asJsonObject["start"].asJsonObject
             withContext(Dispatchers.EDT) {
-                editor.caretModel.moveToOffset(editor.document.getLineStartOffset(at["line"].asInt) + at["character"].asInt)
+                val lineStart = editor.document.getLineStartOffset(at["line"].asInt)
+                editor.caretModel.moveToOffset(lineStart + at["character"].asInt)
             }
             val title = if (sample["apply"].asBoolean) sample["title"].asString else null
             val evidence = if (sample.has("unavailable")) "unavailable" else "offered"
@@ -197,14 +198,12 @@ class LspIdeTest : ProjectActivity {
             for (list in UIUtil.findComponentsOfType(window.rootPane, JList::class.java)) {
                 if (!list.isShowing) continue
                 val popup = PopupUtil.getPopupContainerFor(list) as? ListPopup ?: continue
-                val items = (0 until list.model.size).mapNotNull { index ->
-                    val item = list.model.getElementAt(index) as? IntentionActionWithTextCaching ?: return@mapNotNull null
-                    index to item
-                }
+                val items =
+                    (0 until list.model.size).mapNotNull { index ->
+                        (list.model.getElementAt(index) as? IntentionActionWithTextCaching)?.let { index to it }
+                    }
                 if (items.isEmpty()) continue
-                val lsp = items.filter { (_, item) ->
-                    IntentionActionDelegate.unwrap(item.action).javaClass.name.startsWith("com.intellij.platform.lsp.")
-                }
+                val lsp = items.filter { (_, item) -> provider(item).startsWith("com.intellij.platform.lsp.") }
                 if (title == null) {
                     check(lsp.all { it.second.text in allowed })
                     if (!lsp.map { it.second.text }.containsAll(allowed)) return false
@@ -214,13 +213,16 @@ class LspIdeTest : ProjectActivity {
                 }
                 val (index, item) = lsp.singleOrNull { it.second.text == title } ?: continue
                 list.selectedIndex = index
-                step("select $title from ${IntentionActionDelegate.unwrap(item.action).javaClass.name}")
+                step("select $title from ${provider(item)}")
                 popup.handleSelect(true)
                 return true
             }
         }
         return false
     }
+
+    private fun provider(item: IntentionActionWithTextCaching): String =
+        IntentionActionDelegate.unwrap(item.action).javaClass.name
 
     private fun errors(editor: Editor): List<HighlightInfo> =
         DocumentMarkupModel
