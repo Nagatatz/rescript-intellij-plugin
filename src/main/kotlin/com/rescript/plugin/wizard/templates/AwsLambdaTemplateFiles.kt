@@ -40,6 +40,7 @@ internal object AwsLambdaTemplateFiles {
         deps["@rescript/core"] = TemplateVersions.RESCRIPT_CORE
         deps["@rescript/runtime"] = TemplateVersions.RESCRIPT_RUNTIME
         deps["hono"] = TemplateVersions.HONO
+        deps["@hono/aws-lambda"] = TemplateVersions.HONO_AWS_LAMBDA
         val (validationName, validationVersion) = TemplateScaffold.validationDependency(ctx)
         deps[validationName] = validationVersion
         val readme =

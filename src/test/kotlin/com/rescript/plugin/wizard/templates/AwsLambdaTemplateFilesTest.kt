@@ -17,6 +17,14 @@ class AwsLambdaTemplateFilesTest {
     }
 
     @Test
+    fun `Hono 5 uses the standalone Lambda adapter at runtime`() {
+        val files = AwsLambdaTemplateFiles.generate(ctx)
+        val dependencies = files.getValue("package.json").substringBefore("\"devDependencies\"")
+        assertTrue(dependencies.contains("\"@hono/aws-lambda\": \"${TemplateVersions.HONO_AWS_LAMBDA}\""))
+        assertTrue(files.getValue("src/HonoLambda.res").contains("@module(\"@hono/aws-lambda\")"))
+    }
+
+    @Test
     fun `build script chains rescript and bundle`() {
         val pkg = AwsLambdaTemplateFiles.generate(ctx)["package.json"]!!
         assertTrue(pkg.contains("\"build\""))

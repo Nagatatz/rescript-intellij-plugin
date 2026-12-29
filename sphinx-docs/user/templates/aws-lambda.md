@@ -8,7 +8,7 @@ myst:
 
 {bdg-info}`AWS Lambda` {bdg-primary}`Hono` {bdg-success}`Validation` {bdg-warning}`esbuild`
 
-An **AWS Lambda** function powered by **Hono** and bundled with **esbuild** into a single deploy artifact. The shipped app demonstrates the two patterns you reach for first — a JSON-body POST and a path-parameter GET — both wired through the API Gateway-friendly `hono/aws-lambda` adapter. Pair the function with an HTTP API trigger and you have a working endpoint without leaving the wizard.
+An **AWS Lambda** function powered by **Hono** and bundled with **esbuild** into a single deploy artifact. The shipped app demonstrates the two patterns you reach for first — a JSON-body POST and a path-parameter GET — both wired through the API Gateway-friendly `@hono/aws-lambda` adapter. Pair the function with an HTTP API trigger and you have a working endpoint without leaving the wizard.
 
 The build pipeline is intentionally one-shot: `pnpm build` compiles ReScript and then esbuilds `src/Server.res.mjs` into `dist/index.mjs`, ESM, Node target. Zip and upload, or wire it into SAM / CDK / Terraform — the artifact is the same.
 
@@ -21,7 +21,7 @@ my-project/
 ├── src/
 │   ├── Server.res               # Hono app, exposes `let handler = HonoLambda.handle(app)`
 │   ├── Local.res                # `node --watch` entry — local dev only, never bundled
-│   ├── HonoLambda.res           # bindings over hono/aws-lambda's `handle`
+│   ├── HonoLambda.res           # bindings over @hono/aws-lambda's `handle`
 │   ├── HonoNodeServer.res       # bindings over @hono/node-server's `serve`
 │   ├── Hono.res                 # Hono bindings
 │   ├── Validation.res           # zod or sury — selected in the wizard
@@ -51,14 +51,15 @@ my-project/
 | `rescript` | ReScript compiler | `TemplateVersions.RESCRIPT` |
 | `@rescript/core` | Standard library | `TemplateVersions.RESCRIPT_CORE` |
 | `@rescript/runtime` | Runtime stubs the compiled `.res.mjs` imports | `TemplateVersions.RESCRIPT_RUNTIME` |
-| `hono` | HTTP router with `hono/aws-lambda` adapter | `TemplateVersions.HONO` |
+| `hono` | HTTP router | `TemplateVersions.HONO` |
+| `@hono/aws-lambda` | API Gateway adapter | `TemplateVersions.HONO_AWS_LAMBDA` |
 | `zod` *or* `sury` | Request body validation (chosen in the wizard) | `TemplateVersions.ZOD` / `SURY` |
 | `esbuild` *(dev)* | Bundles `src/Server.res.mjs` → `dist/index.mjs` | `TemplateVersions.ESBUILD` |
 | `@hono/node-server` *(dev)* | Powers `src/Local.res` for local-only invocation; never bundled into the Lambda artifact | `TemplateVersions.HONO_NODE_SERVER` |
 | `vitest` *(dev)* | Smoke test runner | `TemplateVersions.VITEST` |
 | `@vitest/coverage-v8` *(dev)* | Coverage provider for `test:coverage` | `TemplateVersions.VITEST_COVERAGE_V8` |
 
-The template does not pre-install `@types/aws-lambda` or `aws-lambda-ric`. Hono's adapter (`hono/aws-lambda`) returns a function whose signature matches API Gateway's expected handler — no separate handler types are needed for the shipped routes. Add `@types/aws-lambda` later if you write hand-rolled handlers around `APIGatewayProxyEventV2` / `Context`.
+The template does not pre-install `@types/aws-lambda` or `aws-lambda-ric`. Hono's adapter (`@hono/aws-lambda`) returns a function whose signature matches API Gateway's expected handler — no separate handler types are needed for the shipped routes. Add `@types/aws-lambda` later if you write hand-rolled handlers around `APIGatewayProxyEventV2` / `Context`.
 
 ## Key Files
 
@@ -106,7 +107,7 @@ type lambdaEvent
 type lambdaResult
 type handler = lambdaEvent => promise<lambdaResult>
 
-@module("hono/aws-lambda") external handle: Hono.app => handler = "handle"
+@module("@hono/aws-lambda") external handle: Hono.app => handler = "handle"
 ```
 
 The adapter accepts both REST API (v1) and HTTP API (v2) events from API Gateway and translates them into `fetch`-compatible requests Hono can route.
@@ -265,7 +266,7 @@ pnpm res:dev
 pnpm dev
 ```
 
-The Hono adapter you ship to Lambda (`hono/aws-lambda`) and the Node server you use locally (`@hono/node-server`) both wrap the same `app` instance, so behaviour is identical bar the runtime adapter at the edges. `@hono/node-server` is a `devDependency` only and `src/Local.res` is never reached by the esbuild bundle (entry: `src/Server.res.mjs`), so the deploy artifact stays the same size.
+The Hono adapter you ship to Lambda (`@hono/aws-lambda`) and the Node server you use locally (`@hono/node-server`) both wrap the same `app` instance, so behaviour is identical bar the runtime adapter at the edges. `@hono/node-server` is a `devDependency` only and `src/Local.res` is never reached by the esbuild bundle (entry: `src/Server.res.mjs`), so the deploy artifact stays the same size.
 
 Once both terminals are up, curl against `http://localhost:3000`:
 
@@ -306,7 +307,7 @@ For ReScript-side editor workflows once the project is open, see the {doc}`../fe
 
 ## Notes
 
-- **API Gateway-friendly out of the box.** `hono/aws-lambda` accepts both REST API (v1) and HTTP API (v2) event shapes, so wiring the function to either trigger works without code changes. HTTP API is cheaper and faster — pick that one unless you need a feature only REST API offers (mTLS, request validation at the gateway, etc).
+- **API Gateway-friendly out of the box.** `@hono/aws-lambda` accepts both REST API (v1) and HTTP API (v2) event shapes, so wiring the function to either trigger works without code changes. HTTP API is cheaper and faster — pick that one unless you need a feature only REST API offers (mTLS, request validation at the gateway, etc).
 - **Single-artifact bundle.** `pnpm build` produces `dist/index.mjs` — every dependency inlined, ESM, Node target. Zip it (`cd dist && zip lambda.zip index.mjs`) and `aws lambda update-function-code` it. The function's *Handler* setting is `index.handler`; the *Runtime* is Node.js 24.
 - **Watch the 50 MB upload limit.** The default bundle inlines every dependency for low cold-start latency, but the artifact grows with each new dep. The README's *Bundling Strategy* section walks through three escape hatches: marking Lambda-provided deps as `--external` (the AWS SDK v3 is preinstalled on the Node runtime — excluding it saves several MB), publishing big native deps as Lambda Layers (Sharp, Prisma engines), and turning on tree-shaking + minify + sourcemaps for production.
 - **DynamoDB recipe is in the README.** The shipped *DynamoDB Recipe* section shows the minimal ReScript bindings over `@aws-sdk/lib-dynamodb` (`DynamoDBDocumentClient`, `send`) and reminds you to grant the Lambda IAM role `dynamodb:PutItem` / `dynamodb:GetItem`. Install with `pnpm add @aws-sdk/client-dynamodb @aws-sdk/lib-dynamodb` — and do **not** `--external` those if you are on a runtime where they are not preinstalled.

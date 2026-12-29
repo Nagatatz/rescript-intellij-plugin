@@ -45,6 +45,7 @@ object TemplateVersions {
 
     // Backend
     val HONO = "^5.0.6"
+    val HONO_AWS_LAMBDA = "^1.0.4"
     val HONO_NODE_SERVER = "^2.2.0"
     val NODE_TYPES = "^26.6.12"
 
