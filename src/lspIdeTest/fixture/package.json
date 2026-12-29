@@ -1,0 +1,11 @@
+{
+  "name": "rescript-ide-smoke",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@rescript/language-server": "1.72.0",
+    "rescript": "12.2.0",
+    "vscode-jsonrpc": "8.2.1"
+  }
+}

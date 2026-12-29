@@ -1,0 +1,11 @@
+<idea-plugin>
+    <id>com.rescript.test.lsp</id>
+    <name>ReScript IDE smoke test</name>
+    <version>1</version>
+    <vendor>ReScript test suite</vendor>
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.rescript.plugin</depends>
+    <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="com.rescript.test.LspIdeTest"/>
+    </extensions>
+</idea-plugin>

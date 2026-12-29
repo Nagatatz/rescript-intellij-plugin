@@ -355,6 +355,52 @@ val runIdeForUiTests by intellijPlatformTesting.runIde.registering {
     }
 }
 
+// Test-only companion plugin for a full IDEA process. It compiles against the existing SDK,
+// never against the plugin's main output. Only the distribution ZIP supplies product code.
+val lspIdeTest =
+    sourceSets.create("lspIdeTest") {
+        compileClasspath += sourceSets.main.get().compileClasspath
+    }
+val lspIdeDriver =
+    tasks.register<Jar>("lspIdeDriver") {
+        // The platform plugin replaces META-INF/plugin.xml in every ProcessResources task.
+        // Use the companion descriptor verbatim, keeping its ID distinct from the product.
+        from(lspIdeTest.output.classesDirs)
+        from("src/lspIdeTest/resources")
+        archiveBaseName.set("rescript-ide-test")
+    }
+
+tasks.register<Exec>("lspIdeTest") {
+    group = "verification"
+    description = "Install the distribution ZIP in an isolated IDEA and exercise the ReScript LSP."
+    val distribution = tasks.named<Zip>("buildPlugin")
+    dependsOn(distribution, lspIdeDriver)
+    commandLine(
+        "/usr/bin/env",
+        "xvfb-run",
+        "-a",
+        "-s",
+        "-screen 0 1920x1080x24",
+        "python3",
+        "src/lspIdeTest/run.py",
+        intellijPlatform.platformPath.toString(),
+        distribution
+            .get()
+            .archiveFile
+            .get()
+            .asFile,
+        lspIdeDriver
+            .get()
+            .archiveFile
+            .get()
+            .asFile,
+        layout.buildDirectory
+            .dir("reports/lspIdeTest")
+            .get()
+            .asFile,
+    )
+}
+
 // ── Template Integration Test task ──
 //
 // Runs each ProjectTemplate end-to-end: generate files into a temporary
