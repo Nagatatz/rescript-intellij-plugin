@@ -23,20 +23,39 @@ module.exports = function observe(cases, record) {
     request({ id, method, params }) {
       if (method === "$/cancelRequest") {
         const pending = requests.get(params.id);
-        if (pending) {
-          requests.delete(params.id);
+        if (pending && !pending.cancelled) {
+          // Cancellation is advisory. The server can still reply with this ID.
+          pending.cancelled = true;
           record(pending.sample.id + " cancelled " + pending.ticket);
         }
         return;
       }
       const doc = params?.textDocument;
       const sample = files.get(doc?.uri);
+      const snapshot = open.get(sample);
+      const target = method === "textDocument/codeAction" && snapshot && !snapshot.started && !snapshot.edited &&
+        (same(params.range, sample.at) || (sample.diagnostic && same(params.range, sample.diagnostic.range)));
+      // RPC IDs are shared by all client requests. Keep unrelated IDs only until their replies.
+      if (target || (method && id !== undefined)) {
+        if (!(typeof id === "string" || Number.isInteger(id)) || requests.has(id)) {
+          const conflict = target ? sample : requests.get(id)?.sample;
+          if (conflict) record(conflict.id + " unexpected request id");
+          return;
+        }
+        if (!target) {
+          requests.set(id, null);
+          return;
+        }
+        const ticket = ++sequence;
+        record(sample.id + " request " + ticket);
+        requests.set(id, { sample, snapshot, ticket, ready: !!snapshot.ready });
+        return;
+      }
       if (!sample) return;
       if (method === "textDocument/didOpen" && doc.text === sample.text) {
         open.set(sample, { version: doc.version, diagnostics: !sample.diagnostic });
         record(sample.id + " opened");
       }
-      const snapshot = open.get(sample);
       if (!snapshot) return;
       if (method === "textDocument/didClose") {
         open.delete(sample);
@@ -58,16 +77,6 @@ module.exports = function observe(cases, record) {
           record(sample.id + (edited ? " edited" : " unexpected edit"));
           snapshot.edited = true;
         }
-      }
-      if (method === "textDocument/codeAction" && snapshot.ready && !snapshot.started && !snapshot.edited &&
-          (same(params.range, sample.at) || (sample.diagnostic && same(params.range, sample.diagnostic.range)))) {
-        if (!(typeof id === "string" || Number.isInteger(id)) || requests.has(id)) {
-          record(sample.id + " unexpected request id");
-          return;
-        }
-        const ticket = ++sequence;
-        record(sample.id + " request " + ticket);
-        requests.set(id, { sample, snapshot, ticket });
       }
     },
     response({ method, params, id, result, error }) {
@@ -96,11 +105,15 @@ module.exports = function observe(cases, record) {
         snapshot.ready = ready;
       }
       if (method || !requests.has(id)) return;
-      const { sample, snapshot, ticket } = requests.get(id);
+      const pending = requests.get(id);
       requests.delete(id);
-      const valid = snapshot === open.get(sample) && snapshot.ready && !snapshot.started && !snapshot.edited &&
-        !error && matches(sample, result);
-      const outcome = !valid ? "unexpected response" : sample.unavailable ? "unavailable" : "offered";
+      if (!pending || pending.cancelled) return;
+      const { sample, snapshot, ticket, ready } = pending;
+      // An early request cannot establish the outcome, even if its reply arrives after readiness.
+      const valid = snapshot === open.get(sample) && !snapshot.started && !snapshot.edited && error === undefined &&
+        (ready ? snapshot.ready && matches(sample, result) : result === null || Array.isArray(result));
+      let outcome = "unexpected response";
+      if (valid) outcome = !ready ? "preliminary" : sample.unavailable ? "unavailable" : "offered";
       record(sample.id + " " + outcome + " " + ticket);
     }
   };
@@ -110,22 +123,33 @@ module.exports = function observe(cases, record) {
 module.exports.verifyPopup = function verifyPopup(sample, trace) {
   const { id, apply, unavailable } = sample;
   const events = trace.filter(line => line.startsWith(id + " ")).map(line => line.slice(id.length + 1));
-  assert.deepEqual(events.slice(0, 2), ["opened", "ready"], id + " missing ready document");
+  assert.equal(events.shift(), "opened", id + " missing open document");
   assert.equal(events.pop(), "closed", id + " missing didClose");
   if (apply) assert.equal(events.pop(), "edited", id + " missing final edit");
   const popup = events.pop();
-  const pending = new Set();
+  const pending = new Map();
+  let ready = false;
   let latest;
-  for (const event of events.slice(2)) {
-    const match = /^(request|cancelled|offered|unavailable) (\d+)$/.exec(event);
+  for (const event of events) {
+    if (event === "ready") {
+      assert.ok(!ready, id + " duplicate readiness");
+      ready = true;
+      continue;
+    }
+    const match = /^(request|cancelled|preliminary|offered|unavailable) (\d+)$/.exec(event);
     assert.ok(match, id + " unexpected event: " + event);
     const [, kind, ticket] = match;
     if (kind === "request") {
       assert.ok(!pending.has(ticket));
-      pending.add(ticket);
+      pending.set(ticket, ready);
     } else {
+      const eligible = pending.get(ticket);
       assert.ok(pending.delete(ticket), id + " unmatched response " + ticket);
       if (kind === "cancelled") continue;
+      if (!eligible) {
+        assert.equal(kind, "preliminary");
+        continue;
+      }
       assert.equal(kind, unavailable ? "unavailable" : "offered");
       latest = ticket;
     }

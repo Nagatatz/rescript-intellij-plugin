@@ -201,8 +201,8 @@ class LspIdeTest : ProjectActivity {
         val events = trace.readLines().filter { it.startsWith("$id ") }
         check(events.none { it.startsWith("$id unexpected") })
         val replies = events.filter { it.startsWith("$id $evidence ") }
-        val cancelled = events.count { it.startsWith("$id cancelled ") }
-        if (events.count { it.startsWith("$id request ") } != replies.size + cancelled) return null
+        val excluded = events.count { it.startsWith("$id cancelled ") || it.startsWith("$id preliminary ") }
+        if (events.count { it.startsWith("$id request ") } != replies.size + excluded) return null
         return replies.lastOrNull()?.substringAfterLast(' ')
     }
 

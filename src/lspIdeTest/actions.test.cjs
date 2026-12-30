@@ -98,6 +98,32 @@ const popup = (row, messages, ticket) => [
   ...run(row, ...messages), "02 popup " + ticket, ...(row.apply ? ["02 edited"] : []), "02 closed"
 ];
 
+test("requests before readiness must finish but cannot establish a popup result", () => {
+  const ready = [diagnostics, status];
+  const later = [next, { id: 43, result: null }];
+  const initial = [opened, request];
+  for (const before of [[...initial, reply, ...ready], [...initial, ...ready, reply]]) {
+    assert.throws(() => verifyPopup(sample, popup(sample, before, 1)), assert.AssertionError);
+    const complete = popup(sample, [...before, ...later], 2);
+    assert.ok(complete.includes("02 preliminary 1"));
+    verifyPopup(sample, complete);
+    assert.throws(() => verifyPopup(sample, complete.filter(line => line !== "02 request 1")), assert.AssertionError);
+    assert.throws(() => verifyPopup(sample, complete.filter(line => line !== "02 ready")), assert.AssertionError);
+  }
+  verifyPopup(sample, popup(sample, [...initial, ...ready, ...later, reply], 2));
+  verifyPopup(sample, popup(sample, [...initial, { ...cancel, params: { id: 42 } }, ...ready, ...later], 2));
+  const failed = { id: 42, error: { code: -1 } };
+  for (const prior of [ready, [failed, ...ready], [...ready, failed], [{ id: 42 }, ...ready]]) {
+    const trace = popup(sample, [...initial, ...prior, ...later], 2);
+    assert.ok(trace.includes("02 request 1"));
+    assert.ok(trace.includes("02 unavailable 2"));
+    for (const ticket of [1, 2]) {
+      const replay = trace.map(line => line === "02 popup 2" ? "02 popup " + ticket : line);
+      assert.throws(() => verifyPopup(sample, replay), assert.AssertionError);
+    }
+  }
+});
+
 test("a previous null result cannot hide a pending, failed or late request", () => {
   const first = [...prefix, reply];
   verifyPopup(sample, popup(sample, first, 1));
@@ -132,6 +158,23 @@ test("only an explicit cancellation clears its own request and cannot supply a r
   const reversed = [...prefix, next, { id: 43, result: null }, reply];
   verifyPopup(sample, popup(sample, reversed, 1));
   assert.throws(() => verifyPopup(sample, popup(sample, reversed, 2)), assert.AssertionError);
+});
+
+test("a cancelled request reserves its ID until its reply has been discarded", () => {
+  const cancelled = [...prefix, { ...cancel, params: { id: 42 } }];
+  const reused = [...cancelled, request, reply];
+  for (const messages of [reused, [...reused, reply]]) {
+    const trace = popup(sample, messages, 2);
+    assert.ok(trace.includes("02 unexpected request id"));
+    assert.throws(() => verifyPopup(sample, trace), assert.AssertionError);
+  }
+  const fresh = [...cancelled, reply, request];
+  assert.throws(() => verifyPopup(sample, popup(sample, fresh, 2)), assert.AssertionError);
+  verifyPopup(sample, popup(sample, [...fresh, reply], 2));
+  const unrelated = { ...request, method: "textDocument/hover" };
+  for (const messages of [[...cancelled, unrelated, reply], [opened, diagnostics, status, unrelated, request, reply]]) {
+    assert.ok(run(sample, ...messages).includes("02 unexpected request id"));
+  }
 });
 
 test("a second bad edit or error invalidates even a matching popup and saved document", () => {

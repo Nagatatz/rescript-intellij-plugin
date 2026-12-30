@@ -82,9 +82,12 @@ saved result and separate summaries for originals and controls. Compare it
 with `lsp.log` for the corresponding server events. The proxy matches the
 open document, project compilation status, diagnostic when expected, request
 range and ID, and the expected workspace edit or specific negative response.
-The trace assigns each matching request a local number. Each needs a matching
-reply or an explicit client cancellation. The popup marker identifies the last
-validated reply. A cancellation alone cannot establish a result. The controller
+The trace assigns each matching request a local number from `didOpen` onward.
+Each needs a reply or an explicit client cancellation. A request sent before
+the project is ready still has to finish, but its reply is marked `preliminary`
+and cannot establish a result. A cancelled ID stays reserved until its late
+reply has been discarded. The popup marker identifies the last validated reply
+to a request sent after readiness. The controller
 rechecks the full sequence after IDEA exits to catch missing or conflicting
 replies even when an earlier request succeeded. Each sample must close with
 `didClose`. A further change after the expected edit fails the check even
