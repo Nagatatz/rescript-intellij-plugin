@@ -47,16 +47,82 @@ prove which version the server analyzed.
 The driver runs inside IDEA and uses editor commands and the platform action
 system. This covers a Linux virtual display and the version selected by
 `platformVersion`. The diagnostic is a syntax error. Incremental type checking,
-physical key bindings, other operating systems and the full
-[code action inventory](https://github.com/Nagatatz/rescript-intellij-plugin/issues/92)
-need separate coverage. The `uiTest` screenshot suite, unit coverage and
+physical key bindings and other operating systems need separate coverage. The `uiTest` screenshot suite, unit coverage and
 template integration tests have separate entry points.
+
+## Code actions
+
+Run the nine [original samples](../manual-test-projects/lsp-code-actions)
+and two positive controls in a separate sandbox with the same prerequisites.
+
+```sh
+./gradlew lspIdeCodeActions --max-workers=1 --no-parallel
+```
+
+Each case has its own ReScript project, source directory and compiler log.
+The projects share one temporary npm install and open in one IDEA workspace.
+The driver opens each file at the position used by the standalone test and
+invokes Show Intention Actions (Alt+Enter). Only a visible item from the
+platform LSP provider with the expected title can be selected. The driver
+waits for IDEA to collect the expected action before opening a positive case.
+It ignores lists that were already open and checks the editor held by each
+visible intention step. The companion reads the private `myEditor` field on
+build 262 and fails if the SDK no longer exposes it in that form.
+It checks the original text and a single unselected caret at the planned
+offset before invocation, on both sides of synchronous collection, and
+immediately before selecting or dismissing an item.
+It waits for the action to finish and checks the displayed rows against the
+intention list on successive event dispatch turns. Before reporting an absent
+item it also calls IDEA's synchronous intention collector for the same editor.
+On build 262 this waits for lazy quick fixes under the caret. The completed LSP
+items must agree with the visible list and the expected unrelated actions.
+This uses an internal platform API in the test companion. Recheck its behavior
+when updating the IDE. The controller checks the files saved by IDEA and
+runs the real compiler again after an edit.
+
+Read `build/reports/lspIdeCodeActions/steps.log` for the popup, provider,
+saved result and separate summaries for originals and controls. Compare it
+with `lsp.log` for the corresponding server events. The proxy matches the
+open document, project compilation status, diagnostic when expected, request
+range and ID, and the expected workspace edit or specific negative response.
+The trace assigns each matching request a local number from `didOpen` onward.
+Each needs a reply or an explicit client cancellation. A request sent before
+the project is ready still has to finish, but its reply is marked `preliminary`
+and cannot establish a result. A cancelled ID stays reserved until its late
+reply has been discarded. The popup marker identifies the last validated reply
+to a request sent after readiness. The controller
+rechecks the full sequence after IDEA exits to catch missing or conflicting
+replies even when an earlier request succeeded. Each sample must close with
+`didClose`. A further change after the expected edit fails the check even
+if the final saved contents are restored.
+A two-insertion edit can also emit an `intermediate` snapshot. The trace
+allows one known partial insertion between the popup selection and the
+final edit. An insertion before selection fails the check.
+
+The task succeeds when it reproduces the [pinned observations](lsp-fallback-matrix.md#5-code-actions-with-a-connected-language-server).
+For 02 and 06 the standalone test reports N/A because it has no edit to
+apply. Here they count as NG because the expected action is absent in the
+IDE even though the input problem is present. The DCE check runs separately
+and the driver does not inject its result into IDEA. For 07 the test requires
+the exact two file operations and original edit in the LSP reply, a popup
+with only the unrelated LSP documentation action, both path warnings in
+`idea.log`, and no source or file-list changes. The driver dismisses negative
+cases without choosing a substitute. A changed outcome, missing evidence
+or timeout fails the task. Review a changed result before updating a baseline.
+
+Run the evidence tests without starting the IDE with these commands.
+
+```sh
+node --test src/lspIdeTest/*.test.cjs
+python3 -B src/lspIdeTest/test_run.py
+```
 
 ## CI and troubleshooting
 
 [ReScript LSP in IDEA](../.github/workflows/lsp-ide.yml) runs daily at 02:37 UTC.
 For a pre-release check, select **Run workflow** and choose the candidate ref.
-The job has read-only repository access and publishes no plugin.
+The job runs the evidence tests and the smoke test. It does not run the code
+action cases. It has read-only repository access and publishes no plugin.
 
 Open `build/reports/lspIdeTest/steps.log` to see the ZIP digest, runtime versions
 and last completed step. Compare `lsp.log` with that step. Missing or out-of-order
@@ -64,9 +130,4 @@ events fail the test. A startup failure can leave the LSP log absent.
 On failure the workflow retains these logs and, when available, filtered
 `idea.log` and `failure.log` for five days. Each file is limited to 8 KiB of
 ASCII evidence. The temporary project, raw IDE output and server payloads
-are excluded. To check the evidence validation on its own, run both commands.
-
-```sh
-node --test src/lspIdeTest/diagnostics.test.cjs
-python3 -B src/lspIdeTest/test_run.py
-```
+are excluded.

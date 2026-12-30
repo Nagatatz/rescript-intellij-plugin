@@ -16,7 +16,7 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 
 
-def prepare(root, distribution, driver):
+def prepare(root, distribution, driver, actions=None):
     with zipfile.ZipFile(distribution) as archive:
         archive.extractall(root / "plugins")
     with zipfile.ZipFile(driver) as jar:
@@ -25,9 +25,17 @@ def prepare(root, distribution, driver):
     companion = root / "plugins/driver/lib"
     companion.mkdir(parents=True)
     shutil.copy(driver, companion)
-    project = shutil.copytree(HERE / "fixture", root / "fixture",
-                              ignore=shutil.ignore_patterns("node_modules", ".idea", "lib", "*.res.js"))
-    subprocess.run(["npm", "ci", "--ignore-scripts", "--prefer-offline", "--no-audit", "--no-fund"],
+    project = root / "fixture"
+    if actions:
+        project.mkdir()
+        for name in ("package.json", "package-lock.json"):
+            shutil.copy(actions / name, project)
+        shutil.copy(HERE / "actions.cjs", project)
+    else:
+        shutil.copytree(HERE / "fixture", project,
+                        ignore=shutil.ignore_patterns("node_modules", ".idea", "lib", "*.res.js"))
+    subprocess.run(["npm", "ci", "--ignore-scripts", "--prefer-offline", "--no-audit", "--no-fund",
+                    "--include=dev", "--include=optional"],
                    cwd=project, check=True, timeout=180)
     for name, expected in [("rescript", "12.2.0"), ("@rescript/language-server", "1.72.0")]:
         version = json.loads((project / "node_modules" / name / "package.json").read_text())["version"]
@@ -135,6 +143,8 @@ def collect(root, report):
             for line in log:
                 if "Starting ReScript Language Server from:" in line:
                     matches.append("Starting ReScript Language Server")
+                elif match := re.search(r"BeforeFileOpenLoggerListener - fileOpened (0[1-9]_[a-z_]+\.res)$", line):
+                    matches.append("fileOpened " + match[1])
                 elif match := re.search(r"\bat (com\.rescript\.[\w.$]+\([\w.:]+\))", line):
                     matches.append(match[1])
                 elif match := re.match(r"(?:Caused by: )?([a-zA-Z][\w.$]+(?:Exception|Error)):", line):
@@ -142,7 +152,30 @@ def collect(root, report):
         (report / dest).write_text("\n".join(matches[-100:])[-8192:])
 
 
-def main(ide, distribution, driver, report):
+def verify_extraction_log(root, project):
+    """Check the exact rejected source path without copying the user's log or paths."""
+    source = project / "07/src/07/07_extract_local_module.res"
+    expected = ["LspClientDescriptor - Unexpected URI scheme", "LspIntentionAction - File not found"]
+    with (root / "log/idea.log").open(errors="replace") as log:
+        for message in expected:
+            if not any(line.rstrip().endswith(f"{message}: {source}") for line in log):
+                raise RuntimeError(f"07 missing IDEA evidence: {message}")
+            with (root / "steps.log").open("a") as steps:
+                print(f"07 {message} (original file)", file=steps)
+
+
+def run_actions(ide, root, project, actions):
+    def cases(phase):
+        subprocess.run(["node", "test/ide.mjs", phase, project], cwd=actions,
+                       check=True, timeout=180)
+
+    cases("prepare")
+    launch(ide, root, project)
+    verify_extraction_log(root, project)
+    cases("verify")
+
+
+def main(ide, distribution, driver, report, actions=None):
     report.mkdir(parents=True, exist_ok=True)
     for name in ("steps.log", "lsp.log", "idea.log", "failure.log"):
         (report / name).unlink(missing_ok=True)
@@ -159,7 +192,12 @@ def main(ide, distribution, driver, report):
         try:
             step(f"IDEA {info['version']} {info['buildNumber']} Node {node}")
             step(f"{distribution.name} sha256={hashlib.sha256(distribution.read_bytes()).hexdigest()}")
-            project = prepare(root, distribution, driver)
+            project = prepare(root, distribution, driver, actions)
+            if actions:
+                step("ReScript 12.2.0 LSP 1.72.0 code actions")
+                run_actions(ide, root, project, actions)
+                step("PASS code actions")
+                return
             build(project)
             step("ReScript 12.2.0 LSP 1.72.0 baseline answer=42")
             launch(ide, root, project)

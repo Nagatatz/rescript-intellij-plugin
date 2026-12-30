@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Mirror the actual stdio session. Only record facts about the two fixture files.
+// Mirror the actual stdio session. Only record facts about the test fixtures.
 const { spawn } = require("node:child_process");
-const { appendFileSync, readFileSync } = require("node:fs");
+const { appendFileSync, readFileSync, existsSync } = require("node:fs");
 const { join } = require("node:path");
 const { pathToFileURL } = require("node:url");
 const diagnosticEvent = require("./diagnostics.cjs");
@@ -10,9 +10,11 @@ const { StreamMessageReader } = require("vscode-jsonrpc/node");
 const record = event => appendFileSync(join(__dirname, "../lsp.log"), event + "\n");
 const uri = name => pathToFileURL(join(__dirname, "src", name + ".res")).href;
 const main = uri("Main");
+const plan = join(__dirname, "../actions.json");
+const actions = existsSync(plan) && require("./actions.cjs")(JSON.parse(readFileSync(plan)), record);
 // 1.72.0 uses full document sync and can omit versions on publishDiagnostics.
 // Track the exact source snapshot without keeping document text in the report.
-const original = readFileSync(join(__dirname, "src/Main.res"), "utf8");
+const original = actions ? "" : readFileSync(join(__dirname, "src/Main.res"), "utf8");
 const end = original.trimEnd().length;
 const edits = new Map([
   [original.trimEnd() + ")\n", "broken"],
@@ -30,6 +32,7 @@ const server = spawn(process.execPath, [
 server.on("exit", code => process.exit(code ?? 1));
 
 new StreamMessageReader(process.stdin).listen(({ id, method, params }) => {
+  if (actions) return actions.request({ id, method, params });
   if (params?.textDocument?.uri === uri("Library")) {
     if (method === "textDocument/didOpen") record("library opened");
     if (method === "textDocument/codeAction") requests.set(id, "library actions");
@@ -48,7 +51,8 @@ new StreamMessageReader(process.stdin).listen(({ id, method, params }) => {
   }
   if (id !== undefined) requests.set(id, method);
 });
-new StreamMessageReader(server.stdout).listen(({ method, params, id, result }) => {
+new StreamMessageReader(server.stdout).listen(({ method, params, id, result, error }) => {
+  if (actions) return actions.response({ method, params, id, result, error });
   if (method === "textDocument/publishDiagnostics" && params.uri === main) {
     for (const {severity, range} of params.diagnostics) {
       record(`diagnostic severity=${severity} line=${range.start.line} chars=${range.start.character}..${range.end.character}`);
