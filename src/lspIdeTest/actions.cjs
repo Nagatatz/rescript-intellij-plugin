@@ -1,5 +1,6 @@
 // Observe one initial source snapshot per URI. Never log document contents or raw RPC data.
 const { isDeepStrictEqual: same } = require("node:util");
+const assert = require("node:assert/strict");
 
 function matches(sample, result) {
   if (sample.unavailable) return same(result, sample.expected);
@@ -16,8 +17,18 @@ module.exports = function observe(cases, record) {
   const projects = new Map(cases.map(sample => [sample.project, sample]));
   const open = new Map();
   const requests = new Map();
+  // Substitute local sequence numbers for potentially sensitive JSON-RPC IDs in the trace.
+  let sequence = 0;
   return {
     request({ id, method, params }) {
+      if (method === "$/cancelRequest") {
+        const pending = requests.get(params.id);
+        if (pending) {
+          requests.delete(params.id);
+          record(pending.sample.id + " cancelled " + pending.ticket);
+        }
+        return;
+      }
       const doc = params?.textDocument;
       const sample = files.get(doc?.uri);
       if (!sample) return;
@@ -41,8 +52,14 @@ module.exports = function observe(cases, record) {
         }
       }
       if (method === "textDocument/codeAction" && snapshot.ready && !snapshot.started &&
-          (same(params.range, sample.at) || same(params.range, sample.diagnostic?.range))) {
-        requests.set(id, { sample, snapshot });
+          (same(params.range, sample.at) || (sample.diagnostic && same(params.range, sample.diagnostic.range)))) {
+        if (!(typeof id === "string" || Number.isInteger(id)) || requests.has(id)) {
+          record(sample.id + " unexpected request id");
+          return;
+        }
+        const ticket = ++sequence;
+        record(sample.id + " request " + ticket);
+        requests.set(id, { sample, snapshot, ticket });
       }
     },
     response({ method, params, id, result, error }) {
@@ -53,7 +70,10 @@ module.exports = function observe(cases, record) {
             (params.version !== undefined && params.version !== snapshot.version)) return;
         const expected = sample.diagnostic ? [{ source: "ReScript", tags: [], ...sample.diagnostic }] : [];
         snapshot.diagnostics = same(params.diagnostics, expected);
-        if (!snapshot.diagnostics) snapshot.ready = false;
+        if (!snapshot.diagnostics && snapshot.ready) {
+          record(sample.id + " unexpected diagnostics");
+          snapshot.ready = false;
+        }
       }
       if (method === "rescript/compilationStatus") {
         const sample = projects.get(params.projectRootPath);
@@ -61,16 +81,47 @@ module.exports = function observe(cases, record) {
         if (!snapshot || snapshot.started) return;
         const errors = Number(sample.diagnostic?.severity === 1);
         const warnings = Number(sample.diagnostic?.severity === 2);
-        snapshot.ready = snapshot.diagnostics && params.errorCount === errors && params.warningCount === warnings &&
+        const ready = snapshot.diagnostics && params.errorCount === errors && params.warningCount === warnings &&
           params.status === (errors ? "error" : warnings ? "warning" : "success");
-        if (snapshot.ready) record(sample.id + " ready");
+        if (ready && !snapshot.ready) record(sample.id + " ready");
+        if (!ready && snapshot.ready) record(sample.id + " unexpected status");
+        snapshot.ready = ready;
       }
       if (method || !requests.has(id)) return;
-      const { sample, snapshot } = requests.get(id);
+      const { sample, snapshot, ticket } = requests.get(id);
       requests.delete(id);
-      if (snapshot !== open.get(sample) || !snapshot.ready || snapshot.started) return;
-      if (!error && matches(sample, result)) record(sample.id + (sample.unavailable ? " unavailable" : " offered"));
-      else if (sample.unavailable) record(sample.id + " unexpected response");
+      const valid = snapshot === open.get(sample) && snapshot.ready && !snapshot.started &&
+        !error && matches(sample, result);
+      const outcome = !valid ? "unexpected response" : sample.unavailable ? "unavailable" : "offered";
+      record(sample.id + " " + outcome + " " + ticket);
     }
   };
+};
+
+// Check the complete trace after IDEA exits, including events racing with popup selection.
+module.exports.verifyPopup = function verifyPopup(sample, trace) {
+  const { id, apply, unavailable } = sample;
+  const events = trace.filter(line => line.startsWith(id + " ")).map(line => line.slice(id.length + 1));
+  assert.deepEqual(events.slice(0, 2), ["opened", "ready"], id + " missing ready document");
+  if (apply) assert.equal(events.pop(), "edited", id + " missing final edit");
+  const popup = events.pop();
+  const pending = new Set();
+  let latest;
+  for (const event of events.slice(2)) {
+    const match = /^(request|cancelled|offered|unavailable) (\d+)$/.exec(event);
+    assert.ok(match, id + " unexpected event: " + event);
+    const [, kind, ticket] = match;
+    if (kind === "request") {
+      assert.ok(!pending.has(ticket));
+      pending.add(ticket);
+    } else {
+      assert.ok(pending.delete(ticket), id + " unmatched response " + ticket);
+      if (kind === "cancelled") continue;
+      assert.equal(kind, unavailable ? "unavailable" : "offered");
+      latest = ticket;
+    }
+  }
+  assert.equal(pending.size, 0, id + " unresolved request");
+  assert.ok(latest, id + " missing response");
+  assert.equal(popup, "popup " + latest, id + " stale popup evidence");
 };

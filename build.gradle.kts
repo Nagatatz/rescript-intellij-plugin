@@ -361,6 +361,10 @@ val lspIdeTest =
     sourceSets.create("lspIdeTest") {
         compileClasspath += sourceSets.main.get().compileClasspath
     }
+// Unit tests exercise the popup checks without installing the companion descriptor.
+dependencies {
+    testImplementation(lspIdeTest.output.classesDirs)
+}
 val lspIdeDriver =
     tasks.register<Jar>("lspIdeDriver") {
         // The platform plugin replaces META-INF/plugin.xml in every ProcessResources task.

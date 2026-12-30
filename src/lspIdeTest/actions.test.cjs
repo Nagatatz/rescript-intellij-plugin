@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const observe = require("./actions.cjs");
+const { verifyPopup } = observe;
 
 const position = { line: 5, character: 12 };
 const at = { start: position, end: position };
@@ -37,7 +38,7 @@ function run(row, ...messages) {
 
 test("only an ordered, complete exchange can establish an unavailable action", () => {
   const exchange = [opened, diagnostics, status, request, reply];
-  const unavailable = messages => run(sample, ...messages).includes("02 unavailable");
+  const unavailable = messages => run(sample, ...messages).includes("02 unavailable 1");
   assert.ok(unavailable(exchange));
   for (const event of exchange) assert.ok(!unavailable(exchange.filter(x => x !== event)));
   function checkPermutations(order, remaining) {
@@ -58,11 +59,11 @@ test("a changed source, stale diagnostics, wrong range, unrelated reply or RPC e
     [opened, diagnostics, status, request, { id: 42, error: {} }],
     [opened, diagnostics, status, request, change, reply],
   ];
-  for (const messages of cases) assert.ok(!run(sample, ...messages).includes("02 unavailable"));
+  for (const messages of cases) assert.ok(!run(sample, ...messages).includes("02 unavailable 1"));
 });
 
 test("reject a command, extra writes, ambiguous title or wrong edit", () => {
-  const offered = result => run(positive, opened, diagnostics, status, request, { id: 42, result }).includes("02 offered");
+  const offered = result => run(positive, opened, diagnostics, status, request, { id: 42, result }).includes("02 offered 1");
   assert.ok(offered([action]));
   assert.ok(!offered([action, action]));
   assert.ok(!offered([{ ...action, command: {} }]));
@@ -80,11 +81,66 @@ test("only the known intermediate snapshot can precede a two-part edit", () => {
   assert.deepEqual(run(wrapper, opened, first, change), ["02 opened", "02 edited"]);
   assert.deepEqual(run(wrapper, opened, first), ["02 opened"]);
   assert.equal(run(wrapper, opened, first, first).at(-1), "02 unexpected edit");
-  assert.equal(run(wrapper, opened, first, diagnostics, status, request, reply).includes("02 offered"), false);
+  assert.ok(!run(wrapper, opened, first, diagnostics, status, request, reply).some(e => e.includes("offered")));
 });
 
 test("an unexpected action or an RPC error cannot masquerade as a null result", () => {
   for (const response of [{ ...reply, result: [action] }, { ...reply, error: { code: -1 } }]) {
-    assert.equal(run(sample, opened, diagnostics, status, request, response).at(-1), "02 unexpected response");
+    assert.equal(run(sample, opened, diagnostics, status, request, response).at(-1), "02 unexpected response 1");
+  }
+});
+
+const next = { ...request, id: 43 };
+const cancel = { method: "$/cancelRequest", params: { id: 43 } };
+const prefix = [opened, diagnostics, status, request];
+const popup = (row, messages, ticket) => [
+  ...run(row, ...messages), "02 popup " + ticket, ...(row.apply ? ["02 edited"] : [])
+];
+
+test("a previous null result cannot hide a pending, failed or late request", () => {
+  const first = [...prefix, reply];
+  verifyPopup(sample, popup(sample, first, 1));
+  for (const rest of [[next], [next, { id: 43, error: {} }], [next, { id: 43, result: [action] }]]) {
+    assert.throws(() => verifyPopup(sample, popup(sample, [...first, ...rest], 1)), assert.AssertionError);
+  }
+  const complete = popup(sample, [...first, next, { id: 43, result: null }], 2);
+  verifyPopup(sample, complete);
+  assert.throws(() => verifyPopup(sample, [...complete, "02 request 3"]), assert.AssertionError);
+  for (const line of complete) {
+    assert.throws(() => verifyPopup(sample, complete.filter(x => x !== line)), assert.AssertionError);
+  }
+});
+
+test("a case without diagnostics still requires a range and distinct outstanding request IDs", () => {
+  const row = { ...sample, diagnostic: undefined };
+  const clean = { ...status, params: { ...status.params, status: "success", errorCount: 0 } };
+  verifyPopup(row, popup(row, [opened, clean, request, reply], 1));
+  for (const messages of [
+    [{ ...request, params: { textDocument } }, reply],
+    [{ ...request, id: undefined }, { result: null }],
+    [request, request, reply]
+  ]) {
+    assert.throws(() => verifyPopup(row, popup(row, [opened, clean, ...messages], 1)), assert.AssertionError);
+  }
+});
+
+test("only an explicit cancellation clears its own request and cannot supply a result", () => {
+  const cancelled = [...prefix, next, cancel];
+  verifyPopup(sample, popup(sample, [...cancelled, reply], 1));
+  assert.throws(() => verifyPopup(sample, popup(sample, cancelled, 2)), assert.AssertionError);
+  const reversed = [...prefix, next, { id: 43, result: null }, reply];
+  verifyPopup(sample, popup(sample, reversed, 1));
+  assert.throws(() => verifyPopup(sample, popup(sample, reversed, 2)), assert.AssertionError);
+});
+
+test("a second bad edit or error invalidates even a matching popup and saved document", () => {
+  // Also cover the extraction case where the LSP offers an edit but IDEA cannot apply it.
+  for (const row of [positive, { ...positive, apply: false }]) {
+    const first = [...prefix, { id: 42, result: [action] }];
+    verifyPopup(row, popup(row, first, 1));
+    for (const response of [{ error: {} }, { result: [{ ...action, edit: {} }] }, { result: null }]) {
+      const bad = [...first, next, { id: 43, ...response }, { ...request, id: 44 }, { id: 44, result: [action] }];
+      assert.throws(() => verifyPopup(row, popup(row, bad, 3)), assert.AssertionError);
+    }
   }
 });

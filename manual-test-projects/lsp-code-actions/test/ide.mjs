@@ -3,6 +3,7 @@ import { appendFileSync, readFileSync, readdirSync, writeFileSync } from "node:f
 import { dirname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { verifyPopup } from "../../../src/lspIdeTest/actions.cjs";
 import { expectedAction, prepareCase, verifyBuild } from "./cases.mjs";
 import { applyTextEdits } from "./edits.mjs";
 import { samples, controls } from "./expectations.mjs";
@@ -34,13 +35,11 @@ if (phase === "prepare") {
   assert.deepEqual(records.map(s => s.id), cases.map(s => s.id));
   const summary = { Originals: {}, Controls: {} };
   for (const sample of records) {
-    const { id, unavailable } = sample;
+    const { id } = sample;
     const project = join(root, id);
     const file = join(root, sample.path);
     assert.equal(readFileSync(file, "utf8"), sample.after);
-    const events = trace.filter(line => line.startsWith(id + " ")).map(line => line.slice(id.length + 1));
-    assert.ok(!events.some(e => e.startsWith("unexpected")), id + " unexpected LSP event");
-    assert.ok(events.includes(unavailable ? "unavailable" : "offered"), id + " missing reply");
+    verifyPopup(sample, trace);
     if (!sample.apply) {
       assert.equal(sample.after, sample.text);
       assert.deepEqual(readdirSync(dirname(file)), [sample.file]);

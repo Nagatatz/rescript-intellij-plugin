@@ -64,14 +64,21 @@ The projects share one temporary npm install and open in one IDEA workspace.
 The driver opens each file at the position used by the standalone test and
 invokes Show Intention Actions (Alt+Enter). Only a visible item from the
 platform LSP provider with the expected title can be selected. The driver
-never applies a workspace edit itself. The controller checks the saved files
-and runs the real compiler again after an edit.
+ignores lists that were already open and popups owned by other editors.
+It waits for the action to finish and checks that the displayed rows match
+the complete intention list on successive event dispatch turns. The controller
+checks the files saved by IDEA and runs the real compiler again after an edit.
 
 Read `build/reports/lspIdeCodeActions/steps.log` for the popup, provider,
 saved result and separate summaries for originals and controls. Compare it
 with `lsp.log` for the corresponding server events. The proxy matches the
 open document, project compilation status, diagnostic when expected, request
 range and ID, and the expected workspace edit or specific negative response.
+The trace assigns each matching request a local number. Each needs a matching
+reply or an explicit client cancellation. The popup marker identifies the last
+validated reply. A cancellation alone cannot establish a result. The controller
+rechecks the full sequence after IDEA exits to catch missing or conflicting
+replies even when an earlier request succeeded.
 A two-insertion edit can also emit an intermediate snapshot. Only a known
 single insertion followed by the full expected text is accepted in that case.
 
