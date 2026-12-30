@@ -2,29 +2,34 @@ package com.rescript.test
 
 import com.intellij.codeInsight.intention.impl.IntentionActionWithTextCaching
 import com.intellij.codeInsight.intention.impl.IntentionListStep
+import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.ListPopup
-import com.intellij.openapi.vfs.VirtualFile
 
 /**
  * Tracks the intention list opened by one action on one editor. An initial partial list
  * cannot establish the absence of a quick fix.
  *
- * @param file the file of the unique selected editor
+ * @param editor the selected editor that received the action
  * @param existing popups already present when invoking the action
  */
 class IntentionPopupProbe(
-    private val file: VirtualFile,
+    private val editor: Editor,
     private val existing: List<JBPopup>,
 ) {
     private var previous: List<IntentionActionWithTextCaching>? = null
     private var previousPopup: ListPopup? = null
     private var previousReply: String? = null
 
-    /** Find a single new intention popup owned by the editor, ignoring other windows and submenus. */
-    fun current(popups: List<JBPopup>): ListPopup? =
-        popups.filterIsInstance<ListPopup>().singleOrNull {
-            it !in existing && it.isVisible && (it.listStep as? IntentionListStep)?.psiFile?.virtualFile === file
+    // Build 262 exposes the PSI file, but no getter for the editor the intention will actually use.
+    // Fail the companion on an incompatible SDK instead of falling back to window ownership.
+    private val editorField = IntentionListStep::class.java.getDeclaredField("myEditor").apply { isAccessible = true }
+
+    /** Select a single new intention popup from the showing Swing lists for this exact editor. */
+    fun current(visible: List<ListPopup>): ListPopup? =
+        visible.singleOrNull { popup ->
+            val step = popup.listStep as? IntentionListStep ?: return@singleOrNull false
+            existing.none { it === popup } && editorField.get(step) === editor
         }
 
     /**
@@ -35,7 +40,7 @@ class IntentionPopupProbe(
      * @param reply last completed response ticket, or null while a request is pending
      * @return true once the popup, response and complete set of rows agree across turns
      */
-    fun complete(
+    fun matchesStep(
         popup: ListPopup,
         rows: List<IntentionActionWithTextCaching>,
         reply: String?,
@@ -46,5 +51,24 @@ class IntentionPopupProbe(
         previousReply = reply
         previous = if (full) rows.toList() else null
         return stable
+    }
+
+    /**
+     * A stable list can still omit a delayed intention. An independent, synchronous collection
+     * for this editor must finish and contain only the expected unrelated LSP items.
+     *
+     * @param allowed titles of the unrelated LSP items
+     * @param displayed LSP titles from the visible intention list
+     * @param collect synchronously collect LSP titles, returning null for an invalidated observation
+     * @return whether the completed collection and displayed items agree
+     */
+    fun confirmsAbsence(
+        allowed: List<String>,
+        displayed: List<String>,
+        collect: () -> List<String>?,
+    ): Boolean {
+        val completed = collect() ?: return false
+        check(completed.sorted() == allowed.sorted())
+        return displayed.sorted() == completed.sorted()
     }
 }

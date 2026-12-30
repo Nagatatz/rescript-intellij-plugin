@@ -92,9 +92,10 @@ test("an unexpected action or an RPC error cannot masquerade as a null result", 
 
 const next = { ...request, id: 43 };
 const cancel = { method: "$/cancelRequest", params: { id: 43 } };
+const close = { method: "textDocument/didClose", params: { textDocument } };
 const prefix = [opened, diagnostics, status, request];
 const popup = (row, messages, ticket) => [
-  ...run(row, ...messages), "02 popup " + ticket, ...(row.apply ? ["02 edited"] : [])
+  ...run(row, ...messages), "02 popup " + ticket, ...(row.apply ? ["02 edited"] : []), "02 closed"
 ];
 
 test("a previous null result cannot hide a pending, failed or late request", () => {
@@ -142,5 +143,28 @@ test("a second bad edit or error invalidates even a matching popup and saved doc
       const bad = [...first, next, { id: 43, ...response }, { ...request, id: 44 }, { id: 44, result: [action] }];
       assert.throws(() => verifyPopup(row, popup(row, bad, 3)), assert.AssertionError);
     }
+  }
+});
+
+test("a transient wrong edit after the correct document cannot be hidden by restoring it", () => {
+  function trace(...changes) {
+    const events = [];
+    const observer = observe([positive], event => events.push(event));
+    observer.request(opened);
+    observer.response(diagnostics);
+    observer.response(status);
+    observer.request(request);
+    observer.response({ id: 42, result: [action] });
+    events.push("02 popup 1");
+    for (const message of changes) observer.request(message);
+    return events;
+  }
+  const wrong = { ...change, params: { textDocument, contentChanges: [{ text: "wrong" }] } };
+  verifyPopup(positive, trace(change, close));
+  assert.throws(() => verifyPopup(positive, trace(change)), assert.AssertionError);
+  for (const extra of [[wrong, change], [change], [wrong]]) {
+    const events = trace(change, ...extra, close);
+    assert.ok(events.includes("02 unexpected edit"));
+    assert.throws(() => verifyPopup(positive, events), assert.AssertionError);
   }
 });

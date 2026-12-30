@@ -4,6 +4,8 @@ import com.google.gson.JsonParser
 import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.codeInsight.intention.IntentionActionDelegate
 import com.intellij.codeInsight.intention.impl.IntentionActionWithTextCaching
+import com.intellij.codeInsight.intention.impl.IntentionListStep
+import com.intellij.codeInsight.intention.impl.ShowIntentionActionsHandler
 import com.intellij.codeInsight.lookup.LookupManager
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.actionSystem.ActionManager
@@ -21,16 +23,20 @@ import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
-import com.intellij.openapi.ui.popup.JBPopupFactory
+import com.intellij.openapi.ui.popup.ListPopup
+import com.intellij.openapi.ui.popup.util.PopupUtil
 import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.psi.PsiDocumentManager
 import com.intellij.util.ui.UIUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.awt.GraphicsEnvironment
+import java.awt.Window
 import java.nio.file.Path
 import javax.swing.JList
+import javax.swing.RootPaneContainer
 import kotlin.io.path.appendText
 import kotlin.io.path.exists
 import kotlin.io.path.readLines
@@ -140,7 +146,8 @@ class LspIdeTest : ProjectActivity {
         plan: Path,
     ) {
         val files = FileEditorManager.getInstance(project)
-        for (entry in JsonParser.parseString(plan.readText()).asJsonArray) {
+        val cases = JsonParser.parseString(plan.readText()).asJsonArray
+        for (entry in cases) {
             val sample = entry.asJsonObject
             val id = sample["id"].asString
             val file = projectDir.resolve(sample["path"].asString)
@@ -174,6 +181,9 @@ class LspIdeTest : ProjectActivity {
                 files.closeFile(vFile)
             }
         }
+        // didClose is asynchronous. Keep the editor transition independent of the server's close latency.
+        val closed = cases.map { "${it.asJsonObject["id"].asString} closed" }
+        await("all LSP documents closed") { trace.readLines().containsAll(closed) }
     }
 
     /**
@@ -212,23 +222,41 @@ class LspIdeTest : ProjectActivity {
         id: String? = null,
         evidence: String = "offered",
     ) {
-        val factory = JBPopupFactory.getInstance()
-        val files = FileEditorManager.getInstance(checkNotNull(editor.project))
+        val project = checkNotNull(editor.project)
+        val files = FileEditorManager.getInstance(project)
+        val label = id ?: "Library"
+        withContext(Dispatchers.EDT) { editor.contentComponent.requestFocusInWindow() }
+        if (title != null) {
+            // The stdio proxy sees a reply before IDEA has necessarily installed the quick fix.
+            await("$label intention available in editor") {
+                val file = PsiDocumentManager.getInstance(project).getPsiFile(editor.document) ?: return@await false
+                val collected = ShowIntentionActionsHandler.calcCachedIntentions(project, editor, file)
+                collected.allActions.any { it.text == title && provider(it).startsWith("com.intellij.platform.lsp.") }
+            }
+        }
         val (probe, action) =
             withContext(Dispatchers.EDT) {
                 check(files.selectedTextEditor === editor)
-                val existing = factory.getChildPopups(editor.contentComponent.rootPane)
-                val probe = IntentionPopupProbe(checkNotNull(editor.virtualFile), existing)
+                val existing = visibleLists()
+                val probe = IntentionPopupProbe(editor, existing)
                 probe to invoke(editor, IdeActions.ACTION_SHOW_INTENTION_ACTIONS)
             }
         var observedList = false
-        await("${id ?: "Library"} popup") {
+        var samples = 0
+        await("$label popup") {
             check(!action.isRejected)
+            val popups = visibleLists()
+            val popup = probe.current(popups)
+            // Keep a bounded diagnostic if the platform does not display the expected list.
+            if (++samples == 10) {
+                val intentions = popups.count { it.listStep is IntentionListStep }
+                step("done=${action.isDone} lists=${popups.size} steps=$intentions target=${popup != null}")
+            }
             if (!action.isDone) return@await false
-            // IDEA anchors the popup to the whole frame. Require a single selected editor for its PSI file.
+            // IDEA may anchor a lightweight popup to the frame instead of giving it a window.
             check(files.selectedTextEditor === editor)
             check(EditorFactory.getInstance().editors(editor.document, editor.project).count() == 1L)
-            val popup = probe.current(factory.getChildPopups(editor.contentComponent.rootPane)) ?: return@await false
+            if (popup == null) return@await false
             val list =
                 UIUtil.findComponentsOfType(popup.content, JList::class.java).singleOrNull { it.isShowing }
                     ?: return@await false
@@ -241,10 +269,25 @@ class LspIdeTest : ProjectActivity {
                 step("target popup has ${items.size} rows of ${popup.listStep.values.size} intentions")
                 observedList = true
             }
-            if (!probe.complete(popup, items, reply)) return@await false
+            if (!probe.matchesStep(popup, items, reply)) return@await false
             val lsp = items.withIndex().filter { provider(it.value).startsWith("com.intellij.platform.lsp.") }
             if (title == null) {
-                check(lsp.map { it.value.text }.sorted() == allowed.sorted())
+                val file = checkNotNull((popup.listStep as IntentionListStep).psiFile)
+                val confirmed =
+                    probe.confirmsAbsence(allowed, lsp.map { it.value.text }) {
+                        // IDEA 262 waits for lazy quick fixes under the caret, then collects intentions synchronously.
+                        val collected = ShowIntentionActionsHandler.calcCachedIntentions(file.project, editor, file)
+                        if (latestReply(checkNotNull(id), evidence) != reply) return@confirmsAbsence null
+                        collected.allActions
+                            .filter { provider(it).startsWith("com.intellij.platform.lsp.") }
+                            .map { it.text }
+                    }
+                if (!confirmed || !list.isShowing || probe.current(visibleLists()) !== popup) return@await false
+                if (items != popup.listStep.values || items != List(list.model.size) { list.model.getElementAt(it) }) {
+                    return@await false
+                }
+                check(files.selectedTextEditor === editor)
+                step("$id synchronous intention collection confirmed")
                 step("dismiss popup with ${items.size} items, unrelated LSP entries $allowed")
                 trace.appendText("$id popup $reply\n")
                 popup.cancel()
@@ -258,6 +301,17 @@ class LspIdeTest : ProjectActivity {
             true
         }
     }
+
+    /** Enumerate visible Swing lists, including heavyweight popups outside the frame's component hierarchy. */
+    private fun visibleLists(): List<ListPopup> =
+        Window
+            .getWindows()
+            .filter { it.isShowing }
+            .filterIsInstance<RootPaneContainer>()
+            .flatMap { UIUtil.findComponentsOfType(it.rootPane, JList::class.java) }
+            .filter { it.isShowing }
+            .mapNotNull { PopupUtil.getPopupContainerFor(it) as? ListPopup }
+            .distinct()
 
     private fun provider(item: IntentionActionWithTextCaching): String =
         IntentionActionDelegate.unwrap(item.action).javaClass.name
