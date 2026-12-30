@@ -71,4 +71,24 @@ class IntentionPopupProbe(
         check(completed.sorted() == allowed.sorted())
         return displayed.sorted() == completed.sorted()
     }
+
+    /** Checks shared by action invocation, synchronous collection and popup interaction. */
+    companion object {
+        /**
+         * Reject a stale response even if the same editor is still selected.
+         *
+         * @param editor the editor used for this request
+         * @param offset the planned caret position in the original text
+         * @param original exact document contents before the action
+         */
+        fun checkPosition(
+            editor: Editor,
+            offset: Int,
+            original: String,
+        ) {
+            check(editor.document.text == original) { "Source changed before popup selection" }
+            check(editor.caretModel.caretCount == 1 && editor.caretModel.offset == offset) { "Intention caret moved" }
+            check(!editor.selectionModel.hasSelection()) { "Unexpected intention selection range" }
+        }
+    }
 }

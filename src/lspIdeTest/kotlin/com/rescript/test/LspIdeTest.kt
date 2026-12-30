@@ -126,7 +126,7 @@ class LspIdeTest : ProjectActivity {
         val target = withContext(Dispatchers.EDT) { checkNotNull(files.selectedTextEditor) }
         await("Library.res opened by LSP") { trace.readText().contains("library opened") }
         await("Library.res annotation response") { "annotation" in trace.readLines() }
-        showIntentions(target, "Add type annotation")
+        showIntentions(target, "let ".length, library, "Add type annotation")
         await("type annotation applied") {
             target.document.text == library.replace("$symbol =", "$symbol: int =")
         }
@@ -162,14 +162,20 @@ class LspIdeTest : ProjectActivity {
             }
             await("$id ready") { trace.exists() && "$id ready" in trace.readLines() }
             val at = sample["at"].asJsonObject["start"].asJsonObject
-            withContext(Dispatchers.EDT) {
-                val lineStart = editor.document.getLineStartOffset(at["line"].asInt)
-                editor.caretModel.moveToOffset(lineStart + at["character"].asInt)
-            }
+            val original = sample["text"].asString
+            val offset =
+                withContext(Dispatchers.EDT) {
+                    check(editor.document.text == original)
+                    val lineStart = editor.document.getLineStartOffset(at["line"].asInt)
+                    val planned = lineStart + at["character"].asInt
+                    editor.caretModel.moveToOffset(planned)
+                    planned
+                }
             val title = if (sample["apply"].asBoolean) sample["title"].asString else null
             val evidence = if (sample.has("unavailable")) "unavailable" else "offered"
             await("$id LSP $evidence") { latestReply(id, evidence) != null }
-            showIntentions(editor, title, sample["allowed"].asJsonArray.map { it.asString }, id, evidence)
+            val allowed = sample["allowed"].asJsonArray.map { it.asString }
+            showIntentions(editor, offset, original, title, allowed, id, evidence)
             if (title != null) {
                 await("$id applied") {
                     editor.document.text == sample["after"].asString && "$id edited" in trace.readLines()
@@ -210,6 +216,8 @@ class LspIdeTest : ProjectActivity {
      * Invoke Alt+Enter and select only a completed platform LSP item from this editor.
      *
      * @param editor the active editor at the sample position
+     * @param offset planned offset of the request in the original document
+     * @param original full text before any edits
      * @param title exact item to accept, or null for the negative controls
      * @param allowed expected unrelated LSP refactorings in a negative case
      * @param id sample identifier, absent in the original smoke test
@@ -217,6 +225,8 @@ class LspIdeTest : ProjectActivity {
      */
     private suspend fun showIntentions(
         editor: Editor,
+        offset: Int,
+        original: String,
         title: String?,
         allowed: List<String> = emptyList(),
         id: String? = null,
@@ -225,26 +235,35 @@ class LspIdeTest : ProjectActivity {
         val project = checkNotNull(editor.project)
         val files = FileEditorManager.getInstance(project)
         val label = id ?: "Library"
+
+        fun checkTarget() {
+            check(files.selectedTextEditor === editor)
+            IntentionPopupProbe.checkPosition(editor, offset, original)
+        }
+
         withContext(Dispatchers.EDT) { editor.contentComponent.requestFocusInWindow() }
         if (title != null) {
             // The stdio proxy sees a reply before IDEA has necessarily installed the quick fix.
             await("$label intention available in editor") {
                 val file = PsiDocumentManager.getInstance(project).getPsiFile(editor.document) ?: return@await false
+                checkTarget()
                 val collected = ShowIntentionActionsHandler.calcCachedIntentions(project, editor, file)
+                checkTarget()
                 collected.allActions.any { it.text == title && provider(it).startsWith("com.intellij.platform.lsp.") }
             }
         }
         val (probe, action) =
             withContext(Dispatchers.EDT) {
-                check(files.selectedTextEditor === editor)
                 val existing = visibleLists()
                 val probe = IntentionPopupProbe(editor, existing)
+                checkTarget()
                 probe to invoke(editor, IdeActions.ACTION_SHOW_INTENTION_ACTIONS)
             }
         var observedList = false
         var samples = 0
         await("$label popup") {
             check(!action.isRejected)
+            checkTarget()
             val popups = visibleLists()
             val popup = probe.current(popups)
             // Keep a bounded diagnostic if the platform does not display the expected list.
@@ -254,7 +273,6 @@ class LspIdeTest : ProjectActivity {
             }
             if (!action.isDone) return@await false
             // IDEA may anchor a lightweight popup to the frame instead of giving it a window.
-            check(files.selectedTextEditor === editor)
             check(EditorFactory.getInstance().editors(editor.document, editor.project).count() == 1L)
             if (popup == null) return@await false
             val list =
@@ -276,7 +294,9 @@ class LspIdeTest : ProjectActivity {
                 val confirmed =
                     probe.confirmsAbsence(allowed, lsp.map { it.value.text }) {
                         // IDEA 262 waits for lazy quick fixes under the caret, then collects intentions synchronously.
+                        checkTarget()
                         val collected = ShowIntentionActionsHandler.calcCachedIntentions(file.project, editor, file)
+                        checkTarget()
                         if (latestReply(checkNotNull(id), evidence) != reply) return@confirmsAbsence null
                         collected.allActions
                             .filter { provider(it).startsWith("com.intellij.platform.lsp.") }
@@ -286,15 +306,17 @@ class LspIdeTest : ProjectActivity {
                 if (items != popup.listStep.values || items != List(list.model.size) { list.model.getElementAt(it) }) {
                     return@await false
                 }
-                check(files.selectedTextEditor === editor)
                 step("$id synchronous intention collection confirmed")
                 step("dismiss popup with ${items.size} items, unrelated LSP entries $allowed")
+                checkTarget()
                 trace.appendText("$id popup $reply\n")
                 popup.cancel()
             } else {
                 val (index, item) = lsp.singleOrNull { it.value.text == title } ?: return@await false
                 list.selectedIndex = index
+                check(list.selectedValue === item)
                 step("select $title from ${provider(item)}")
+                checkTarget()
                 if (id != null) trace.appendText("$id popup $reply\n")
                 popup.handleSelect(true)
             }

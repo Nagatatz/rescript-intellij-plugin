@@ -69,8 +69,9 @@ module.exports = function observe(cases, record) {
             record(sample.id + " unexpected edit");
             continue;
           }
-          if (!change.range && !snapshot.started && sample.intermediate?.includes(change.text)) {
+          if (sample.apply && !change.range && !snapshot.started && sample.intermediate?.includes(change.text)) {
             snapshot.started = true;
+            record(sample.id + " intermediate");
             continue;
           }
           const edited = sample.apply && !change.range && change.text === sample.after;
@@ -125,7 +126,10 @@ module.exports.verifyPopup = function verifyPopup(sample, trace) {
   const events = trace.filter(line => line.startsWith(id + " ")).map(line => line.slice(id.length + 1));
   assert.equal(events.shift(), "opened", id + " missing open document");
   assert.equal(events.pop(), "closed", id + " missing didClose");
-  if (apply) assert.equal(events.pop(), "edited", id + " missing final edit");
+  if (apply) {
+    assert.equal(events.pop(), "edited", id + " missing final edit");
+    if (sample.intermediate?.length && events.at(-1) === "intermediate") events.pop();
+  }
   const popup = events.pop();
   const pending = new Map();
   let ready = false;

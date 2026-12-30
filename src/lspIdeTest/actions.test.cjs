@@ -78,8 +78,8 @@ test("reject a command, extra writes, ambiguous title or wrong edit", () => {
 test("only the known intermediate snapshot can precede a two-part edit", () => {
   const wrapper = { ...positive, intermediate: ["one insert"] };
   const first = { ...change, params: { textDocument, contentChanges: [{ text: "one insert" }] } };
-  assert.deepEqual(run(wrapper, opened, first, change), ["02 opened", "02 edited"]);
-  assert.deepEqual(run(wrapper, opened, first), ["02 opened"]);
+  assert.deepEqual(run(wrapper, opened, first, change), ["02 opened", "02 intermediate", "02 edited"]);
+  assert.deepEqual(run(wrapper, opened, first), ["02 opened", "02 intermediate"]);
   assert.equal(run(wrapper, opened, first, first).at(-1), "02 unexpected edit");
   assert.ok(!run(wrapper, opened, first, diagnostics, status, request, reply).some(e => e.includes("offered")));
 });
@@ -97,6 +97,21 @@ const prefix = [opened, diagnostics, status, request];
 const popup = (row, messages, ticket) => [
   ...run(row, ...messages), "02 popup " + ticket, ...(row.apply ? ["02 edited"] : []), "02 closed"
 ];
+
+test("the first insertion of a wrapper must follow popup selection", () => {
+  const wrapper = { ...positive, intermediate: ["one insert"] };
+  const first = { ...change, params: { textDocument, contentChanges: [{ text: "one insert" }] } };
+  const trace = run(wrapper, ...prefix, { id: 42, result: [action] }, first, change, close);
+  const before = [...trace];
+  before.splice(before.indexOf("02 edited"), 0, "02 popup 1");
+  assert.throws(() => verifyPopup(wrapper, before), assert.AssertionError);
+  const after = [...trace];
+  after.splice(after.indexOf("02 intermediate"), 0, "02 popup 1");
+  verifyPopup(wrapper, after);
+  assert.throws(() => verifyPopup(positive, after), assert.AssertionError);
+  after.splice(after.indexOf("02 intermediate"), 0, "02 intermediate");
+  assert.throws(() => verifyPopup(wrapper, after), assert.AssertionError);
+});
 
 test("requests before readiness must finish but cannot establish a popup result", () => {
   const ready = [diagnostics, status];

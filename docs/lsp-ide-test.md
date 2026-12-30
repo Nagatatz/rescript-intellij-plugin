@@ -68,6 +68,9 @@ waits for IDEA to collect the expected action before opening a positive case.
 It ignores lists that were already open and checks the editor held by each
 visible intention step. The companion reads the private `myEditor` field on
 build 262 and fails if the SDK no longer exposes it in that form.
+It checks the original text and a single unselected caret at the planned
+offset before invocation, on both sides of synchronous collection, and
+immediately before selecting or dismissing an item.
 It waits for the action to finish and checks the displayed rows against the
 intention list on successive event dispatch turns. Before reporting an absent
 item it also calls IDEA's synchronous intention collector for the same editor.
@@ -92,8 +95,9 @@ rechecks the full sequence after IDEA exits to catch missing or conflicting
 replies even when an earlier request succeeded. Each sample must close with
 `didClose`. A further change after the expected edit fails the check even
 if the final saved contents are restored.
-A two-insertion edit can also emit an intermediate snapshot. Only a known
-single insertion followed by the full expected text is accepted in that case.
+A two-insertion edit can also emit an `intermediate` snapshot. The trace
+allows one known partial insertion between the popup selection and the
+final edit. An insertion before selection fails the check.
 
 The task succeeds when it reproduces the [pinned observations](lsp-fallback-matrix.md#5-code-actions-with-a-connected-language-server).
 For 02 and 06 the standalone test reports N/A because it has no edit to

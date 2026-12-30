@@ -2,7 +2,10 @@ package com.rescript.test
 
 import com.intellij.codeInsight.intention.impl.IntentionActionWithTextCaching
 import com.intellij.codeInsight.intention.impl.IntentionListStep
+import com.intellij.openapi.editor.CaretModel
+import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.SelectionModel
 import com.intellij.openapi.ui.popup.ListPopup
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -37,6 +40,34 @@ class IntentionPopupProbeTest {
         assertNull(probe.current(listOf(old, other)))
         assertSame(current, probe.current(listOf(old, other, current)))
         assertNull(probe.current(listOf(current, popup(editor))))
+    }
+
+    @Test
+    fun rejectsAnotherPositionInTheSameEditor() {
+        val caret = mock(CaretModel::class.java)
+        val document = mock(Document::class.java)
+        val selection = mock(SelectionModel::class.java)
+        `when`(editor.caretModel).thenReturn(caret)
+        `when`(editor.document).thenReturn(document)
+        `when`(editor.selectionModel).thenReturn(selection)
+        `when`(document.text).thenReturn("let x = 42")
+        `when`(caret.caretCount).thenReturn(1)
+        `when`(caret.offset).thenReturn(8)
+
+        fun checkPosition() = IntentionPopupProbe.checkPosition(editor, 8, "let x = 42")
+
+        checkPosition()
+        `when`(caret.offset).thenReturn(4)
+        assertThrows(IllegalStateException::class.java) { checkPosition() }
+        `when`(caret.offset).thenReturn(8)
+        `when`(caret.caretCount).thenReturn(2)
+        assertThrows(IllegalStateException::class.java) { checkPosition() }
+        `when`(caret.caretCount).thenReturn(1)
+        `when`(selection.hasSelection()).thenReturn(true)
+        assertThrows(IllegalStateException::class.java) { checkPosition() }
+        `when`(selection.hasSelection()).thenReturn(false)
+        `when`(document.text).thenReturn("let x = 43")
+        assertThrows(IllegalStateException::class.java) { checkPosition() }
     }
 
     @Test
